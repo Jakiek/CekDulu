@@ -14,7 +14,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Langkah berikutnya
 
-1. Setelah pemilik setuju: buat repo publik `CekDulu` di GitHub, push `main` dan `543697`, pastikan CI hijau (DoD Fase 0).
+1. Repo publik https://github.com/Jakiek/CekDulu sudah dibuat (1 Des 2026) dan remote `origin` terpasang. **Pemilik yang push** `main` lalu `543697`; setelah itu orchestrator memeriksa CI (DoD Fase 0).
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
 3. Budget alert Azure **sebelum** resource lain apa pun (butuh `az login` ulang, langganan, dan nominal dari pemilik).
 4. Fase 1 dimulai dengan riset dataset (`peneliti`: lisensi dan jumlah per kelas).
@@ -23,7 +23,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 - **`az login` ulang.** Token Azure CLI kedaluwarsa (tidak aktif >12 jam). Langganan yang terbaca: `DTETI-LabIT` (langganan departemen).
 - Konfirmasi NIU `543697` untuk nama branch.
-- Persetujuan membuat repo **publik** `CekDulu` di akun GitHub `Jakiek` lalu push. Catatan: Pages dari `/docs` juga akan menerbitkan `docs/STATUS.md` dan `docs/rancangan/`; putuskan apakah itu boleh publik.
+- Push `main` dan `543697` ke `origin` (dijalankan pemilik). Catatan: Pages dari `/docs` juga akan menerbitkan `docs/STATUS.md` dan `docs/rancangan/`; putuskan apakah itu boleh publik.
 - Langganan Azure untuk pengembangan: `DTETI-LabIT` atau Azure for Students pribadi, beserta region dan resource group yang boleh dipakai.
 - Batas anggaran untuk budget alert (dan apakah akunmu berhak membuat budget di langganan departemen).
 - Konfirmasi departemen soal layanan Azure yang tersedia dan deploy akhir di akun departemen.
