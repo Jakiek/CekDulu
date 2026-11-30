@@ -371,7 +371,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Fase 0: Persiapan
 - [ ] Repo publik `CekDulu`, branch NIU, README awal, lisensi
 - [ ] GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog)
-- [ ] Kerangka FastAPI, pytest, ruff, `ci.yml` (lulus dengan test dummy) — kerangka dan test lulus di lokal; menunggu CI pertama di GitHub
+- [x] Kerangka FastAPI, pytest, ruff, `ci.yml` (lulus dengan test dummy)
 - [x] docker-compose lokal (app + postgres)
 - [ ] Budget alert Azure
 - **DoD:** `docker compose up` menampilkan halaman "Halo" dan CI hijau
