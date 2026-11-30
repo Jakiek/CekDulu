@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block judul %}{{ r.judul }} | CekDulu{% endblock %}
+
+{% block kepala %}
+  <meta name="robots" content="noindex">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="CekDulu">
+  <meta property="og:title" content="{{ r.judul }}">
+  <meta property="og:description" content="{{ r.saran }}">
+{% endblock %}
+
+{% block kelas_body %}halaman-bersama{% endblock %}
+{% block kepala_halaman %}{% endblock %}
+
+{% block isi %}
+<div class="putusan besar putusan-{{ kelas }}">
+  <p class="lencana"><span class="ikon" aria-hidden="true">{{ ikon }}</span> {{ {'aman': 'AMAN', 'waspada': 'WASPADA', 'bahaya': 'BAHAYA'}[kelas] }}</p>
+  <h1>{{ r.judul }}</h1>
+</div>
+<section class="blok-besar">
+  <h2>Kenapa?</h2>
+  <p>{{ r.alasan }}</p>
+</section>
+<section class="blok-besar">
+  <h2>Yang sebaiknya dilakukan</h2>
+  <p>{{ r.saran }}</p>
+</section>
+{% if domain %}
+<section class="blok-besar">
+  <h2>Situs yang disebut</h2>
+  <ul class="domain">{% for d in domain %}<li>{{ d }}</li>{% endfor %}</ul>
+  <p class="bantuan">Nama situs sengaja disamarkan agar tidak terklik.</p>
+</section>
+{% endif %}
+<p class="disclaimer">{{ disclaimer }}</p>
+<p class="bantuan">Diperiksa dengan <a href="/" rel="noreferrer">CekDulu</a>.</p>
+{% endblock %}
+
+{% block kaki %}{% endblock %}

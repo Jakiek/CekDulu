@@ -1,0 +1,10 @@
+<div class="kotak bagikan">
+  <p><strong>Tautan siap dibagikan.</strong> Berlaku 7 hari. Isinya hanya ringkasan, bukan teks pesanmu.</p>
+  <label for="tautan-bagikan">Tautan</label>
+  <input type="text" id="tautan-bagikan" class="tautan" readonly value="{{ tautan }}">
+  <div class="aksi">
+    <a class="tombol utama" href="{{ tautan_wa }}" target="_blank" rel="noopener noreferrer">Kirim lewat WA</a>
+    <button type="button" class="tombol" data-salin="#tautan-bagikan">Salin tautan</button>
+  </div>
+  <p class="status-salin" role="status" data-status-salin></p>
+</div>

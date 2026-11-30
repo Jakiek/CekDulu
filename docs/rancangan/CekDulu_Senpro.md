@@ -379,23 +379,23 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Fase 1: Data dan model
 - [ ] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
 - [ ] Notebook Colab: EDA, perbandingan 3 model, cross-validation, confusion matrix
-- [ ] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
-- [ ] Fungsi penjelasan (kata pemicu)
+- [x] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
+- [x] Fungsi penjelasan (kata pemicu)
 - **DoD:** metrik pada test set tercatat; model termuat di FastAPI
 
 ### Fase 2: Analisis tautan
-- [ ] Ekstraksi URL dan fitur struktur
-- [ ] DNS, redirect manual, TLS, RDAP
-- [ ] **Pelindung SSRF** dan test-nya (IP privat, 169.254.169.254, redirect ke IP lokal)
-- [ ] **Deteksi APK**: HEAD/GET stream di ujung rantai, cek `Content-Type`/`Content-Disposition`/path, aturan teks `.apk`; test dengan respx (rantai redirect ke APK, server menolak HEAD, APK tanpa ekstensi)
-- [ ] Penggabungan skor URL dan skor teks menjadi putusan beserta alasan (APK = langsung Bahaya)
+- [x] Ekstraksi URL dan fitur struktur
+- [x] DNS, redirect manual, TLS, RDAP
+- [x] **Pelindung SSRF** dan test-nya (IP privat, 169.254.169.254, redirect ke IP lokal)
+- [x] **Deteksi APK**: HEAD/GET stream di ujung rantai, cek `Content-Type`/`Content-Disposition`/path, aturan teks `.apk`; test dengan respx (rantai redirect ke APK, server menolak HEAD, APK tanpa ekstensi)
+- [x] Penggabungan skor URL dan skor teks menjadi putusan beserta alasan (APK = langsung Bahaya)
 - **DoD:** semua test keamanan dan APK lulus
 
 ### Fase 3: Aplikasi web inti
-- [ ] Halaman Cek (tab Teks/Tautan), Hasil, Tentang Model
-- [ ] **Bagikan ke keluarga**: tabel `hasil_bersama`, token + hash, halaman `/h/<token>`, kedaluwarsa, tombol WA, Open Graph, perintah `bersihkan`
-- [ ] Rate limit dan header keamanan
-- [ ] Tampilan nyaman di HP
+- [x] Halaman Cek (tab Teks/Tautan), Hasil, Tentang Model
+- [x] **Bagikan ke keluarga**: tabel `hasil_bersama`, token + hash, halaman `/h/<token>`, kedaluwarsa, tombol WA, Open Graph, perintah `bersihkan`
+- [x] Rate limit dan header keamanan
+- [x] Tampilan nyaman di HP
 - **DoD:** alur cek → hasil → bagikan → buka di HP berjalan di lokal
 
 ### Fase 4: Docker dan deploy awal ke Azure (jangan ditunda ke akhir)

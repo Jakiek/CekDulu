@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block judul %}Tentang Model | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Tentang Model</h1>
+
+{% if m is none %}
+<div class="kotak">
+  <p><strong>Model belum dilatih.</strong></p>
+  <p>Belum ada metrik untuk ditampilkan. Selama model belum ada, CekDulu hanya memakai pemeriksaan tautan.</p>
+</div>
+{% else %}
+<section>
+  <h2>Model yang dipakai</h2>
+  <dl class="ringkas">
+    <dt>Versi</dt><dd>{{ m.versi if m.versi is not none else "-" }}</dd>
+    <dt>Algoritma</dt><dd>{{ m.algoritma if m.algoritma is not none else "-" }}</dd>
+    <dt>Tanggal latih</dt><dd>{{ m.tanggal if m.tanggal is not none else "-" }}</dd>
+    {% if m.kriteria %}<dt>Cara memilih</dt><dd>{{ m.kriteria }}</dd>{% endif %}
+  </dl>
+</section>
+
+<section>
+  <h2>Jumlah data</h2>
+  <table>
+    <thead><tr><th scope="col">Bagian</th><th scope="col">Per kelas</th></tr></thead>
+    <tbody>
+      {% for nama, data in (("Data latih", m.latih), ("Test set (dikunci)", m.uji)) %}
+      <tr><th scope="row">{{ nama }}</th>
+        <td>{% if data %}{% for k, n in data.items() %}{{ k }}: {{ n }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}-{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Hasil pada test set</h2>
+  <dl class="ringkas">
+    <dt>F1 macro</dt><dd>{{ "%.3f"|format(m.f1_macro) if m.f1_macro is number else "-" }}</dd>
+    <dt>Recall kelas penipuan</dt><dd>{{ "%.3f"|format(m.recall_penipuan) if m.recall_penipuan is number else "-" }}</dd>
+    <dt>Akurasi</dt><dd>{{ "%.3f"|format(m.accuracy) if m.accuracy is number else "-" }}</dd>
+  </dl>
+  {% if m.per_kelas %}
+  <div class="gulir">
+  <table>
+    <caption>Metrik per kelas</caption>
+    <thead><tr><th scope="col">Kelas</th><th scope="col">Presisi</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Jumlah</th></tr></thead>
+    <tbody>
+      {% for kelas, v in m.per_kelas.items() %}
+      <tr><th scope="row">{{ kelas }}</th>
+        <td>{{ "%.3f"|format(v.presisi) if v.presisi is number else "-" }}</td>
+        <td>{{ "%.3f"|format(v.recall) if v.recall is number else "-" }}</td>
+        <td>{{ "%.3f"|format(v.f1) if v.f1 is number else "-" }}</td>
+        <td>{{ v.dukungan if v.dukungan is not none else "-" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if m.matriks %}
+  <div class="gulir">
+  <table>
+    <caption>Confusion matrix (baris: label benar, kolom: label prediksi)</caption>
+    <thead><tr><th scope="col"></th>{% for l in m.label_cm %}<th scope="col">{{ l }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for baris in m.matriks %}
+      <tr><th scope="row">{{ m.label_cm[loop.index0] if loop.index0 < m.label_cm|length else "" }}</th>{% for n in baris %}<td>{{ n }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+{% endif %}
+
+<section>
+  <h2>Keterbatasan</h2>
+  <ul>{% for k in keterbatasan %}<li>{{ k }}</li>{% endfor %}</ul>
+</section>
+
+<p class="disclaimer">Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK.</p>
+{% endblock %}

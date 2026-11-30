@@ -5,10 +5,11 @@ from app.main import app
 client = TestClient(app)
 
 
-def test_beranda_memuat_halo() -> None:
+def test_beranda_menampilkan_form_cek() -> None:
     respons = client.get("/")
     assert respons.status_code == 200
-    assert "Halo" in respons.text
+    assert "CekDulu" in respons.text
+    assert 'action="/cek"' in respons.text
 
 
 def test_healthz_mengembalikan_ok() -> None:

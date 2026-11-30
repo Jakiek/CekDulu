@@ -1,0 +1,309 @@
+"""Halaman Cek, Hasil, dan Tentang Model (rancangan §9, Fase 3).
+
+`POST /cek` bekerja tanpa JavaScript (halaman penuh) dan dengan HTMX (hanya partial hasil).
+Sesi browser tanpa akun: cookie `cekdulu_sesi` berisi token acak; di DB hanya hash-nya.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import re
+import secrets
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Annotated, Any
+from urllib.parse import parse_qsl
+
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import HTMLResponse
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import ambil_sesi
+from app.routes import DIR_APP, adalah_htmx, templates
+from app.services.analisis_tautan import HasilAnalisisUrl
+from app.services.pemeriksaan import (
+    PANJANG_TEKS_MAKS,
+    HasilPemeriksaan,
+    TeksTidakValid,
+    hash_sesi,
+    periksa_teks,
+)
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+SesiDB = Annotated[AsyncSession, Depends(ambil_sesi)]
+
+NAMA_COOKIE = "cekdulu_sesi"
+BYTE_TOKEN_SESI = 16
+# Keputusan desain: 5000 karakter x paling banyak 12 byte (emoji ter-URL-encode) = 60.000 < 64 KiB.
+BATAS_BODY_FORM = 64 * 1024
+BATAS_KOLOM_FORM = 20
+PATH_MODEL_BAWAAN = DIR_APP.parent / "ml" / "model" / "model.joblib"
+PATH_METRICS_BAWAAN = DIR_APP.parent / "ml" / "model" / "metrics.json"
+
+_POLA_TOKEN_SESI = re.compile(r"[A-Za-z0-9_-]{22}")
+_AWAL_PEMICU = "Kata yang memicu:"
+
+NAMA_LABEL_TEKS = {"normal": "pesan biasa", "penipuan": "mirip penipuan", "promo": "promosi"}
+NAMA_TINGKAT = {
+    "aman": ("aman", "Aman sementara", "✓"),
+    "aman_sementara": ("aman", "Aman sementara", "✓"),
+    "waspada": ("waspada", "Waspada", "!"),
+    "bahaya": ("bahaya", "Bahaya", "✕"),
+}
+# Teks keterbatasan model: tanpa angka; angka hanya dari metrics.json.
+KETERBATASAN_MODEL = (
+    "Model hanya membaca kata dan pola huruf di pesan; ia tidak memahami konteks percakapan.",
+    "Model dilatih dari contoh pesan berbahasa Indonesia yang jumlah dan ragamnya terbatas, "
+    "jadi modus penipuan baru bisa lolos.",
+    "Skor tautan adalah heuristik, bukan probabilitas. Situs penipu bisa menyamarkan diri.",
+    "Metrik dihitung dari satu test set yang dikunci; di pesan sungguhan hasilnya bisa berbeda.",
+)
+
+
+# ------------------------------------------------------------------ form
+
+
+class BodyTerlaluBesar(Exception):  # noqa: N818
+    """Body form melewati `BATAS_BODY_FORM`."""
+
+
+async def baca_form(request: Request, maks: int = BATAS_BODY_FORM) -> dict[str, str]:
+    """Baca form `application/x-www-form-urlencoded` dengan batas ukuran.
+
+    Parser sendiri (bukan `Form()` FastAPI) agar ukuran dibatasi sambil membaca stream dan
+    tanpa dependensi multipart. Tipe isi lain dianggap form kosong.
+    """
+    ukuran = 0
+    potongan: list[bytes] = []
+    async for bagian in request.stream():
+        ukuran += len(bagian)
+        if ukuran > maks:
+            raise BodyTerlaluBesar
+        potongan.append(bagian)
+    if "application/x-www-form-urlencoded" not in request.headers.get("content-type", "").lower():
+        return {}
+    try:
+        pasangan = parse_qsl(
+            b"".join(potongan).decode("utf-8", "replace"),
+            keep_blank_values=True,
+            max_num_fields=BATAS_KOLOM_FORM,
+        )
+    except ValueError:
+        return {}
+    return dict(pasangan)
+
+
+# ------------------------------------------------------------------ sesi browser
+
+
+def token_sesi_valid(token: str | None) -> bool:
+    return token is not None and _POLA_TOKEN_SESI.fullmatch(token) is not None
+
+
+def hash_sesi_dari_request(request: Request) -> str | None:
+    token = request.cookies.get(NAMA_COOKIE)
+    return hash_sesi(token) if token_sesi_valid(token) else None
+
+
+def _cookie_aman(request: Request) -> bool:
+    return request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1"
+
+
+def _pasang_cookie(respons: Response, request: Request, token: str) -> None:
+    respons.set_cookie(
+        NAMA_COOKIE,
+        token,
+        httponly=True,
+        samesite="lax",
+        secure=_cookie_aman(request),
+        max_age=60 * 60 * 24 * 30,
+    )
+
+
+# ------------------------------------------------------------------ tampilan hasil
+
+
+@dataclass
+class KartuTautan:
+    url: str
+    domain: str
+    kelas: str
+    nama_tingkat: str
+    ikon: str
+    pengalihan: int
+    dns: str
+    tls: str
+    umur: str
+    apk: bool
+    alasan: list[str] = field(default_factory=list)
+
+
+def _teks_dns(u: HasilAnalisisUrl) -> str:
+    if u.dns.ada:
+        return "Terdaftar"
+    if u.dns.galat:
+        return "Tidak bisa diperiksa"
+    return "Tidak terdaftar di internet"
+
+
+def _teks_tls(u: HasilAnalisisUrl) -> str:
+    if u.tls is None:
+        if u.rantai.url_akhir.lower().startswith("http://"):
+            return "Tidak memakai HTTPS"
+        return "Tidak diperiksa"
+    if u.tls.valid is True:
+        penerbit = f", diterbitkan oleh {u.tls.penerbit}" if u.tls.penerbit else ""
+        return f"Sertifikat sah{penerbit}"
+    if u.tls.valid is False:
+        return f"Bermasalah: {u.tls.alasan_tidak_valid or 'sertifikat tidak sah'}"
+    return "Tidak bisa diperiksa"
+
+
+def _kartu(u: HasilAnalisisUrl) -> KartuTautan:
+    kelas, nama, ikon = NAMA_TINGKAT.get(u.tingkat, NAMA_TINGKAT["waspada"])
+    hari = u.umur.hari if u.umur else None
+    return KartuTautan(
+        url=u.url,
+        domain=u.fitur.domain or u.fitur.host or u.url,
+        kelas=kelas,
+        nama_tingkat=nama,
+        ikon=ikon,
+        pengalihan=max(0, len(u.rantai.lompatan) - 1),
+        dns=_teks_dns(u),
+        tls=_teks_tls(u),
+        umur=f"Sekitar {hari} hari" if hari is not None else "Tidak tersedia",
+        apk=u.apk,
+        alasan=list(u.alasan),
+    )
+
+
+def konteks_hasil(hasil: HasilPemeriksaan) -> dict[str, Any]:
+    p = hasil.putusan
+    pemicu: list[str] = []
+    alasan: list[str] = []
+    for teks in p.alasan:
+        if teks.startswith(_AWAL_PEMICU):
+            kata = teks.removeprefix(_AWAL_PEMICU).replace("*", "")
+            pemicu = [k.strip() for k in kata.split(",") if k.strip()]
+        else:
+            alasan.append(teks)
+    kelas, nama, ikon = NAMA_TINGKAT[p.tingkat]
+    persen = round(p.keyakinan_teks * 100) if p.keyakinan_teks is not None else None
+    return {
+        "hasil": hasil,
+        "p": p,
+        "kelas": kelas,
+        "nama_tingkat": nama,
+        "ikon": ikon,
+        "alasan": alasan,
+        "pemicu": pemicu,
+        "persen": persen,
+        "nama_label": NAMA_LABEL_TEKS.get(p.label_teks or "", p.label_teks),
+        "kartu": [_kartu(u) for u in hasil.hasil_url],
+        "pemeriksaan_id": str(hasil.pemeriksaan_id),
+    }
+
+
+def _respons_cek(
+    request: Request,
+    konteks: dict[str, Any],
+    teks: str,
+    status_code: int,
+    token_baru: str | None,
+) -> Response:
+    if adalah_htmx(request):
+        partial = "_galat.html" if "pesan" in konteks else "_hasil.html"
+        respons = templates.TemplateResponse(request, partial, konteks, status_code=status_code)
+    else:
+        isi = {**konteks, "teks": teks, "batas_teks": PANJANG_TEKS_MAKS}
+        respons = templates.TemplateResponse(request, "index.html", isi, status_code=status_code)
+    if token_baru:
+        _pasang_cookie(respons, request, token_baru)
+    return respons
+
+
+# ------------------------------------------------------------------ route
+
+
+@router.get("/", response_class=HTMLResponse)
+async def beranda(request: Request) -> Response:
+    return templates.TemplateResponse(
+        request, "index.html", {"teks": "", "batas_teks": PANJANG_TEKS_MAKS}
+    )
+
+
+@router.post("/cek", response_class=HTMLResponse)
+async def cek(request: Request, sesi: SesiDB) -> Response:
+    token = request.cookies.get(NAMA_COOKIE)
+    token_baru = None
+    if not token_sesi_valid(token):
+        token = token_baru = secrets.token_urlsafe(BYTE_TOKEN_SESI)
+    assert token is not None  # noqa: S101  (penyempit tipe)
+
+    try:
+        teks = (await baca_form(request)).get("teks", "")
+    except BodyTerlaluBesar:
+        pesan = f"Teks terlalu panjang. Maksimal {PANJANG_TEKS_MAKS} karakter."
+        return _respons_cek(request, {"pesan": pesan}, "", 413, None)
+
+    try:
+        hasil = await periksa_teks(sesi, teks, request.app.state.model, hash_sesi(token))
+    except TeksTidakValid as galat:
+        return _respons_cek(request, {"pesan": str(galat)}, teks, 422, token_baru)
+    return _respons_cek(request, konteks_hasil(hasil), teks, 200, token_baru)
+
+
+# ------------------------------------------------------------------ Tentang Model
+
+
+def muat_metrics(path: Path) -> dict[str, Any] | None:
+    """Isi `metrics.json`, atau None jika belum ada atau tidak terbaca."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _ringkas_metrics(m: dict[str, Any]) -> dict[str, Any]:
+    uji = m.get("test") if isinstance(m.get("test"), dict) else {}
+    per_kelas = uji.get("per_kelas") if isinstance(uji.get("per_kelas"), dict) else {}
+    cm = uji.get("confusion_matrix") if isinstance(uji.get("confusion_matrix"), dict) else {}
+    jumlah = m.get("jumlah_data") if isinstance(m.get("jumlah_data"), dict) else {}
+    penipuan = per_kelas.get("penipuan") if isinstance(per_kelas.get("penipuan"), dict) else {}
+    return {
+        "versi": m.get("versi"),
+        "tanggal": m.get("tanggal"),
+        "algoritma": m.get("algoritma"),
+        "kriteria": m.get("kriteria_pemilihan"),
+        "latih": jumlah.get("latih"),
+        "uji": jumlah.get("uji"),
+        "f1_macro": uji.get("f1_macro"),
+        "accuracy": uji.get("accuracy"),
+        "recall_penipuan": penipuan.get("recall"),
+        "per_kelas": per_kelas,
+        "label_cm": cm.get("urutan_label") or [],
+        "matriks": cm.get("matriks") or [],
+    }
+
+
+@router.get("/tentang-model", response_class=HTMLResponse)
+async def tentang_model(request: Request) -> Response:
+    path = Path(os.environ.get("METRICS_PATH") or PATH_METRICS_BAWAAN)
+    metrics = muat_metrics(path)
+    return templates.TemplateResponse(
+        request,
+        "tentang_model.html",
+        {
+            "m": _ringkas_metrics(metrics) if metrics else None,
+            "keterbatasan": KETERBATASAN_MODEL,
+        },
+    )
+
+
+@router.get("/healthz")
+def healthz() -> dict[str, str]:
+    return {"status": "ok"}

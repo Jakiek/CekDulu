@@ -73,6 +73,8 @@ class Pemeriksaan(Basis):
     jumlah_url: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     ada_apk: Mapped[bool] = mapped_column(Boolean, server_default=false())
     sesi_hash: Mapped[str | None] = mapped_column(Text, index=True)
+    # Ringkasan aman dari `susun_ringkasan` (tanpa teks pesan); dipakai Bagikan dan Riwayat.
+    ringkasan: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
     hasil_url: Mapped[list["HasilUrl"]] = relationship(
         back_populates="pemeriksaan", cascade="all, delete-orphan", passive_deletes=True

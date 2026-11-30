@@ -1,11 +1,30 @@
 {% extends "base.html" %}
 
-{% block judul %}CekDulu{% endblock %}
+{% block judul %}CekDulu: periksa pesan atau tautan mencurigakan{% endblock %}
 
 {% block isi %}
-<main>
-  <h1>CekDulu</h1>
-  <p>Halo! CekDulu sedang disiapkan.</p>
-  <p>Aplikasi ini memeriksa pesan, tautan, dan gambar QR yang mencurigakan.</p>
-</main>
+<h1>Cek dulu sebelum klik, balas, atau transfer</h1>
+<p class="pengantar">Tempel pesan atau tautan yang mencurigakan. CekDulu memberi tahu tanda-tanda penipuannya.</p>
+
+<div class="tab" role="tablist" aria-label="Jenis pemeriksaan">
+  <button type="button" role="tab" class="tab-aktif" aria-selected="true" aria-controls="panel-teks" id="tab-teks">Teks/Tautan</button>
+  <button type="button" role="tab" aria-selected="false" aria-disabled="true" disabled id="tab-qr">Gambar QR <span class="segera">Segera hadir</span></button>
+</div>
+
+<section id="panel-teks" role="tabpanel" aria-labelledby="tab-teks">
+  <form method="post" action="/cek" class="form-cek"
+        hx-post="/cek" hx-target="#hasil" hx-swap="innerHTML"
+        hx-indicator="#memuat" hx-disabled-elt="find button[type=submit]">
+    <label for="teks">Pesan atau tautan</label>
+    <textarea id="teks" name="teks" rows="8" maxlength="{{ batas_teks }}" required
+              placeholder="Tempel isi pesan atau tautan di sini">{{ teks }}</textarea>
+    <p class="bantuan">Maksimal {{ batas_teks }} karakter. Teks pesanmu tidak disimpan.</p>
+    <button type="submit" class="tombol utama">Cek</button>
+    <span id="memuat" class="htmx-indicator" role="status">Memeriksa, mohon tunggu...</span>
+  </form>
+</section>
+
+<div id="hasil" aria-live="polite">
+  {% if pesan is defined %}{% include "_galat.html" %}{% elif hasil is defined %}{% include "_hasil.html" %}{% endif %}
+</div>
 {% endblock %}

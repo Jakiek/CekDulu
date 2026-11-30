@@ -1,0 +1,66 @@
+<article class="hasil" aria-labelledby="judul-hasil">
+  <div class="putusan putusan-{{ kelas }}">
+    <p class="lencana"><span class="ikon" aria-hidden="true">{{ ikon }}</span> {{ nama_tingkat|upper }}</p>
+    <h2 id="judul-hasil">{{ p.judul }}</h2>
+    {% if persen is not none %}
+    <p class="keyakinan">Model teks menilai pesan ini <strong>{{ nama_label }}</strong> dengan keyakinan {{ persen }}%.</p>
+    {% endif %}
+  </div>
+
+  <section>
+    <h3>Alasan</h3>
+    <ol class="alasan">
+      {% for a in alasan %}<li>{{ a }}</li>{% endfor %}
+    </ol>
+    {% if pemicu %}
+    <p class="pemicu">Kata yang memicu:
+      {% for k in pemicu %}<span class="chip">{{ k }}</span>{% endfor %}
+    </p>
+    {% endif %}
+  </section>
+
+  {% if kartu %}
+  <section>
+    <h3>Pemeriksaan tautan</h3>
+    {% for k in kartu %}
+    <div class="kartu kartu-{{ k.kelas }}">
+      <p class="kartu-judul"><span class="ikon" aria-hidden="true">{{ k.ikon }}</span> <strong>{{ k.domain }}</strong> <span class="lencana-kecil">{{ k.nama_tingkat }}</span></p>
+      <p class="url-asal">{{ k.url }}</p>
+      <dl>
+        <dt>Pengalihan</dt><dd>{{ k.pengalihan }} kali</dd>
+        <dt>DNS</dt><dd>{{ k.dns }}</dd>
+        <dt>HTTPS/TLS</dt><dd>{{ k.tls }}</dd>
+        <dt>Umur domain</dt><dd>{{ k.umur }}</dd>
+        <dt>Aplikasi (.apk)</dt><dd>{% if k.apk %}<strong>Tautan ini mengunduh aplikasi Android</strong>{% else %}Tidak terdeteksi{% endif %}</dd>
+      </dl>
+      {% if k.alasan %}
+      <ul class="alasan-kartu">{% for a in k.alasan %}<li>{{ a }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="saran">
+    <h3>Yang sebaiknya kamu lakukan</h3>
+    <p>{{ p.saran }}</p>
+  </section>
+
+  {% if p.catatan %}
+  <section class="catatan">
+    <h3>Catatan</h3>
+    <ul>{% for c in p.catatan %}<li>{{ c }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <div class="aksi">
+    <form method="post" action="/bagikan" hx-post="/bagikan" hx-target="#bagikan" hx-swap="innerHTML">
+      <input type="hidden" name="pemeriksaan_id" value="{{ pemeriksaan_id }}">
+      <button type="submit" class="tombol utama">Bagikan ke keluarga</button>
+    </form>
+    <button type="button" class="tombol" disabled>Laporkan <span class="segera">Segera hadir</span></button>
+  </div>
+  <div id="bagikan" aria-live="polite"></div>
+
+  <p class="disclaimer">{{ p.disclaimer }}</p>
+</article>

@@ -4,7 +4,8 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif:** Fase 0, Persiapan.
+- **Fase aktif (1 Des 2026):** kode Fase 1–3 selesai dan ditinjau. 963 test lulus, coverage 96%. Model teks belum dilatih karena menunggu izin unduh dataset. Berikutnya: utang teknis `cari_url`/`saring_data_pribadi`, tindak lanjut pipeline model, Fase 5 (QR), Fase 6 (laporan/Admin).
+- **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
   - kerangka FastAPI (`/` Halo, `/healthz`), pytest (2 test), ruff, `.github/workflows/ci.yml`, Dockerfile awal (non-root), docker-compose (app + postgres:17, port hanya di 127.0.0.1), README awal, LICENSE MIT, `docs/index.md` untuk Pages;
@@ -34,6 +35,30 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 (belum ada)
 
 ## Keputusan yang sudah diambil
+
+- **1 Des 2026, arahan pemilik:** fokus ke kode aplikasi secara keseluruhan; **Azure ditunda** (budget alert dan resource menunggu arahan berikutnya). Centsible (`Senpro/Senior-Project_Centsible`, catatan di `catatan-pribadi/centsible_analysis.md`) dipakai sebagai pembanding: tiru lapisan service yang rapi, harness evaluasi model dengan hasil per versi, coverage gate, dan DB test yang ikut berjalan di CI; hindari lingkup berlebihan, issue ditutup tanpa bukti, dan klaim dataset/uji coba yang tidak dijalankan.
+- **Urutan kerja kode:** Fase 2 (analisis tautan, SSRF, APK) didahulukan karena tidak butuh data, berjalan paralel dengan riset dataset; lalu lapisan DB, Fase 1 (model), Fase 3 (halaman + Bagikan), Fase 5 (QR), Fase 6.
+- **Catatan untuk route/infra Fase 3–4 (dari peninjau):**
+  - `/h/<token>`: jangan catat path mentah di access log uvicorn/Caddy (filter `uri`); header `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, dan `X-Robots-Tag: noindex`;
+  - rate limit untuk tombol Bagikan dan untuk `/h/<token>`;
+  - `pemeriksaan_id` harus milik sesi pemanggil (cookie P8);
+  - putuskan apakah crawler pratinjau WA ikut menaikkan `jumlah_dibuka`;
+  - `alembic upgrade` di entrypoint bisa berebut saat dua VM web menyala bersamaan (Fase 4);
+  - NTP di VM;
+  - Dockerfile belum menyalin `ml/model/`, jadi tanpa itu aplikasi diam-diam berjalan tanpa model teks; salin model ke image atau setel `MODEL_PATH`/`METRICS_PATH`;
+  - HSTS di Caddy setelah HTTPS aktif;
+  - `COOKIE_SECURE=1` di belakang Caddy;
+  - uvicorn `--proxy-headers --forwarded-allow-ips=<IP Caddy>` dan Caddy menimpa `X-Forwarded-For`; tanpa ini, semua klien berbagi satu kuota rate limit.
+- **Tindak lanjut pipeline model (dari peninjau, kecil):**
+  - test snapshot keluaran `praproses` yang terikat `VERSI_PRAPROSES` (perubahan `fitur_url`/tldextract bisa mengubah hash);
+  - `evaluate.py` jangan menulis `pembagian.json` secara default, dan izinkan evaluasi model lama pada `versi_kunci` baru jika irisan latih-uji kosong (dibutuhkan untuk perbandingan versi P3);
+  - prosedur `--cabut-uji` untuk contoh uji yang harus dicabut;
+  - catat di README bahwa `--tanpa-test` tidak mencatat contoh baru sebagai latih;
+  - URL berupa IP telanjang tanpa skema belum diekstrak.
+- **Utang teknis:** `bersama.py`, `app/ml/praproses.py`, dan `pemeriksaan.py` mengimpor helper privat dari `fitur_url.py`/`bersama.py`. Rencananya, ekspos fungsi publik `cari_url(teks) -> list[(awal, akhir, url)]` dan `saring_data_pribadi(teks)`, lalu pakai di ketiga tempat. Kerjakan setelah Fase 3 diterima, sebelum `pembagian.json` dibuat. Perubahan praproses menaikkan `VERSI_PRAPROSES`.
+- **Usulan perubahan skema (menunggu persetujuan pemilik sebelum ditulis ke rancangan §8):** kolom `pemeriksaan.ringkasan` JSONB berisi ringkasan aman (tingkat, judul, alasan generik, saran, domain tersamar, ada_apk; tanpa teks pesan). Kolom ini dibutuhkan tombol Bagikan dan Riwayat P8, karena teks pesan tidak disimpan. Sudah dikerjakan lewat migrasi `0002`.
+- **Kontrak layanan:** fungsi tulis di `app/services/bersama.py` meng-commit sesi yang diberikan. Judul tingkat putusan hanya bersumber dari `putusan.JUDUL`. Kosakata tingkat: aman/waspada/bahaya (analisis tautan memakai `aman_sementara` secara internal).
+- **Desain pelindung SSRF:** dipasang di tingkat transport httpx (`TransportAman`), dengan resolve → cek IP → IP pinning (Host header + SNI ke nama asli), port hanya 80/443, `trust_env=False`, dan redirect diikuti manual. Semua request keluar memakai `buat_klien()`.
 
 - **Senpro = CekDulu**, pemeriksa pesan, tautan, dan QR penipuan. Temanya keamanan digital, berbeda dari Junpro (iklim), sesuai syarat orisinalitas.
 - **Rancangan v2** hanya mencakup proyek akhir. Tugas lab kelompok ada di Lampiran A.

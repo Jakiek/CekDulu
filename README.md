@@ -14,6 +14,19 @@ docker compose up --build
 
 Lalu buka http://localhost:8000
 
+Variabel lingkungan opsional (semuanya punya nilai bawaan):
+
+| Variabel | Fungsi | Bawaan |
+|---|---|---|
+| `MODEL_PATH` | berkas model teks (`joblib`); jika tidak ada, aplikasi tetap jalan tanpa model | `ml/model/model.joblib` |
+| `METRICS_PATH` | berkas metrik untuk halaman Tentang Model | `ml/model/metrics.json` |
+| `COOKIE_SECURE` | `1` memaksa atribut `Secure` pada cookie sesi (otomatis aktif di HTTPS) | kosong |
+| `RATE_LIMIT_AKTIF` | `0` mematikan pembatas laju | `1` |
+| `BASE_URL_PUBLIK` | alamat dasar tautan Bagikan, mis. `https://cekdulu.example`. Wajib jika `LINGKUNGAN=produksi` | dari header `Host` (hanya pengembangan) |
+| `LINGKUNGAN` | `produksi` menolak memakai header `Host` untuk tautan Bagikan | kosong (pengembangan) |
+
+Halaman: `/` (Cek), `/tentang-model`, `/h/<token>` (hasil bersama), `/healthz`.
+
 ## Menjalankan lint dan test
 
 ```bash

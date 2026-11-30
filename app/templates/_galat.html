@@ -1,0 +1,5 @@
+<div class="kotak galat" role="alert">
+  {% if judul is defined %}<strong>{{ judul }}</strong>{% endif %}
+  <p>{{ pesan }}</p>
+  {% if tunggu is defined %}<p>Coba lagi dalam sekitar {{ tunggu }} detik.</p>{% endif %}
+</div>

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block judul %}{{ judul }} | CekDulu{% endblock %}
+{% block kepala %}<meta name="robots" content="noindex">{% endblock %}
+{% block kelas_body %}halaman-bersama{% endblock %}
+{% block kepala_halaman %}{% endblock %}
+
+{% block isi %}
+<div class="putusan besar putusan-waspada">
+  <h1>{{ judul }}</h1>
+</div>
+<p class="blok-besar">{{ pesan }}</p>
+<p><a class="tombol" href="/" rel="noreferrer">Buka CekDulu</a></p>
+{% endblock %}
+{% block kaki %}{% endblock %}
