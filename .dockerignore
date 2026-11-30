@@ -1,0 +1,11 @@
+.git
+.venv
+.env
+catatan-pribadi
+docs
+tests
+__pycache__
+.pytest_cache
+.ruff_cache
+.claude
+ml/data/raw
