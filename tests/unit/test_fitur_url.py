@@ -139,3 +139,20 @@ def test_url_aman_tanpa_sinyal():
     assert f.domain == "bca.co.id" and f.tld == "id" and f.jumlah_subdomain == 1
     assert f.panjang_url == len("https://www.bca.co.id/id/individu")
     assert sinyal_risiko(f) == []
+
+
+def test_ekstrak_url_membuang_url_rusak() -> None:
+    from app.services.fitur_url import ekstrak_url
+
+    assert ekstrak_url("cek https://contoh.id:abc/ ini") == []
+    assert ekstrak_url("x http://[::1/ y https://ok.id/") == ["https://ok.id/"]
+
+
+def test_ambil_fitur_url_rusak_tidak_melempar() -> None:
+    from app.services.fitur_url import ambil_fitur, domain_terdaftar, sinyal_risiko
+
+    f = ambil_fitur("http://[::1/")
+    assert f.url_tidak_valid
+    assert "Format tautan tidak wajar" in sinyal_risiko(f)
+    assert ambil_fitur("https://contoh.id:abc/").url_tidak_valid
+    assert domain_terdaftar("http://[::1/") == ""

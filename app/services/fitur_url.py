@@ -90,6 +90,15 @@ def _domain_valid(host: str) -> bool:
     return bool(ext.suffix and ext.domain)
 
 
+def _url_terbaca(url: str) -> bool:
+    """True jika URL punya host dan port yang bisa dibaca ``urlsplit``."""
+    try:
+        p = _pecah(url)
+        return bool(p.hostname) and (p.port is None or p.port >= 0)
+    except ValueError:
+        return False
+
+
 def ekstrak_url(teks: str, maks: int = 5) -> list[str]:
     """Ambil URL dari teks pesan, urut kemunculan, tanpa duplikat, paling banyak `maks`."""
     hasil: list[str] = []
@@ -99,6 +108,8 @@ def ekstrak_url(teks: str, maks: int = 5) -> list[str]:
             if not _domain_valid(_host_kandidat(kandidat)):
                 continue
             kandidat = "http://" + kandidat
+        if not _url_terbaca(kandidat):
+            continue
         if kandidat not in hasil:
             hasil.append(kandidat)
         if len(hasil) >= maks:
@@ -128,7 +139,10 @@ def _ip_atau_none(host: str):
 
 def domain_terdaftar(url: str) -> str:
     """Domain terdaftar (mis. `bri.co.id`); untuk IP mengembalikan IP-nya."""
-    host = _pecah(url).hostname or ""
+    try:
+        host = _pecah(url).hostname or ""
+    except ValueError:
+        return ""
     if _ip_atau_none(host) is not None:
         return host
     return _domain_terdaftar_dari(_TLD(host)) or host
@@ -150,12 +164,28 @@ class FiturUrl:
     port_tidak_lazim: bool = False
     pakai_https: bool = False
     panjang_url: int = 0
+    url_tidak_valid: bool = False
 
 
 def ambil_fitur(url: str) -> FiturUrl:
     """Hitung fitur struktur dari satu URL (tanpa membuka tautannya)."""
-    p = _pecah(url)
-    host = (p.hostname or "").lower()
+    try:
+        p = _pecah(url)
+        host = (p.hostname or "").lower()
+        _ = p.port
+    except ValueError:
+        return FiturUrl(
+            host="",
+            domain="",
+            tld="",
+            host_ip_mentah=False,
+            punycode=False,
+            jumlah_subdomain=0,
+            pemendek=False,
+            tld_berisiko=False,
+            panjang_url=len(url),
+            url_tidak_valid=True,
+        )
     ip = _ip_atau_none(host) is not None
     ext = _TLD(host)
     domain = host if ip else (_domain_terdaftar_dari(ext) or host)
@@ -186,6 +216,8 @@ def ambil_fitur(url: str) -> FiturUrl:
 def sinyal_risiko(f: FiturUrl) -> list[str]:
     """Kalimat alasan berbahasa awam untuk tiap sinyal yang aktif."""
     alasan: list[str] = []
+    if f.url_tidak_valid:
+        alasan.append("Format tautan tidak wajar")
     if f.host_ip_mentah:
         alasan.append("Alamat memakai angka IP, bukan nama situs")
     if f.punycode:
