@@ -20,6 +20,18 @@ Lalu buka http://localhost:8000
 docker run --rm -v "$PWD":/src -w /src python:3.12-slim sh -c 'pip install -q -e ".[dev]" && ruff check . && ruff format --check . && pytest'
 ```
 
+## Menjalankan test DB
+
+Test di `tests/integrasi/` butuh Postgres sungguhan dan dilewati (skip) jika `DATABASE_URL_TEST` tidak diatur.
+
+```bash
+docker run -d --rm --name pg-uji -p 127.0.0.1:5433:5432 -e POSTGRES_USER=cekdulu_test -e POSTGRES_PASSWORD=cekdulu_test -e POSTGRES_DB=cekdulu_test postgres:17
+DATABASE_URL_TEST=postgresql+psycopg://cekdulu_test:cekdulu_test@127.0.0.1:5433/cekdulu_test pytest tests/integrasi
+docker stop pg-uji
+```
+
+Migrasi dijalankan otomatis saat container `app` menyala (`alembic upgrade head`).
+
 ## Struktur repo
 
 ```
