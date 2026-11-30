@@ -35,3 +35,8 @@ ml/data/raw/
 catatan-pribadi/
 .claude/settings.local.json
 *.zip
+
+# Data mentah dataset publik (diunduh lewat ml/data/unduh.py; lihat ml/data/LISENSI.md).
+# Contoh tambahan tulisan sendiri (contoh_tambahan*.csv) boleh di-commit.
+ml/data/*.csv
+!ml/data/contoh_tambahan*.csv
