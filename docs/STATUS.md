@@ -4,7 +4,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif (1 Des 2026):** kode Fase 1–3 selesai dan ditinjau. 963 test lulus, coverage 96%. Model teks belum dilatih karena menunggu izin unduh dataset. Berikutnya: utang teknis `cari_url`/`saring_data_pribadi`, tindak lanjut pipeline model, Fase 5 (QR), Fase 6 (laporan/Admin).
+- **Fase aktif (1 Des 2026):** kode Fase 1–3 selesai dan ditinjau. 963 test lulus, coverage 96%. Dataset sudah diunduh dan diverifikasi; model belum dilatih karena test set baru dikunci setelah contoh tambahan ditulis dan `cari_url` dirapikan. Berikutnya: utang teknis `cari_url`/`saring_data_pribadi`, tindak lanjut pipeline model, Fase 5 (QR), Fase 6 (laporan/Admin).
 - **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
@@ -76,4 +76,6 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 ## Placeholder
 
 Daftar lengkap ada di §13 rancangan. Yang sudah terjawab dicatat di sini beserta file di `docs/riset/`:
-- (belum ada)
+- Lisensi dan jumlah per kelas dataset: CC BY-SA 4.0, label 0/1/2 = normal/penipuan/promo, 569/335/239. Diverifikasi dari berkas asli (`docs/riset/dataset.md` §6, `ml/data/LISENSI.md`). Dataset diunduh 1 Des 2026 atas izin pemilik ke `ml/data/raw/` (tidak di-commit).
+- IP platform Azure 168.63.129.16 (`docs/riset/azure-ip-platform.md`).
+- Spesifikasi QRIS: sebagian (CRC terverifikasi; tag 59/60/63 baru dari sumber sekunder, `docs/riset/qris.md`).

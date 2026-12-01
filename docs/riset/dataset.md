@@ -2,7 +2,7 @@
 
 Placeholder: rancangan §4 "Data" dan §13 ("lisensi dan jumlah per kelas dataset; sumber pola modus baru").
 Tanggal akses semua sumber: 1 Des 2026.
-Status keseluruhan: **sebagian terverifikasi**. Lisensi dan jumlah per kelas dataset utama baru terverifikasi lewat sumber sekunder (repo GitHub yang mengutip), karena berkas ZIP asli tidak bisa dibuka dari alat riset. Placeholder tetap terbuka sampai pemilik membuka ZIP dan membaca `penjelasan.txt` serta menghitung label sendiri.
+Status keseluruhan: **dataset A terverifikasi dari berkas asli** (1 Des 2026, lihat §6). Sumber modus: sebagian terverifikasi. Lisensi dan jumlah per kelas dataset utama baru terverifikasi lewat sumber sekunder (repo GitHub yang mengutip), karena berkas ZIP asli tidak bisa dibuka dari alat riset. Placeholder tetap terbuka sampai pemilik membuka ZIP dan membaca `penjelasan.txt` serta menghitung label sendiri.
 
 ## 1. Kandidat dataset
 
@@ -64,3 +64,17 @@ Kanal pelaporan yang muncul di sumber (untuk placeholder §13 kanal pelaporan, b
 4. Kaggle "Spam Dataset Indonesia" dan makalah UMS 1.469 SMS: halaman/PDF tidak terbaca.
 5. Isi buklet OJK, halaman Komdigi (403), Korlantas dan Polres Bantul (galat sertifikat).
 6. Data kasus resmi APK dan QRIS palsu (placeholder lain di §13) tidak dicakup di sini.
+
+
+## 6. Verifikasi berkas asli (orchestrator, 1 Des 2026, atas izin pemilik)
+
+- Unduhan: `https://drive.google.com/uc?export=download&id=1-stKadfTgJLtYsHWqXhGO3nTjKVFxm_Q` (target dari `bit.ly/yw_sms_spam_indonesia`). ZIP 52.848 byte, SHA-256 `8f666e86de36fc840f53303414c45399099c17358b30b4531c46a434d31f1f18`.
+- `penjelasan.txt` di dalam ZIP berisi:
+  - lisensi https://creativecommons.org/licenses/by-sa/4.0/;
+  - versi 1.0 (Agt 2018);
+  - label 0 = sms normal, 1 = fraud/penipuan, 2 = promo;
+  - jumlah 1.143 (569 / 335 / 239);
+  - catatan bahwa nama diganti "nama1";
+  - sitasi Rahmi & Wibisono (2016).
+- Hitungan langsung dari `dataset_sms_spam_v1.csv`: header `Teks,label`, 1.143 baris, label 569 / 335 / 239, 1 duplikat persis, dan 151 baris dengan pola nomor HP.
+- Dengan ini, placeholder §4/§13 "lisensi dan jumlah per kelas dataset" terjawab. Sumber pola modus (§4) tetap seperti di atas.

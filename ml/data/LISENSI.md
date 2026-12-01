@@ -1,6 +1,6 @@
 # Lisensi dan asal data
 
-Ringkasan dari `docs/riset/dataset.md` (akses sumber 1 Des 2026). Status: **sebagian terverifikasi**.
+Ringkasan dari `docs/riset/dataset.md` (akses sumber 1 Des 2026). Status dataset utama: **terverifikasi dari berkas asli** (`penjelasan.txt` di dalam ZIP, dibaca 1 Des 2026).
 Folder ini tidak memuat berkas dataset. Repo hanya berisi skrip unduh dan catatan ini.
 
 ## Dataset rekomendasi
@@ -9,25 +9,32 @@ Folder ini tidak memuat berkas dataset. Repo hanya berisi skrip unduh dan catata
 
 - Pemilik: Yudi Wibisono, dibuat oleh mahasiswanya, Ferdila Rahmi (UPI), dan diterbitkan dengan izinnya.
 - Blog primer: https://yudiwbs.wordpress.com/2018/08/05/dataset-klasifikasi-bahasa-indonesia-sms-spam-klasifikasi-teks-dengan-scikit-learn
-- Unduh: http://bit.ly/yw_sms_spam_indonesia (Google Drive; tautan bisa mati).
+- Unduh: http://bit.ly/yw_sms_spam_indonesia (dialihkan ke halaman Google Drive). Unduhan langsung:
+  `https://drive.google.com/uc?export=download&id=1-stKadfTgJLtYsHWqXhGO3nTjKVFxm_Q`.
+- ZIP yang diperiksa: 52.848 byte, SHA-256 `8f666e86de36fc840f53303414c45399099c17358b30b4531c46a434d31f1f18`,
+  berisi `dataset_sms_spam_v1.csv` (130.038 byte) dan `penjelasan.txt` (514 byte).
 - Format: ZIP berisi CSV `dataset_sms_spam_v1.csv`, kolom `Teks` dan `label`.
-- Ukuran: 1.143 pesan (blog primer). Per kelas 569 normal, 335 penipuan, 239 promo (sumber sekunder).
+- Ukuran: 1.143 pesan. Per kelas 569 normal, 335 penipuan, 239 promo. Angka ini tercantum di
+  `penjelasan.txt` dan cocok dengan hitungan orchestrator langsung dari CSV.
+- Versi: 1.0 (Agt 2018), menurut `penjelasan.txt`.
+- Sitasi yang diminta pemilik: Rahmi, F. dan Wibisono, Y. (2016). *Aplikasi SMS Spam Filtering pada
+  Android menggunakan Naive Bayes*, naskah tidak diterbitkan.
 
 ## Status lisensi
 
 | Hal | Status |
 |---|---|
-| Blog primer | "dengan lisensi creative commons", versi tidak disebut |
-| CC BY-SA 4.0 | Dari dua repo GitHub yang mengutip (sekunder). **[belum terverifikasi: teks lisensi di dalam ZIP, `penjelasan.txt`, belum dibaca]** |
-| Kode label (0/1/2 atau teks) | **[belum terverifikasi]**; peta label tidak ditulis di kode, diberikan lewat konfigurasi |
-| Jumlah per kelas | **[belum terverifikasi]**; hitung sendiri dari CSV |
-| Duplikat dan data pribadi | **[belum terverifikasi]**; periksa sebelum data dipakai atau disimpan |
+| Lisensi | **CC BY-SA 4.0** (https://creativecommons.org/licenses/by-sa/4.0/), tertulis di `penjelasan.txt` |
+| Kode label | `0` = normal, `1` = penipuan, `2` = promo (`penjelasan.txt`); dipetakan di `ml/data/konfigurasi.json` |
+| Jumlah per kelas | 569 / 335 / 239, total 1.143; cocok dengan CSV |
+| Duplikat | 1 baris duplikat persis (dibuang oleh dedup pipeline) |
+| Data pribadi | Nama sudah diganti "nama1" oleh pemilik. Ada 151 baris yang memuat pola nomor HP (kemungkinan nomor pengirim promo/penipuan); `praproses` mengubahnya menjadi `phonetoken` sebelum masuk model, dan `min_df=2` membatasi kosakata langka |
 
 Dataset lain yang dipertimbangkan tetapi tidak dipakai: korpus agustinustheo (kode label berbeda,
 kelas penipuan hanya 420), ManualSMSSpamDetectionDataset (tanpa lisensi, biner), data BINUS/IEEE
 (tanpa tautan unduhan). Rincian di `docs/riset/dataset.md`.
 
-## Kewajiban jika CC BY-SA 4.0 terkonfirmasi
+## Kewajiban CC BY-SA 4.0
 
 1. Atribusi: nama pemilik (Rahmi dan Wibisono), tautan sumber, lisensi, dan tanda bahwa data diubah
    (dedup, pembagian latih/uji).
@@ -39,12 +46,12 @@ perlu dikonfirmasi pemilik repo atau dosen.]**
 
 ## Keputusan saat ini
 
-- **Unduh lewat skrip** (`ml/data/unduh.py`, URL diberikan lewat argumen) sampai pemilik membuka ZIP
-  dan memastikan isi `penjelasan.txt`. Berkas CSV hasil unduhan di-ignore git (`ml/data/*.csv`,
-  `ml/data/raw/`).
-- Setelah lisensi pasti CC BY-SA 4.0, menyimpan salinan di repo boleh dengan atribusi dan lisensi
-  yang sama.
+- Berkas dataset **tidak di-commit**. CSV ada di `ml/data/raw/` (di-ignore git) dan diunduh ulang dengan
+  `ml/data/unduh.py` + tautan di atas; periksa SHA-256 ZIP-nya. Alasannya: repo publik, dan dataset
+  memuat nomor HP walaupun nama sudah disamarkan. Lisensi sebenarnya mengizinkan penyimpanan dengan atribusi.
 - Test dan CI memakai data sintetis tulisan sendiri; tidak ada unduhan di test.
+- Test set **belum dikunci**. Kunci (`--buat-pembagian`) dibuat setelah contoh tambahan selesai ditulis
+  dan setelah `praproses` memakai fungsi publik `cari_url` (lihat `docs/STATUS.md`).
 
 ## Contoh tambahan (modus baru)
 
