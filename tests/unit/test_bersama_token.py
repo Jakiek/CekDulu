@@ -10,7 +10,6 @@ from app.services import bersama
 from app.services.bersama import (
     KUNCI_RINGKASAN,
     PANJANG_ALASAN_MAKS,
-    _saring_teks,
     buat_token,
     hash_token,
     samarkan_domain,
@@ -187,41 +186,6 @@ def test_ringkasan_dari_putuskan_sungguhan_tidak_memuat_pesan():
     for potongan in BOCOR:
         assert potongan not in teks, potongan
     assert "Kata yang memicu" not in teks
-
-
-@pytest.mark.parametrize(
-    ("masukan", "keluaran"),
-    [
-        ("Buka https://hadiah-bri.xyz/klaim sekarang", "Buka [tautan] sekarang"),
-        ("Buka http://evil.zzzz/x.", "Buka [tautan]."),
-        ("Buka www.evil.zzzz/x", "Buka [tautan]"),
-        ("Buka bri-hadiah.id/login,", "Buka [tautan],"),
-        ("Buka bit.ly/abc", "Buka [tautan]"),
-        ("Unduh pesan.apk sekarang", "Unduh pesan.apk sekarang"),
-        ("Buka http://192.168.1.5:8080/a", "Buka [tautan]"),
-        ("Hubungi 0812-3456-7890", "Hubungi [angka]"),
-        ("Hubungi 0812 3456 7890", "Hubungi [angka]"),
-        ("Hubungi 0812.3456.7890", "Hubungi [angka]"),
-        ("Hubungi +62 812 3456 7890", "Hubungi +[angka]"),
-        ("Rekening 1234567890.", "Rekening [angka]."),
-        ("Rekening 12345678", "Rekening [angka]"),
-        ("Rekening １２３４５６７８", "Rekening [angka]"),
-        ("Kontak a.b+c@mail.co.id ya", "Kontak [email] ya"),
-        ("Kontak user@evil.zzzz ya", "Kontak [email] ya"),
-        # karakter tak terlihat tidak boleh dipakai menyelundupkan teks
-        ("0812​3456​7890", "[angka]"),
-        ("http://evil​.com/x", "[tautan]"),
-        ("hadiah-bri⁠.xyz", "[tautan]"),
-        ("a‮b‬c", "abc"),
-        # teks biasa tidak diubah
-        ("Isi pesan mirip pola penipuan", "Isi pesan mirip pola penipuan"),
-        ("Kode OTP 1234 jangan dibagikan", "Kode OTP 1234 jangan dibagikan"),
-        ("Pesan menyebut file aplikasi (.apk)", "Pesan menyebut file aplikasi (.apk)"),
-        ("satu\n\n  dua\x00tiga empat", "satu dua tiga empat"),
-    ],
-)
-def test_saring_teks(masukan, keluaran):
-    assert _saring_teks(masukan) == keluaran
 
 
 def test_ringkasan_domain_unik_dan_dibatasi():

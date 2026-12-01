@@ -9,9 +9,10 @@ Langkah, berurutan:
 1. Normalisasi Unicode NFKC (huruf lebar penuh dan spasi tak terputus menjadi biasa), lalu
    buang karakter kategori Unicode `Cf` (lebar-nol, kontrol bidi, soft hyphen) yang bisa
    dipakai menyamarkan kata atau URL, lalu huruf kecil.
-2. URL menjadi `urltoken`. Pencocok dan aturan penerimaannya sama dengan `ekstrak_url`
-   (`app.services.fitur_url`): berskema, domain telanjang dengan akhiran publik yang valid,
-   lengkap dengan port, path, dan query (`evil.com:8080/x?id=1` menjadi satu token).
+2. URL menjadi `urltoken`. Pencocok dan aturan penerimaannya dari `cari_url`
+   (`app.services.fitur_url`, sama dengan `ekstrak_url`): berskema, domain telanjang
+   dengan akhiran publik yang valid, lengkap dengan port, path, dan query
+   (`evil.com:8080/x?id=1` menjadi satu token).
    Tanda baca di akhir URL tidak ikut.
 3. Nomor telepon Indonesia menjadi `phonetoken`: `08` yang langsung diikuti digit, atau
    `+62`/`62` lalu `8`; minimal 9 digit; setelah itu boleh dipisah spasi atau strip.
@@ -35,13 +36,7 @@ karena hash test set dan fitur model tidak lagi sesuai.
 import re
 import unicodedata
 
-from app.services.fitur_url import (
-    _POLA_KANDIDAT,
-    _TANDA_UJUNG,
-    _domain_valid,
-    _host_kandidat,
-    _url_terbaca,
-)
+from app.services.fitur_url import cari_url
 
 VERSI_PRAPROSES = 1
 
@@ -56,7 +51,6 @@ NAMA_TAMPIL = {
     TOKEN_TELEPON: "nomor telepon",
 }
 
-_POLA_SKEMA = re.compile(r"https?://", re.IGNORECASE)
 # `08` harus langsung diikuti digit (tanpa spasi di dua digit awal); `+62`/`62` lalu `8`.
 _POLA_TELEPON = re.compile(r"(?<![\w+])(?:\+?62[ -]?8|08)\d(?:[ -]?\d){6,10}(?!\d)")
 _POLA_ANGKA = re.compile(
@@ -64,18 +58,15 @@ _POLA_ANGKA = re.compile(
 )
 
 
-def _ganti_url(cocok: re.Match[str]) -> str:
-    """Aturan penerimaan yang sama dengan `ekstrak_url`; yang ditolak dibiarkan apa adanya."""
-    mentah = cocok.group(0)
-    kandidat = mentah.rstrip(_TANDA_UJUNG)
-    sisa = mentah[len(kandidat) :]
-    if not _POLA_SKEMA.match(kandidat):
-        if not _domain_valid(_host_kandidat(kandidat)):
-            return mentah
-        kandidat = "http://" + kandidat
-    if not _url_terbaca(kandidat):
-        return mentah
-    return f" {TOKEN_URL} {sisa}"
+def _ganti_url(teks: str) -> str:
+    """Ganti setiap URL yang diterima `cari_url` dengan `urltoken`; yang ditolak dibiarkan.
+
+    Penggantian dari belakang berdasarkan posisi, supaya posisi sebelumnya tidak bergeser.
+    Tanda baca di ujung URL tidak ikut tergantikan.
+    """
+    for awal, akhir, _ in reversed(cari_url(teks)):
+        teks = f"{teks[:awal]} {TOKEN_URL} {teks[akhir:]}"
+    return teks
 
 
 def praproses(teks: str) -> str:
@@ -84,7 +75,7 @@ def praproses(teks: str) -> str:
         raise TypeError(f"teks harus str, bukan {type(teks).__name__}")
     teks = unicodedata.normalize("NFKC", teks)
     teks = "".join(c for c in teks if unicodedata.category(c) != "Cf").lower()
-    teks = _POLA_KANDIDAT.sub(_ganti_url, teks)
+    teks = _ganti_url(teks)
     teks = _POLA_TELEPON.sub(f" {TOKEN_TELEPON} ", teks)
     teks = _POLA_ANGKA.sub(f" {TOKEN_ANGKA} ", teks)
     return " ".join(teks.split())

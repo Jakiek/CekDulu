@@ -18,7 +18,6 @@ import hashlib
 import ipaddress
 import re
 import secrets
-import unicodedata
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -28,15 +27,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import HasilBersama
-from app.services.fitur_url import (
-    _POLA_KANDIDAT,
-    _TANDA_UJUNG,
-    _TLD,
-    _domain_valid,
-    _host_kandidat,
-    _pecah,
-    domain_terdaftar,
-)
+from app.services.fitur_url import domain_terdaftar, domain_valid, pecah_url
+from app.services.privasi import buang_tak_terlihat, saring_data_pribadi
 from app.services.putusan import JUDUL, Putusan
 
 # Sumber: rancangan §7 ("Kedaluwarsa 7 hari").
@@ -54,20 +46,10 @@ PANJANG_SARAN_MAKS = 300
 DOMAIN_MAKS = 5
 # Sumber: brief awal (dua huruf pertama label dipertahankan).
 HURUF_TERLIHAT = 2
-# Sumber: brief revisi (deretan >= 8 digit diganti "[angka]").
-DIGIT_MIN_DISARING = 8
 
 KUNCI_RINGKASAN = frozenset({"tingkat", "judul", "alasan", "saran", "domain_tersamar", "ada_apk"})
 
 _POLA_TOKEN = re.compile(rf"[A-Za-z0-9_-]{{{PANJANG_TOKEN}}}")
-_POLA_KONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
-# Karakter format/tak terlihat (zero-width, bidi) yang bisa menyelundupkan teks.
-_FORMAT = "\\u200b-\\u200f\\u202a-\\u202e\\u2060\\u2066-\\u2069\\ufeff"
-_POLA_FORMAT = re.compile(f"[{_FORMAT}]+")
-_POLA_TAK_TERLIHAT = re.compile(f"[\\s{_FORMAT}]+")
-_POLA_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_POLA_WWW = re.compile(r"(?<![\w@./-])www\.[^\s<>\"']+", re.IGNORECASE)
-_POLA_ANGKA = re.compile(rf"(?<![0-9])[0-9](?:[ .\-]?[0-9]){{{DIGIT_MIN_DISARING - 1},}}(?![0-9])")
 _NAMA_UNIK_TOKEN = "uq_hasil_bersama_token_hash"  # noqa: S105 (nama constraint, bukan rahasia)
 
 StatusBuka = Literal["ok", "kedaluwarsa", "tidak_ada"]
@@ -129,14 +111,14 @@ def samarkan_domain(domain: str) -> str:
     sehingga domain sebenarnya tidak tampil utuh. Spasi dan karakter tak terlihat dibuang.
     Masukan boleh berupa domain polos atau URL; masukan tak terbaca menghasilkan "".
     """
-    teks = _POLA_TAK_TERLIHAT.sub("", domain)
+    teks = buang_tak_terlihat(domain)
     if not teks:
         return ""
     ip = _ip_atau_none(teks)
     host = ""
     if ip is None:
         try:
-            host = (_pecah(teks).hostname or "").rstrip(".")
+            host = (pecah_url(teks).hostname or "").rstrip(".")
         except ValueError:
             return ""
         if not host:
@@ -144,8 +126,7 @@ def samarkan_domain(domain: str) -> str:
         ip = _ip_atau_none(host)
     if ip is not None:
         return _samarkan_ip(ip)
-    ext = _TLD(host)
-    if ext.suffix and ext.domain:
+    if domain_valid(host):
         terdaftar = domain_terdaftar(host).lower().rstrip(".")
         label, titik, akhiran = terdaftar.partition(".")
         return _samarkan_label(label) + titik + akhiran
@@ -154,27 +135,6 @@ def samarkan_domain(domain: str) -> str:
         return _samarkan_label(label_host[0])
     kiri = [_samarkan_label(label_host[0]), *("*" * len(x) for x in label_host[1:-1])]
     return ".".join([*kiri, label_host[-1]])
-
-
-def _ganti_kandidat(cocok: re.Match[str]) -> str:
-    kandidat = cocok.group(0)
-    inti = kandidat.rstrip(_TANDA_UJUNG)
-    if re.match(r"https?://", inti, flags=re.IGNORECASE) or _domain_valid(_host_kandidat(inti)):
-        return "[tautan]" + kandidat[len(inti) :]
-    return kandidat
-
-
-def _saring_teks(teks: str) -> str:
-    """Ganti URL/domain dengan "[tautan]", deretan >= 8 digit dengan "[angka]", dan email
-    dengan "[email]"; buang karakter tak terlihat dan kontrol; rapikan spasi."""
-    rapi = unicodedata.normalize("NFKC", teks)
-    rapi = _POLA_FORMAT.sub("", rapi)
-    rapi = _POLA_KONTROL.sub(" ", rapi)
-    rapi = _POLA_EMAIL.sub("[email]", rapi)
-    rapi = _POLA_WWW.sub("[tautan]", rapi)
-    rapi = _POLA_KANDIDAT.sub(_ganti_kandidat, rapi)
-    rapi = _POLA_ANGKA.sub("[angka]", rapi)
-    return " ".join(rapi.split())
 
 
 def _potong(teks: str, maks: int) -> str:
@@ -200,9 +160,9 @@ def susun_ringkasan(putusan: Putusan) -> dict[str, Any]:
             break
     return {
         "tingkat": putusan.tingkat,
-        "judul": _potong(_saring_teks(putusan.judul), PANJANG_ALASAN_MAKS),
-        "alasan": _potong(_saring_teks(putusan.alasan_utama), PANJANG_ALASAN_MAKS),
-        "saran": _potong(_saring_teks(putusan.saran), PANJANG_SARAN_MAKS),
+        "judul": _potong(saring_data_pribadi(putusan.judul), PANJANG_ALASAN_MAKS),
+        "alasan": _potong(saring_data_pribadi(putusan.alasan_utama), PANJANG_ALASAN_MAKS),
+        "saran": _potong(saring_data_pribadi(putusan.saran), PANJANG_SARAN_MAKS),
         "domain_tersamar": tersamar,
         "ada_apk": bool(putusan.ada_apk),
     }

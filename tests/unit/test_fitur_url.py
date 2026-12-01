@@ -2,6 +2,7 @@ import pytest
 
 from app.services.fitur_url import (
     ambil_fitur,
+    cari_url,
     domain_terdaftar,
     ekstrak_url,
     sinyal_risiko,
@@ -156,3 +157,22 @@ def test_ambil_fitur_url_rusak_tidak_melempar() -> None:
     assert "Format tautan tidak wajar" in sinyal_risiko(f)
     assert ambil_fitur("https://contoh.id:abc/").url_tidak_valid
     assert domain_terdaftar("http://[::1/") == ""
+
+
+def test_cari_url_posisi_dan_normalisasi():
+    teks = "Buka bit.ly/abc, lalu https://a.com/x?y=1. Selesai"
+    hasil = cari_url(teks)
+    assert [u for _, _, u in hasil] == ["http://bit.ly/abc", "https://a.com/x?y=1"]
+    assert [teks[a:b] for a, b, _ in hasil] == ["bit.ly/abc", "https://a.com/x?y=1"]
+
+
+def test_cari_url_tanpa_dedup_dan_tanpa_batas():
+    teks = " ".join(["a.com/x"] * 8)
+    assert len(cari_url(teks)) == 8
+    assert ekstrak_url(teks) == ["http://a.com/x"]
+
+
+def test_cari_url_tolak_tak_terbaca_kecuali_diminta():
+    teks = "http://a.com:99999/x"
+    assert cari_url(teks) == []
+    assert len(cari_url(teks, termasuk_tak_terbaca=True)) == 1

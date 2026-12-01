@@ -85,7 +85,7 @@ def _host_kandidat(teks: str) -> str:
     return re.split(r"[/?#:]", sisa, maxsplit=1)[0]
 
 
-def _domain_valid(host: str) -> bool:
+def domain_valid(host: str) -> bool:
     ext = _TLD(host)
     return bool(ext.suffix and ext.domain)
 
@@ -93,31 +93,51 @@ def _domain_valid(host: str) -> bool:
 def _url_terbaca(url: str) -> bool:
     """True jika URL punya host dan port yang bisa dibaca ``urlsplit``."""
     try:
-        p = _pecah(url)
+        p = pecah_url(url)
         return bool(p.hostname) and (p.port is None or p.port >= 0)
     except ValueError:
         return False
 
 
+def cari_url(teks: str, *, termasuk_tak_terbaca: bool = False) -> list[tuple[int, int, str]]:
+    """Semua kemunculan URL di `teks` sebagai `(awal, akhir, url)`.
+
+    `awal` dan `akhir` adalah posisi di teks asli (tanda baca di ujung tidak ikut), `url`
+    adalah URL ternormalisasi (diberi `http://` jika telanjang). Ini satu-satunya aturan
+    penerimaan URL di proyek: berskema, atau domain telanjang dengan akhiran publik yang
+    valid, dan URL harus terbaca oleh `urlsplit` (host dan port). Tanpa dedup dan tanpa
+    batas jumlah; itu urusan pemanggil.
+
+    `termasuk_tak_terbaca=True` hanya untuk penyamaran data pribadi: URL berskema yang
+    tak terbaca (misalnya port 99999) tetap dilaporkan supaya tetap bisa disensor.
+    """
+    hasil: list[tuple[int, int, str]] = []
+    for cocok in _POLA_KANDIDAT.finditer(teks):
+        kandidat = cocok.group(0).rstrip(_TANDA_UJUNG)
+        akhir = cocok.start() + len(kandidat)
+        if not re.match(r"https?://", kandidat, flags=re.IGNORECASE):
+            if not domain_valid(_host_kandidat(kandidat)):
+                continue
+            kandidat = "http://" + kandidat
+        if not termasuk_tak_terbaca and not _url_terbaca(kandidat):
+            continue
+        hasil.append((cocok.start(), akhir, kandidat))
+    return hasil
+
+
 def ekstrak_url(teks: str, maks: int = 5) -> list[str]:
     """Ambil URL dari teks pesan, urut kemunculan, tanpa duplikat, paling banyak `maks`."""
     hasil: list[str] = []
-    for cocok in _POLA_KANDIDAT.finditer(teks):
-        kandidat = cocok.group(0).rstrip(_TANDA_UJUNG)
-        if not re.match(r"https?://", kandidat, flags=re.IGNORECASE):
-            if not _domain_valid(_host_kandidat(kandidat)):
-                continue
-            kandidat = "http://" + kandidat
-        if not _url_terbaca(kandidat):
-            continue
-        if kandidat not in hasil:
-            hasil.append(kandidat)
+    for _, _, url in cari_url(teks):
+        if url not in hasil:
+            hasil.append(url)
         if len(hasil) >= maks:
             break
     return hasil
 
 
-def _pecah(url: str):
+def pecah_url(url: str):
+    """`urlsplit` yang menambahkan `http://` bila URL tanpa skema; bisa melempar ValueError."""
     if not re.match(r"^[a-z][a-z0-9+.-]*://", url, flags=re.IGNORECASE):
         url = "http://" + url
     return urlsplit(url)
@@ -140,7 +160,7 @@ def _ip_atau_none(host: str):
 def domain_terdaftar(url: str) -> str:
     """Domain terdaftar (mis. `bri.co.id`); untuk IP mengembalikan IP-nya."""
     try:
-        host = _pecah(url).hostname or ""
+        host = pecah_url(url).hostname or ""
     except ValueError:
         return ""
     if _ip_atau_none(host) is not None:
@@ -170,7 +190,7 @@ class FiturUrl:
 def ambil_fitur(url: str) -> FiturUrl:
     """Hitung fitur struktur dari satu URL (tanpa membuka tautannya)."""
     try:
-        p = _pecah(url)
+        p = pecah_url(url)
         host = (p.hostname or "").lower()
         _ = p.port
     except ValueError:

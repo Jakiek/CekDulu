@@ -21,10 +21,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import HasilUrl, Pemeriksaan
 from app.services.analisis_tautan import HasilAnalisisUrl, analisis_pesan_tautan
-
-# TODO: ekspos publik `_saring_teks` di bersama.py (kini diimpor sebagai fungsi privat).
-from app.services.bersama import _saring_teks, susun_ringkasan
+from app.services.bersama import susun_ringkasan
 from app.services.fitur_url import ekstrak_url
+from app.services.privasi import saring_data_pribadi
 from app.services.putusan import HasilTeks, LabelTeks, Putusan, putuskan
 
 if TYPE_CHECKING:
@@ -110,7 +109,7 @@ def _url_tanpa_rahasia(url: str) -> str:
         return ""
     if ":" in host:
         host = f"[{host}]"
-    path = _saring_teks(unquote(p.path)).replace(" ", "%20")
+    path = saring_data_pribadi(unquote(p.path)).replace(" ", "%20")
     return f"{p.scheme}://{host}{port}{path}"
 
 
@@ -134,7 +133,7 @@ def _baris_hasil_url(pemeriksaan_id: uuid.UUID, u: HasilAnalisisUrl) -> HasilUrl
         content_type_akhir=_content_type(u.rantai.header_akhir),
         unduhan_apk=u.apk,
         skor_url=u.skor,
-        alasan=[_saring_teks(a) for a in u.alasan],
+        alasan=[saring_data_pribadi(a) for a in u.alasan],
     )
 
 
