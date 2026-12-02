@@ -231,7 +231,7 @@ Modus "undangan pernikahan", "foto paket kurir", dan "tagihan" mengirim tautan y
    - `Content-Disposition` berisi nama file `.apk` / `.xapk`;
    - path URL akhir berakhiran `.apk` / `.xapk`.
 4. Jika APK terdeteksi, putusan **langsung "Bahaya"** apa pun hasil model teks, dengan pesan: "Tautan ini mengunduh aplikasi Android (APK). Jangan dipasang. Bank dan kurir resmi tidak mengirim aplikasi lewat chat."
-5. Aturan teks pendamping: pesan yang menyebut file `.apk` menaikkan skor walaupun tautannya sudah mati.
+5. Aturan teks pendamping: pesan yang menyebut file `.apk` membuat putusan **minimal "Bahaya"**, walaupun tautannya sudah mati atau tidak ada tautan sama sekali. (Diubah 3 Des 2026 dari "menaikkan skor": uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.)
 
 **Keterbatasan (tulis jujur di README):** server penipu bisa menyamarkan `Content-Type`, atau memberi respons berbeda untuk bot dan untuk HP (*cloaking*). Karena itu "tidak terdeteksi APK" **tidak sama dengan aman**.
 
@@ -308,7 +308,7 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | Tabel | Kolom utama |
 |---|---|
 | `admin` | `id`, `username` UNIQUE, `password_hash` (argon2/bcrypt), `dibuat_pada` |
-| `pemeriksaan` | `id` UUID, `waktu`, `jenis` ('pesan','tautan','gambar_qr'), `label`, `skor`, `versi_model_id` FK, `jumlah_url`, `ada_apk` bool, `sesi_hash` (untuk riwayat P8) |
+| `pemeriksaan` | `id` UUID, `waktu`, `jenis` ('pesan','tautan','gambar_qr'), `label`, `skor`, `versi_model_id` FK, `jumlah_url`, `ada_apk` bool, `sesi_hash` (untuk riwayat P8), `ringkasan` jsonb (ringkasan aman: tingkat, judul, alasan generik, saran, domain tersamar, `ada_apk`; tanpa teks pesan; sumber tombol Bagikan dan Riwayat P8; disetujui 3 Des 2026) |
 | `hasil_url` | `id`, `pemeriksaan_id` FK CASCADE, `domain`, `url_akhir`, `jumlah_redirect`, `dns_ok`, `umur_domain_hari`, `tls_valid`, `tls_issuer`, `content_type_akhir`, `unduhan_apk` bool, `skor_url`, `alasan` jsonb |
 | `hasil_qr` (baru) | `id`, `pemeriksaan_id` FK CASCADE, `jenis_isi` ('url','qris','teks'), `qris_merchant`, `qris_kota`, `qris_crc_valid` bool |
 | `hasil_bersama` (baru) | `id`, `token_hash` UNIQUE, `pemeriksaan_id` FK CASCADE, `ringkasan` jsonb, `dibuat_pada`, `kedaluwarsa_pada`, `jumlah_dibuka` |

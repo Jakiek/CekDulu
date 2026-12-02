@@ -120,6 +120,29 @@ def test_apk_di_url_alasan_pertama_pesan_apk() -> None:
     assert hasil.ada_apk
 
 
+def test_promo_menyebut_apk_bahaya_tanpa_kata_pemicu() -> None:
+    hasil = putuskan("Buka Resi_Paket.apk", teks("promo", 0.8, ["paket", "resi"]), [])
+    assert hasil.tingkat == "bahaya"
+    assert not any(a.startswith("Kata yang memicu") for a in hasil.alasan)
+
+
+def test_normal_url_berskor_tinggi_tanpa_kata_pemicu() -> None:
+    for skor, tingkat in [(0.4, "waspada"), (0.9, "bahaya")]:
+        hasil = putuskan(
+            "x",
+            teks("normal", 0.95, ["halo"]),
+            [url(skor, tingkat, alasan=["Situs tidak memakai HTTPS"])],
+        )
+        assert hasil.tingkat != "aman"
+        assert not any(a.startswith("Kata yang memicu") for a in hasil.alasan)
+
+
+def test_penipuan_dengan_pemicu_tetap_ada_kata_pemicu_bukan_alasan_utama() -> None:
+    hasil = putuskan("x", teks("penipuan", 0.9, ["hadiah"]), [url(0.9, "bahaya", alasan=["Baru"])])
+    assert any(a.startswith("Kata yang memicu") for a in hasil.alasan)
+    assert not hasil.alasan_utama.startswith("Kata yang memicu")
+
+
 def test_teks_tanpa_apk_tidak_terpengaruh() -> None:
     hasil = putuskan("Paket anda tiba besok", teks("normal", 0.95), [])
     assert hasil.tingkat == "aman"

@@ -125,7 +125,9 @@ def putuskan(
         _tambah_unik(alasan, ALASAN_TEKS_PENIPUAN)
     if not alasan and tingkat != "aman":
         alasan.append(ALASAN_UMUM)
-    if hasil_teks and hasil_teks.pemicu and (hasil_teks.label == "penipuan" or tingkat != "aman"):
+    # Pemicu hanya menjelaskan kelas yang diprediksi model. Jika model menebak promo/normal
+    # tetapi tingkat naik karena aturan (.apk atau skor URL), kata itu menyesatkan, jadi dilewati.
+    if hasil_teks and hasil_teks.pemicu and hasil_teks.label == "penipuan":
         kata = ", ".join(f"*{k}*" for k in hasil_teks.pemicu[:PEMICU_MAKS])
         alasan.append(f"Kata yang memicu: {kata}")
     if not alasan:
