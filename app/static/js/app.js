@@ -26,3 +26,18 @@ document.addEventListener("click", function (e) {
     cadangan();
   }
 });
+
+// Setelah hasil dimuat lewat HTMX: gulir ke kartu putusan dan pindahkan fokus ke judulnya,
+// supaya di HP putusan langsung terlihat dan pembaca layar membacanya. Dipasang di afterSettle
+// (bukan afterSwap) supaya indikator "Sedang memeriksa" sudah hilang dan tata letak tidak
+// bergeser lagi setelah posisi gulir dihitung.
+document.addEventListener("htmx:afterSettle", function (e) {
+  var sasaran = e.detail && e.detail.target;
+  if (!sasaran || sasaran.id !== "hasil") return;
+  var judul = sasaran.querySelector("#judul-hasil");
+  if (!judul) return;
+  var kartu = judul.closest(".putusan") || judul;
+  var kurangiGerak = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  judul.focus({ preventScroll: true });
+  kartu.scrollIntoView({ block: "start", behavior: kurangiGerak ? "auto" : "smooth" });
+});

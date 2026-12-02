@@ -1,0 +1,70 @@
+# Desain UI CekDulu: arah A "tenang dan hangat"
+
+Disetujui pemilik 3 Des 2026. Dokumen ini adalah acuan tampilan; perubahan arah ditulis di sini dulu.
+
+## Untuk siapa dan nadanya
+
+Pengguna utama adalah orang awam dan keluarga (termasuk orang tua) yang baru menerima pesan mencurigakan. Mereka sering cemas dan membuka CekDulu dari HP. Karena itu:
+
+- satu jawaban yang jelas di atas, lalu **apa yang harus dilakukan**, baru alasan dan detail teknis;
+- nada menenangkan ("Jangan panik"), bukan menakut-nakuti;
+- huruf besar dan target sentuh lebar (minimal 48 px), kontras minimal WCAG AA (4,5:1 untuk teks biasa);
+- detail teknis (DNS, HTTPS, umur domain, rantai pengalihan) tetap ada, tetapi dilipat di "Detail teknis tautan". Saat demo, bagian ini dibuka untuk menunjukkan analisis jaringan.
+
+## Acuan (Dribbble, dilihat 3 Des 2026)
+
+- *Kagaz – Scam & Bill Checker for Parents* (Krishna Sharma): latar krem, satu jawaban jelas, daftar tindakan berikon, tombol "kirim ke keluarga".
+- *AskSilver: AI Scam-Checking Platform* (Goodspeed Studio): masukan bertab dalam satu kartu, judul serif.
+- *TrustLayer – Scam Checker Mobile App*: daftar hal yang sedang diperiksa saat menunggu.
+
+Yang dipinjam adalah pola, bukan aset atau gaya visual persisnya.
+
+## Token warna
+
+| Token | Terang | Gelap | Pakai untuk |
+|---|---|---|---|
+| `--latar` | `#F7F3EC` (krem) | `#171512` | latar halaman |
+| `--kartu` | `#FFFFFF` | `#221F1A` | kartu, kotak isian |
+| `--teks` | `#1F1D1A` | `#EFEAE1` | teks utama |
+| `--redup` | `#5C574F` | `#B5AEA2` | teks pendukung |
+| `--garis` | `#E4DDD1` | `#3A352D` | garis tipis |
+| `--aksen` | `#1F3A8A` (biru tua) | `#A9BCFF` | tombol utama, tautan, fokus |
+| `--aksen-teks` | `#FFFFFF` | `#0E1A3D` | teks di atas `--aksen` |
+| `--bahaya-bg` / `--bahaya-fg` | `#FBE9E7` / `#8C1D18` | `#3F1A17` / `#FFB4AB` | putusan bahaya |
+| `--waspada-bg` / `--waspada-fg` | `#FDF1D6` / `#6B4A00` | `#3A2C0C` / `#FFD58A` | putusan waspada |
+| `--aman-bg` / `--aman-fg` | `#E5F3EA` / `#1D5A35` | `#14301F` / `#A6E3BD` | putusan aman |
+
+Mode gelap mengikuti `prefers-color-scheme`. Semua pasangan teks/latar di atas harus lolos 4,5:1 (dicek dengan skrip saat implementasi).
+
+## Huruf
+
+Tanpa unduhan huruf (CSP hanya `'self'` dan belum ada izin mengunduh berkas huruf):
+
+- judul besar dan judul putusan: serif sistem, `"Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif`, berat 600;
+- teks lain: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+- ukuran dasar 17 px, line-height 1,6.
+
+Opsi berikutnya (perlu izin unduh): Plus Jakarta Sans (Tokotype, OFL) disimpan di `app/static/font/`.
+
+## Ikon
+
+Satu sprite SVG di `app/static/ikon.svg` (dipanggil dengan `<svg><use href="/static/ikon.svg#nama">`), garis 2 px, digambar sendiri. Ikon dekoratif memakai `aria-hidden="true"`.
+
+## Susunan halaman
+
+**Beranda.** Judul serif "Cek dulu sebelum klik, balas, atau transfer", kalimat pengantar, lalu satu kartu berisi tab (Pesan/Tautan, Gambar QR "segera hadir"), kotak teks, catatan privasi kecil dengan ikon gembok, dan tombol utama lebar "Cek sekarang". Di bawahnya tiga langkah kecil: tempel, kami periksa, dapat jawaban dan langkah.
+
+**Saat memeriksa.** Kotak status (bukan klaim progres palsu) berisi spinner dan daftar hal yang sedang diperiksa: isi pesan, tautan dibuka dengan aman, DNS/HTTPS/umur domain, unduhan APK. Animasi mati jika `prefers-reduced-motion`.
+
+**Hasil** (urutan dari atas):
+
+1. Kartu putusan berwarna sesuai tingkat: ikon, judul serif, satu kalimat penenang.
+2. "Yang sebaiknya kamu lakukan": 2–3 tindakan berikon sesuai tingkat.
+3. "Kenapa kami curiga" (atau "Yang kami periksa" jika aman): daftar alasan singkat.
+4. Kata yang memicu (jika ada) sebagai chip, beserta keyakinan model.
+5. `<details>` "Detail teknis tautan": kartu per tautan (pengalihan, DNS, HTTPS/TLS, umur domain, APK).
+6. Catatan keterbatasan, tombol utama "Bagikan ke keluarga", tombol "Laporkan" (segera hadir), tautan "Cek pesan lain".
+
+Setelah hasil dimuat lewat HTMX, halaman bergulir ke kartu putusan dan fokus pindah ke judulnya, supaya di HP putusan langsung terlihat dan pembaca layar membacanya.
+
+**Hasil bersama (`/h/<token>`).** Memakai kartu putusan, tindakan, dan alasan yang sama, tanpa teks pesan.

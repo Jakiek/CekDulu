@@ -40,6 +40,31 @@ SARAN: dict[TingkatPutusan, str] = {
     "aman": ("Tetap teliti. Jika pesan meminta uang atau kode OTP, pastikan lewat kanal resmi."),
 }
 
+# Salinan teks halaman hasil (docs/desain-ui.md): kalimat penenang dan tindakan berikon.
+# Isi tindakan: (id ikon di /static/ikon.svg, teks).
+PENENANG: dict[TingkatPutusan, str] = {
+    "bahaya": "Jangan panik. Jangan klik, balas, atau transfer apa pun dulu.",
+    "waspada": "Tahan dulu. Periksa lewat jalur resmi sebelum bertindak.",
+    "aman": "Tidak ada tanda bahaya yang jelas, tapi tetap hati-hati.",
+}
+
+TINDAKAN: dict[TingkatPutusan, list[tuple[str, str]]] = {
+    "bahaya": [
+        ("tautan-putus", "Jangan buka tautan atau pasang aplikasi dari pesan ini"),
+        ("uang-coret", "Jangan transfer uang atau memberi kode OTP/PIN"),
+        ("telepon-centang", "Hubungi bank atau kurir lewat nomor resmi di kartu atau aplikasinya"),
+    ],
+    "waspada": [
+        ("pesan", "Jangan buru-buru membalas atau mengklik"),
+        ("telepon-centang", "Cek kebenarannya lewat nomor atau situs resmi"),
+        ("orang", "Tanyakan ke keluarga sebelum bertindak"),
+    ],
+    "aman": [
+        ("centang", "Tidak ditemukan tanda penipuan yang jelas"),
+        ("gembok", "Tetap jangan berikan OTP atau PIN ke siapa pun"),
+    ],
+}
+
 # Batas berikut keputusan desain; dievaluasi ulang di Fase 8.
 PEMICU_MAKS = 5
 

@@ -14,20 +14,27 @@
 {% block kepala_halaman %}{% endblock %}
 
 {% block isi %}
-<div class="putusan besar putusan-{{ kelas }}">
-  <p class="lencana"><span class="ikon" aria-hidden="true">{{ ikon }}</span> {{ {'aman': 'AMAN', 'waspada': 'WASPADA', 'bahaya': 'BAHAYA'}[kelas] }}</p>
+{% set ikon_perisai = {'aman': 'perisai-centang', 'waspada': 'perisai-tanda-seru', 'bahaya': 'perisai-x'} %}
+<section class="putusan putusan-{{ kelas }}">
+  <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[kelas] }}"></use></svg>
+  <p class="lencana">{{ {'aman': 'AMAN', 'waspada': 'WASPADA', 'bahaya': 'BAHAYA'}[kelas] }}</p>
   <h1>{{ r.judul }}</h1>
-</div>
-<section class="blok-besar">
+  <p class="penenang">{{ penenang }}</p>
+</section>
+<section class="blok">
+  <h2>Yang sebaiknya dilakukan</h2>
+  <ul class="tindakan">
+    {% for ikon_id, teks in tindakan %}
+    <li><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_id }}"></use></svg><span>{{ teks }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="blok">
   <h2>Kenapa?</h2>
   <p>{{ r.alasan }}</p>
 </section>
-<section class="blok-besar">
-  <h2>Yang sebaiknya dilakukan</h2>
-  <p>{{ r.saran }}</p>
-</section>
 {% if domain %}
-<section class="blok-besar">
+<section class="blok">
   <h2>Situs yang disebut</h2>
   <ul class="domain">{% for d in domain %}<li>{{ d }}</li>{% endfor %}</ul>
   <p class="bantuan">Nama situs sengaja disamarkan agar tidak terklik.</p>

@@ -11,7 +11,7 @@
   <p>Belum ada metrik untuk ditampilkan. Selama model belum ada, CekDulu hanya memakai pemeriksaan tautan.</p>
 </div>
 {% else %}
-<section>
+<section class="blok">
   <h2>Model yang dipakai</h2>
   <dl class="ringkas">
     <dt>Versi</dt><dd>{{ m.versi if m.versi is not none else "-" }}</dd>
@@ -21,7 +21,7 @@
   </dl>
 </section>
 
-<section>
+<section class="blok">
   <h2>Jumlah data</h2>
   <table>
     <thead><tr><th scope="col">Bagian</th><th scope="col">Per kelas</th></tr></thead>
@@ -34,7 +34,7 @@
   </table>
 </section>
 
-<section>
+<section class="blok">
   <h2>Hasil pada test set</h2>
   <dl class="ringkas">
     <dt>F1 macro</dt><dd>{{ "%.3f"|format(m.f1_macro) if m.f1_macro is number else "-" }}</dd>
@@ -74,7 +74,7 @@
 </section>
 {% endif %}
 
-<section>
+<section class="blok">
   <h2>Keterbatasan</h2>
   <ul>{% for k in keterbatasan %}<li>{{ k }}</li>{% endfor %}</ul>
 </section>

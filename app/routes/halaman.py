@@ -30,6 +30,7 @@ from app.services.pemeriksaan import (
     hash_sesi,
     periksa_teks,
 )
+from app.services.putusan import PENENANG, TINDAKAN
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -198,6 +199,8 @@ def konteks_hasil(hasil: HasilPemeriksaan) -> dict[str, Any]:
         "kelas": kelas,
         "nama_tingkat": nama,
         "ikon": ikon,
+        "penenang": PENENANG[p.tingkat],
+        "tindakan": TINDAKAN[p.tingkat],
         "alasan": alasan,
         "pemicu": pemicu,
         "persen": persen,

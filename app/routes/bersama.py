@@ -28,7 +28,7 @@ from app.models import HasilBersama, Pemeriksaan
 from app.routes import adalah_htmx, templates
 from app.routes.halaman import BodyTerlaluBesar, baca_form, hash_sesi_dari_request
 from app.services.bersama import PANJANG_TOKEN, buat_hasil_bersama, buka_hasil_bersama, hash_token
-from app.services.putusan import DISCLAIMER
+from app.services.putusan import DISCLAIMER, PENENANG, TINDAKAN
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -160,6 +160,8 @@ async def buka_bersama(request: Request, token: str, sesi: SesiDB) -> Response:
             "r": r,
             "kelas": tingkat,
             "ikon": IKON_TINGKAT[tingkat],
+            "penenang": PENENANG[tingkat],
+            "tindakan": TINDAKAN[tingkat],
             "domain": [d for d in r.get("domain_tersamar", []) if isinstance(d, str)],
             "disclaimer": DISCLAIMER,
         },

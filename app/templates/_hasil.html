@@ -1,30 +1,42 @@
+{% set ikon_perisai = {'aman': 'perisai-centang', 'waspada': 'perisai-tanda-seru', 'bahaya': 'perisai-x'} %}
 <article class="hasil" aria-labelledby="judul-hasil">
-  <div class="putusan putusan-{{ kelas }}">
-    <p class="lencana"><span class="ikon" aria-hidden="true">{{ ikon }}</span> {{ nama_tingkat|upper }}</p>
-    <h2 id="judul-hasil">{{ p.judul }}</h2>
-    {% if persen is not none %}
-    <p class="keyakinan">Model teks menilai pesan ini <strong>{{ nama_label }}</strong> dengan keyakinan {{ persen }}%.</p>
-    {% endif %}
-  </div>
+  <section class="putusan putusan-{{ kelas }}">
+    <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[kelas] }}"></use></svg>
+    <p class="lencana">{{ nama_tingkat|upper }}</p>
+    <h2 id="judul-hasil" tabindex="-1">{{ p.judul }}</h2>
+    <p class="penenang">{{ penenang }}</p>
+  </section>
 
-  <section>
-    <h3>Alasan</h3>
-    <ol class="alasan">
+  <section class="blok">
+    <h3>Yang sebaiknya kamu lakukan</h3>
+    <ul class="tindakan">
+      {% for ikon_id, teks in tindakan %}
+      <li><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_id }}"></use></svg><span>{{ teks }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="blok">
+    <h3>{% if kelas == 'aman' %}Yang kami periksa{% else %}Kenapa kami curiga{% endif %}</h3>
+    <ul class="alasan">
       {% for a in alasan %}<li>{{ a }}</li>{% endfor %}
-    </ol>
+    </ul>
     {% if pemicu %}
     <p class="pemicu">Kata yang memicu:
       {% for k in pemicu %}<span class="chip">{{ k }}</span>{% endfor %}
     </p>
     {% endif %}
+    {% if persen is not none %}
+    <p class="keyakinan">Model menilai pesan ini: {{ nama_label }} ({{ persen }}%)</p>
+    {% endif %}
   </section>
 
   {% if kartu %}
-  <section>
-    <h3>Pemeriksaan tautan</h3>
+  <details class="detail-teknis">
+    <summary>Detail teknis tautan</summary>
     {% for k in kartu %}
-    <div class="kartu kartu-{{ k.kelas }}">
-      <p class="kartu-judul"><span class="ikon" aria-hidden="true">{{ k.ikon }}</span> <strong>{{ k.domain }}</strong> <span class="lencana-kecil">{{ k.nama_tingkat }}</span></p>
+    <div class="kartu-tautan kartu-{{ k.kelas }}">
+      <p class="kartu-judul"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[k.kelas] }}"></use></svg> <strong>{{ k.domain }}</strong> <span class="lencana-kecil">{{ k.nama_tingkat }}</span></p>
       <p class="url-asal">{{ k.url }}</p>
       <dl>
         <dt>Pengalihan</dt><dd>{{ k.pengalihan }} kali</dd>
@@ -38,13 +50,8 @@
       {% endif %}
     </div>
     {% endfor %}
-  </section>
+  </details>
   {% endif %}
-
-  <section class="saran">
-    <h3>Yang sebaiknya kamu lakukan</h3>
-    <p>{{ p.saran }}</p>
-  </section>
 
   {% if p.catatan %}
   <section class="catatan">
@@ -56,9 +63,10 @@
   <div class="aksi">
     <form method="post" action="/bagikan" hx-post="/bagikan" hx-target="#bagikan" hx-swap="innerHTML">
       <input type="hidden" name="pemeriksaan_id" value="{{ pemeriksaan_id }}">
-      <button type="submit" class="tombol utama">Bagikan ke keluarga</button>
+      <button type="submit" class="tombol utama"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#orang"></use></svg>Bagikan ke keluarga</button>
     </form>
     <button type="button" class="tombol" disabled>Laporkan <span class="segera">Segera hadir</span></button>
+    <a class="tombol tautan-lain tutup-baris" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek pesan lain</a>
   </div>
   <div id="bagikan" aria-live="polite"></div>
 

@@ -6,10 +6,11 @@
 {% block kepala_halaman %}{% endblock %}
 
 {% block isi %}
-<div class="putusan besar putusan-waspada">
+<div class="putusan putusan-waspada">
+  <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#info"></use></svg>
   <h1>{{ judul }}</h1>
 </div>
-<p class="blok-besar">{{ pesan }}</p>
-<p><a class="tombol" href="/" rel="noreferrer">Buka CekDulu</a></p>
+<p class="blok">{{ pesan }}</p>
+<p><a class="tombol utama" href="/" rel="noreferrer">Buka CekDulu</a></p>
 {% endblock %}
 {% block kaki %}{% endblock %}
