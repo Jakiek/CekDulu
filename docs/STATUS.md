@@ -4,7 +4,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif (1 Des 2026):** kode Fase 1–3 selesai dan ditinjau. 963 test lulus, coverage 96%. Dataset sudah diunduh dan diverifikasi; model belum dilatih karena test set baru dikunci setelah contoh tambahan ditulis dan `cari_url` dirapikan. Berikutnya: utang teknis `cari_url`/`saring_data_pribadi`, tindak lanjut pipeline model, Fase 5 (QR), Fase 6 (laporan/Admin).
+- **Fase aktif (2 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model pertama sudah dilatih** (`20261202-f389b07b`, LinearSVC): test set terkunci 228 pesan, akurasi 0,947, F1 macro 0,935, recall penipuan 0,925 (`ml/model/metrics.json`). Model ikut masuk image Docker. Berikutnya: contoh tambahan modus baru (hanya untuk latih) + set uji modus baru terpisah, Fase 5 (QR), Fase 6 (laporan/Admin).
 - **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
@@ -56,6 +56,9 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - catat di README bahwa `--tanpa-test` tidak mencatat contoh baru sebagai latih;
   - URL berupa IP telanjang tanpa skema belum diekstrak.
 - **Utang teknis (selesai 1 Des 2026):** helper privat lintas modul diganti fungsi publik `fitur_url.cari_url` dan `privasi.saring_data_pribadi`. Keluaran `praproses` dikunci test snapshot (36 probe), dan `VERSI_PRAPROSES` tetap 1.
+- **Usulan perubahan aturan (menunggu persetujuan pemilik sebelum §5 rancangan diubah):** pesan yang menyebut file `.apk` kini membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
+- **Tindak lanjut UI:** jika tingkat putusan berasal dari aturan (APK/tautan) sementara model menebak normal/promo, "Kata yang memicu" sebaiknya tidak ditampilkan, karena kata itu menjelaskan tebakan model, bukan bahayanya.
+- **Test set dikunci 2 Des 2026** dari dataset asli saja (keputusan pemilik). Contoh tambahan ditulis menyusul, hanya untuk latih; modus baru diukur dengan set uji terpisah yang dilaporkan terpisah.
 - **Usulan perubahan skema (menunggu persetujuan pemilik sebelum ditulis ke rancangan §8):** kolom `pemeriksaan.ringkasan` JSONB berisi ringkasan aman (tingkat, judul, alasan generik, saran, domain tersamar, ada_apk; tanpa teks pesan). Kolom ini dibutuhkan tombol Bagikan dan Riwayat P8, karena teks pesan tidak disimpan. Sudah dikerjakan lewat migrasi `0002`.
 - **Kontrak layanan:** fungsi tulis di `app/services/bersama.py` meng-commit sesi yang diberikan. Judul tingkat putusan hanya bersumber dari `putusan.JUDUL`. Kosakata tingkat: aman/waspada/bahaya (analisis tautan memakai `aman_sementara` secara internal).
 - **Desain pelindung SSRF:** dipasang di tingkat transport httpx (`TransportAman`), dengan resolve → cek IP → IP pinning (Host header + SNI ke nama asli), port hanya 80/443, `trust_env=False`, dan redirect diikuti manual. Semua request keluar memakai `buat_klien()`.

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.services.analisis_tautan import HasilAnalisisUrl
+from app.services.analisis_tautan import AMBANG_BAHAYA, HasilAnalisisUrl
 from app.services.apk import PESAN_APK
 from app.services.fitur_url import ambil_fitur
 from app.services.info_jaringan import InfoDns
@@ -86,14 +86,45 @@ def test_url_waspada_teks_normal_waspada() -> None:
     assert hasil.saran == SARAN["waspada"]
 
 
-def test_teks_menyebut_apk_menaikkan_skor() -> None:
+def test_teks_menyebut_apk_skor_minimal_bahaya() -> None:
     hasil = putuskan("Buka Undangan.apk", teks("normal", 0.95), [])
-    assert hasil.skor == pytest.approx(0.21)
-    assert hasil.tingkat == "aman"
+    assert hasil.skor == AMBANG_BAHAYA
+    assert hasil.tingkat == "bahaya"
     assert hasil.alasan[0] == "Pesan menyebut file aplikasi (.apk)"
-    waspada = putuskan("file.apk", teks("penipuan", 0.5), [])
-    assert waspada.skor == 0.7
-    assert putuskan("file.apk", teks("penipuan", 0.95), []).skor == 1.0
+    assert not hasil.ada_apk
+    # Skor yang sudah lebih tinggi tidak diturunkan.
+    assert putuskan("file.apk", teks("penipuan", 0.95), []).skor == 0.95
+
+
+def test_regresi_pesan_kurir_apk_dinilai_promo_tetap_bahaya() -> None:
+    pesan = "Kami dari kurir J&T, paket anda tertahan. Cek foto resi di file Resi_Paket.apk"
+    model = HasilTeks("promo", {"promo": 0.79, "normal": 0.11, "penipuan": 0.10}, ["paket"])
+    hasil = putuskan(pesan, model, [])
+    assert hasil.tingkat == "bahaya"
+    assert hasil.skor >= AMBANG_BAHAYA
+    assert hasil.alasan[0] == "Pesan menyebut file aplikasi (.apk)"
+    assert hasil.alasan_utama == "Pesan menyebut file aplikasi (.apk)"
+    assert not hasil.ada_apk
+
+
+def test_teks_apk_tanpa_model_bahaya() -> None:
+    hasil = putuskan("Install Resi.apk", None, [])
+    assert hasil.tingkat == "bahaya"
+    assert hasil.alasan[0] == "Pesan menyebut file aplikasi (.apk)"
+
+
+def test_apk_di_url_alasan_pertama_pesan_apk() -> None:
+    hasil = putuskan("unduh Resi.apk", teks("normal", 0.9), [url(apk=True, skor=1.0)])
+    assert hasil.alasan[0] == PESAN_APK
+    assert hasil.alasan[1] == "Pesan menyebut file aplikasi (.apk)"
+    assert hasil.ada_apk
+
+
+def test_teks_tanpa_apk_tidak_terpengaruh() -> None:
+    hasil = putuskan("Paket anda tiba besok", teks("normal", 0.95), [])
+    assert hasil.tingkat == "aman"
+    assert hasil.skor == pytest.approx(0.01)
+    assert "Pesan menyebut file aplikasi (.apk)" not in hasil.alasan
 
 
 def test_promo_aman_dengan_catatan() -> None:

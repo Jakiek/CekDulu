@@ -49,4 +49,65 @@ Setiap fase punya 3–5 hal yang harus bisa kamu jelaskan sendiri, beserta letak
 - "Bagaimana kamu tahu tautan mengunduh APK tanpa mengunduh filenya?"
   → Dari header HTTP; jelaskan HEAD vs GET stream dan keterbatasan cloaking.
 
-> Catatan: Fase 1 (model) dan Fase 3 (halaman web) ditambahkan setelah keduanya diterima.
+
+---
+
+## Fase 1: Data dan model (bahan rubrik AI 20)
+
+Angka di bawah berasal dari `ml/model/metrics.json`, model versi `20261202-f389b07b`, dievaluasi **sekali** di test set yang dikunci.
+
+**Yang harus bisa kamu jelaskan**
+
+1. **Data dan lisensinya.** Dataset SMS Rahmi & Wibisono (1.143 pesan: 569 normal, 335 penipuan, 239 promo), berlisensi CC BY-SA 4.0. Lisensi dan kode labelnya dibaca langsung dari `penjelasan.txt` di dalam ZIP (`ml/data/LISENSI.md`). File CSV tidak di-commit; yang di-commit hanya konfigurasi dan hash.
+2. **Pembagian latih/uji dan kenapa dikunci.**
+   - Duplikat dibuang dulu (4 pesan), baru dibagi 80/20 secara *stratified*: proporsi tiap kelas sama di latih dan uji.
+   - Test set dikunci di `ml/data/pembagian.json`, yang hanya berisi hash pesan. Dengan begitu kita tidak bisa diam-diam "memilih" test set yang membuat angka bagus.
+   - Data baru otomatis masuk data latih. Test set hanya bisa *ditambah* lewat perintah eksplisit, dan contoh lamanya tidak pernah dipindah.
+3. **Fitur dan model.**
+   - TF-IDF kata (1–2 kata) digabung TF-IDF potongan huruf (3–5 karakter). Potongan huruf membuat model tahan salah ketik dan singkatan ("hadiahh", "trf").
+   - Tiga algoritma dibandingkan dengan 5-fold cross-validation **hanya di data latih**: Naive Bayes F1 0,944, Logistic Regression 0,942, dan LinearSVC 0,949. LinearSVC terpilih.
+   - Probabilitasnya dikalibrasi (`CalibratedClassifierCV`) supaya angka keyakinannya masuk akal.
+4. **Hasil di test set (228 pesan).**
+   - Akurasi 0,947, F1 macro 0,935.
+   - Recall penipuan 0,925: 62 dari 67 pesan penipuan tertangkap.
+   - Kesalahan terbanyak adalah promo ↔ penipuan (4 + 3 pesan, lihat confusion matrix di halaman Tentang Model).
+   - Sekitar 4,4% pesan uji sangat mirip dengan pesan latih (pesan templat), jadi angkanya mungkin sedikit optimis.
+5. **Penjelasan "kata pemicu"** (`app/ml/model.py`, `jelaskan`). Untuk kelas yang diprediksi, setiap kata punya bobot × nilai TF-IDF-nya. Lima kata dengan kontribusi terbesar ditampilkan. Hanya fitur kata yang dipakai, bukan potongan huruf, supaya bisa dibaca orang.
+
+**Keterbatasan yang jujur:** dataset ini dari 2018, sebelum modus APK ramai. Model sempat menilai pesan "kurir ... file Resi_Paket.apk" sebagai promo. Karena itu ada aturan teks `.apk` di lapisan putusan, dan contoh tambahan modus baru direncanakan.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Akurasinya berapa, dan kenapa kamu melaporkan F1 macro dan recall penipuan, bukan akurasi saja?"
+  → Kelasnya tidak seimbang. Melewatkan penipuan lebih berbahaya daripada salah menandai promo.
+- "Bagaimana kamu memastikan tidak ada kebocoran data uji?"
+  → Dedup sebelum split, test set dikunci dengan hash, CV hanya di data latih, dan test yang gagal jika model dilatih memakai data uji (`tests/ml/test_mutasi.py`).
+
+---
+
+## Fase 3: Aplikasi web inti
+
+**Yang harus bisa kamu jelaskan**
+
+1. **Alur satu kali cek** (`app/services/pemeriksaan.py`):
+   - teks dinilai model;
+   - tautan di dalamnya dianalisis (Fase 2);
+   - `putuskan()` menggabungkan keduanya menjadi satu putusan (`app/services/putusan.py`);
+   - yang disimpan ke DB hanya label, skor, ringkasan aman, dan hasil per tautan. **Teks pesan tidak pernah disimpan.**
+2. **Bagikan ke keluarga** (`app/services/bersama.py`).
+   - Token acak 128 bit menjadi tautan `/h/<token>`. Di DB hanya hash SHA-256-nya, jadi jika DB bocor, tautannya tidak bisa dibuat ulang.
+   - Berlaku 7 hari, lalu halaman menjawab 410.
+   - Disimpan di PostgreSQL, bukan memori, karena nanti ada dua VM di belakang load balancer.
+3. **Keamanan HTTP** (`app/keamanan_http.py`).
+   - Content-Security-Policy hanya mengizinkan skrip dari situs sendiri, sehingga skrip sisipan (XSS) tidak jalan.
+   - Rate limit per IP: 10 cek per menit.
+   - Token di access log disamarkan.
+   - Halaman bersama memakai `noindex` dan `no-referrer`.
+4. **Sesi tanpa akun.** Cookie acak (HttpOnly, SameSite=Lax), dan di DB hanya hash-nya. Cookie ini dipakai untuk memastikan hanya pemilik hasil cek yang bisa membagikannya.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Kenapa hasil bersama disimpan di database, bukan di memori aplikasi?"
+  → Ada dua VM di belakang LB; request berikutnya bisa jatuh ke VM lain.
+- "Kenapa yang disimpan hash token, bukan tokennya?"
+  → Supaya kebocoran DB tidak membuka tautan bagikan, sama seperti password.

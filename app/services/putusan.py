@@ -40,8 +40,7 @@ SARAN: dict[TingkatPutusan, str] = {
     "aman": ("Tetap teliti. Jika pesan meminta uang atau kode OTP, pastikan lewat kanal resmi."),
 }
 
-# Bobot dan batas berikut keputusan desain; dievaluasi ulang di Fase 8.
-TAMBAHAN_SKOR_TEKS_APK = 0.2
+# Batas berikut keputusan desain; dievaluasi ulang di Fase 8.
 PEMICU_MAKS = 5
 
 ALASAN_TEKS_APK = "Pesan menyebut file aplikasi (.apk)"
@@ -101,9 +100,13 @@ def putuskan(
     skor_teks = hasil_teks.probabilitas.get("penipuan", 0.0) if hasil_teks else 0.0
     skor_url = max((u.skor for u in hasil_url), default=0.0)
     skor = max(skor_teks, skor_url)
-    # Pesan yang menyebut .apk menaikkan skor walau tautannya mati (§5 langkah 5).
+    # Keputusan desain (2 Des 2026, setelah uji dengan model sungguhan): pesan yang menyebut
+    # .apk minimal berskor AMBANG_BAHAYA. Bank dan kurir resmi tidak mengirim aplikasi lewat
+    # chat (kalimat PESAN_APK, §5). Tambahan +0,2 sebelumnya terlalu kecil: model (dataset
+    # 2018) menilai pesan kurir ber-.apk sebagai promo sehingga putusannya aman. Dievaluasi
+    # ulang di Fase 8.
     if menyebut_apk:
-        skor = min(1.0, skor + TAMBAHAN_SKOR_TEKS_APK)
+        skor = max(skor, AMBANG_BAHAYA)
     # APK di URL mana pun: langsung bahaya apa pun hasil model teks (§5 langkah 4).
     if ada_apk:
         skor = 1.0

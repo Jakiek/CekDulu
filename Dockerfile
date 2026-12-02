@@ -14,6 +14,10 @@ RUN pip install --no-cache-dir . \
     && chmod +x docker/entrypoint.sh \
     && useradd --create-home --uid 10001 cekdulu
 
+# Model teks hasil `ml/train.py` (model.joblib + metrics.json). Disalin setelah pip install
+# supaya pergantian model tidak membuat ulang lapisan dependensi.
+COPY ml/model/ ./ml/model/
+
 USER cekdulu
 
 EXPOSE 8000

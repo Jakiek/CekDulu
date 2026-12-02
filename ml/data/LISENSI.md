@@ -62,3 +62,11 @@ lisensi data tidak tercampur. Jika digabung dengan dataset CC BY-SA lalu diterbi
 mengikuti CC BY-SA.
 
 Tidak ada berkas contoh tambahan yang dibuat dalam tugas ini.
+
+## Artefak model
+
+`ml/model/model.joblib` dan `ml/model/metrics.json` di-commit ke repo. Model memuat kosakata TF-IDF
+(kata dan n-gram karakter dengan `min_df=2`) yang berasal dari dataset CC BY-SA 4.0, jadi berkas model
+diperlakukan sebagai **karya turunan** dan dibagikan dengan lisensi yang sama (CC BY-SA 4.0), dengan
+atribusi: Rahmi, F. dan Wibisono, Y., Indonesian SMS Spam Dataset v1.0 (2018), diubah dengan
+dedup, praproses, dan pelatihan. `ml/data/pembagian.json` hanya berisi hash SHA-256, bukan teks.
