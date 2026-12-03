@@ -16,7 +16,7 @@
 - **QR:** gambar QR dibaca di server. Jika isinya tautan, tautan itu masuk ke analisis yang sama. Jika isinya QRIS, nama merchant ditampilkan agar pengguna bisa mencocokkannya.
 - **Bagikan:** hasil cek bisa dibagikan lewat tautan singkat yang aman, misalnya anak mengecek pesan lalu mengirim putusannya ke orang tua lewat WA.
 - **Komunitas:** pengguna bisa melaporkan pesan. Laporan yang lolos moderasi menjadi data latih versi model berikutnya.
-- **Cloud:** semuanya berjalan di Azure dengan VNet bersubnet, load balancer, jump host, Azure Function, dan Cosmos DB.
+- **Cloud:** berjalan di Azure pada satu VM (batas langganan lab) di dalam VNet + NSG, dengan Docker Compose (Caddy, aplikasi, PostgreSQL). Load balancer dengan dua VM, jump host, Azure Function, dan Cosmos DB menjadi rencana pengembangan.
 
 Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputasi awan, dan kecerdasan buatan**. Ketiganya dipakai sebagai bagian inti produk, bukan tempelan. Temanya (keamanan digital) berbeda dari Junpro (iklim).
 
@@ -26,9 +26,9 @@ Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputa
 |---|---|---|
 | Fitur | 17 FR, termasuk akun pengguna, PWA offline, suara | ±13 fitur (W1–W6, P1–P10); tanpa akun pengguna umum, offline, atau suara |
 | AI | Prompting LLM + eval 99 kalimat; **tanpa model yang dilatih** | Model scikit-learn dilatih sendiri, metrik pada test set, siklus latih ulang |
-| Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | VNet 3 subnet, LB Standard, 3–4 VM, Function, Cosmos DB; **di-deploy sejak awal** |
-| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, NSG per subnet, health probe LB, analisis tautan, pelindung SSRF |
-| Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test 1 vs 2 VM |
+| Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | 1 VM (batas langganan lab) dalam VNet + NSG, Docker Compose + Caddy; multi-VM + LB, Function, Cosmos DB sebagai rencana |
+| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
+| Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test |
 | Dokumentasi | Pages, ADR, arsitektur, panduan | Pages, README dengan panduan demo, diagram jaringan, metrik model |
 
 Kesimpulan: **infra CekDulu lebih berat**, sedangkan **aplikasinya lebih ringan** daripada Centsible. Tiga tambahan v2 sengaja dipilih yang kecil dan memakai ulang analisis tautan. Pelajaran terpenting dari Centsible: Azure baru hidup di minggu terakhir, jadi di rencana ini deploy dilakukan lebih awal (Fase 4).
@@ -192,25 +192,8 @@ Jadi pindah ke multi-VM hanya mengubah infrastruktur, bukan kode.
 
 **Catatan biaya dan kebijakan:**
 - Budget alert dipasang **sebelum** resource lain.
-- Satu VM ukuran kecil. [placeholder: ukuran dan region yang diizinkan langganan lab; harga per jam dari Azure Pricing Calculator]
+- Satu VM `Standard_B2ls_v2` di `japanwest`, di resource group bersama `Resource_Group_25-27` (peran "Praktikan": boleh membuat resource, tidak boleh membuat atau menghapus RG). Ukuran sama dengan VM kelompok lain di RG itu (dibaca lewat `az vm list`, 3 Des 2026). Nama resource berprefiks `reguler-kelompok-27-CD`, bertag `proyek=cekdulu`. [placeholder: harga per jam dari Azure Pricing Calculator]
 - VM di-*deallocate* saat tidak dipakai. Disk dan IP publik statis tetap ditagih (pelajaran dari Centsible).
-- Setelah responsi, hapus resource yang tidak dipakai lagi (`Modul 4 hlm. 12–13`, "LANGKAH PENUTUPAN (WAJIB)").
-
----|---|---|
-| nsg-web | 80/443 dari Internet/LB; 22 hanya dari 10.20.3.0/24 | Lainnya |
-| nsg-data | 5432 hanya dari 10.20.1.0/24; 22 hanya dari 10.20.3.0/24 | Semua dari Internet |
-| nsg-mgmt | 22 hanya dari [placeholder: IP publik kamu] | Lainnya |
-
-**Rencana IP dan subnetting:** buat tabel seperti latihan VLSM di `Modul 3` (alamat jaringan, broadcast, rentang host, jumlah host per subnet). Ingat Azure mencadangkan 5 alamat per subnet.
-
-**Catatan biaya dan kebijakan (penting):**
-- Load Balancer **SKU Basic** yang dipakai `Modul 6` sudah pensiun. Pakai **Standard**, yang berbayar per jam dan per aturan. [placeholder: hitung di Azure Pricing Calculator]
-- 4 VM kecil ditambah LB bisa menghabiskan kredit Azure for Students. Strateginya:
-  - topologi lengkap hanya dinyalakan saat pengembangan infra, uji, dan demo; selebihnya VM di-*deallocate* (disk dan IP publik tetap ditagih, pelajaran dari Centsible);
-  - pengembangan harian di lokal (docker-compose);
-  - pasang **budget alert sejak hari pertama**.
-- Ukuran VM: B1s untuk web, data, dan jump. [placeholder: kuota dan region yang diizinkan untuk resource group-mu]
-- Deploy akhir ke akun Azure departemen (`Modul 1 hlm. 1`). [placeholder: konfirmasi departemen soal layanan yang tersedia]
 - Setelah responsi, hapus resource yang tidak dipakai lagi (`Modul 4 hlm. 12–13`, "LANGKAH PENUTUPAN (WAJIB)").
 
 ---

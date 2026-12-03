@@ -1,0 +1,20 @@
+title: CekDulu
+description: Pemeriksa pesan, tautan, dan gambar QR yang mencurigakan. Senior Project TI, DTETI UGM.
+lang: id
+theme: minima
+markdown: kramdown
+
+plugins:
+  - jekyll-relative-links
+
+relative_links:
+  enabled: true
+  collections: false
+
+header_pages:
+  - fitur.md
+  - arsitektur.md
+  - erd.md
+  - model.md
+  - pengujian.md
+  - panduan-demo.md
