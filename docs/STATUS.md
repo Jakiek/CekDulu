@@ -31,7 +31,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Langkah berikutnya
 
-1. Repo publik https://github.com/Jakiek/CekDulu sudah dibuat, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 46471997499: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
+1. Repo publik https://github.com/Jakiek/CekDulu dibuat ulang 3 Des 2026 dengan riwayat bersih, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 47037186214 di repo baru: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
 3. Budget alert Azure **sebelum** resource lain apa pun (butuh `az login` ulang, langganan, dan nominal dari pemilik).
 4. Fase 1 dimulai dengan riset dataset (`peneliti`: lisensi dan jumlah per kelas).
