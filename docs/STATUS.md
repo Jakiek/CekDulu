@@ -4,7 +4,12 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif (2 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model pertama sudah dilatih** (`20261202-f389b07b`, LinearSVC): test set terkunci 228 pesan, akurasi 0,947, F1 macro 0,935, recall penipuan 0,925 (`ml/model/metrics.json`). Model ikut masuk image Docker. Berikutnya: contoh tambahan modus baru (hanya untuk latih) + set uji modus baru terpisah, Fase 5 (QR), Fase 6 (laporan/Admin).
+- **Fase aktif (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
+  - Test set terkunci (228 pesan, dataset 2018): akurasi 0,939, F1 macro 0,922, recall penipuan 62/67. Model pertama (`20261202-f389b07b`): 0,947, 0,935, 62/67. Selisihnya dari promo yang ditebak penipuan (3 → 5) dan normal yang ditebak promo (2 → 3).
+  - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 5 dari 15 pesan sah (undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
+  - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
+  - **Menunggu pemilik:** pakai model kedua? Test utama sedikit turun, modus baru naik jauh.
+  - Berikutnya: Fase 5 (QR), Fase 6 (laporan/Admin).
 - **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
@@ -59,6 +64,15 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 - **Aturan `.apk` (disetujui pemilik 3 Des 2026, ditulis di §5 langkah 5):** pesan yang menyebut file `.apk` membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
 - **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, isi halaman Tentang Model masih mentah (tanggal ISO, `linear_svc`), dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
 - **Kata pemicu (3 Des 2026):** "Kata yang memicu" hanya ditampilkan jika model menebak penipuan. Jika tingkat naik karena aturan (APK/tautan) sementara model menebak normal/promo, kata itu menjelaskan tebakan model, bukan bahayanya, jadi tidak ditampilkan.
+- **Contoh modus baru dan set uji terpisah (3 Des 2026).**
+  - Sumber pola dari situs resmi (BI, OJK, Polri, Komdigi/InfoPublik, bank) ada di `docs/riset/dataset.md` §4 (S1–S27). Sumber paling lemah: judi online lewat SMS (hanya media) dan ciri pesan investasi.
+  - Judi online dan investasi bodong diberi label `penipuan`.
+  - Contoh latih dan set uji ditulis dua penulis terpisah. Ada 6 baris uji yang terlalu mirip dengan contoh latih (difflib ≥0,72); semuanya ditulis ulang sebelum evaluasi pertama.
+  - Pipeline: `ml/uji_terpisah.py` (isolasi, cek tumpang tindih, jejak `ml/data/uji_terpisah.json` dengan riwayat sha), sudah ditinjau `peninjau`.
+  - Tindak lanjut kecil:
+    - tampilkan hasil set modus baru di halaman Tentang Model;
+    - `ValueError` dari `hitung_near_duplikat` pada vocabulary kosong belum ditangkap;
+    - pesan sah tentang undangan/lowongan masih sering ditebak penipuan, jadi perlu pembanding sah tambahan (latih) di putaran berikutnya.
 - **Test set dikunci 2 Des 2026** dari dataset asli saja (keputusan pemilik). Contoh tambahan ditulis menyusul, hanya untuk latih; modus baru diukur dengan set uji terpisah yang dilaporkan terpisah.
 - **Kolom `pemeriksaan.ringkasan` (disetujui pemilik 3 Des 2026, ditulis di §8):** kolom `pemeriksaan.ringkasan` JSONB berisi ringkasan aman (tingkat, judul, alasan generik, saran, domain tersamar, ada_apk; tanpa teks pesan). Kolom ini dibutuhkan tombol Bagikan dan Riwayat P8, karena teks pesan tidak disimpan. Sudah dikerjakan lewat migrasi `0002`.
 - **Kontrak layanan:** fungsi tulis di `app/services/bersama.py` meng-commit sesi yang diberikan. Judul tingkat putusan hanya bersumber dari `putusan.JUDUL`. Kosakata tingkat: aman/waspada/bahaya (analisis tautan memakai `aman_sementara` secara internal).

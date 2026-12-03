@@ -74,7 +74,27 @@ Angka di bawah berasal dari `ml/model/metrics.json`, model versi `20261202-f389b
    - Sekitar 4,4% pesan uji sangat mirip dengan pesan latih (pesan templat), jadi angkanya mungkin sedikit optimis.
 5. **Penjelasan "kata pemicu"** (`app/ml/model.py`, `jelaskan`). Untuk kelas yang diprediksi, setiap kata punya bobot × nilai TF-IDF-nya. Lima kata dengan kontribusi terbesar ditampilkan. Hanya fitur kata yang dipakai, bukan potongan huruf, supaya bisa dibaca orang.
 
-**Keterbatasan yang jujur:** dataset ini dari 2018, sebelum modus APK ramai. Model sempat menilai pesan "kurir ... file Resi_Paket.apk" sebagai promo. Karena itu ada aturan teks `.apk` di lapisan putusan, dan contoh tambahan modus baru direncanakan.
+**Keterbatasan yang jujur:** dataset ini dari 2018, sebelum modus APK ramai. Model sempat menilai pesan "kurir ... file Resi_Paket.apk" sebagai promo. Karena itu ada aturan teks `.apk` di lapisan putusan.
+
+**Contoh modus baru (3 Des 2026).**
+
+- **Data tambahan.** Ada 200 contoh latih (APK kurir/undangan/tagihan, lowongan palsu, investasi, judi online, QRIS palsu, beserta pesan sah pembanding) yang ditulis ulang dari pola berita resmi (`ml/data/contoh_tambahan.csv`, sumber di `docs/riset/dataset.md` §4). Pembanding sah perlu ada; tanpanya model akan belajar bahwa kata "kurir" atau "undangan" selalu berarti penipuan.
+- **Kenapa set uji terpisah.**
+  - Test set utama tetap dari dataset 2018 supaya angkanya bisa dibandingkan antar versi.
+  - Modus baru diukur dengan 70 pesan lain (`ml/data/uji_modus_baru.csv`) yang tidak pernah dilatih. Pesan-pesan itu ditulis penulis berbeda, dan baris yang terlalu mirip dengan contoh latih ditulis ulang.
+  - `ml/uji_terpisah.py` menghentikan pelatihan jika ada pesan uji yang sama dengan data latih, dan mencatat berapa kali set ini sudah dievaluasi.
+- **Hasil.**
+  - Recall penipuan di set modus baru naik dari 0,356 (model lama) menjadi 0,956.
+  - Di test set 2018, F1 macro turun sedikit, dari 0,935 menjadi 0,922 (2 promo lagi ditebak penipuan).
+  - Ini *trade-off* yang harus bisa kamu jelaskan.
+  - Set modus baru ditulis oleh pihak yang sama dengan contoh latih, jadi angkanya kemungkinan optimistis.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Kenapa akurasinya turun setelah kamu menambah data?"
+  → Data baru mengajari modus yang tidak ada di 2018. Sebagai gantinya, model sedikit lebih curiga pada promo. Di sisi penipuan, recall test lama tetap 62/67.
+- "Data tambahannya kamu tulis sendiri. Bukankah set ujinya jadi bias?"
+  → Ya, karena itu hasilnya dilaporkan terpisah, ditulis penulis berbeda, diperiksa kemiripannya, dan near-duplikat 0%. Uji dengan pesan nyata dari laporan pengguna (P3) adalah langkah berikutnya.
 
 **Pertanyaan penguji yang mungkin muncul**
 
