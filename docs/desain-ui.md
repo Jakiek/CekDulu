@@ -52,7 +52,7 @@ Satu sprite SVG di `app/static/ikon.svg` (dipanggil dengan `<svg><use href="/sta
 
 ## Susunan halaman
 
-**Beranda.** Judul serif "Cek dulu sebelum klik, balas, atau transfer", kalimat pengantar, lalu satu kartu berisi tab (Pesan/Tautan, Gambar QR "segera hadir"), kotak teks, catatan privasi kecil dengan ikon gembok, dan tombol utama lebar "Cek sekarang". Di bawahnya tiga langkah kecil: tempel, kami periksa, dapat jawaban dan langkah.
+**Beranda.** Judul serif "Cek dulu sebelum klik, balas, atau transfer", kalimat pengantar, lalu satu kartu berisi tab (Pesan/Tautan, dan Gambar QR yang membuka halaman `/cek-qr`), kotak teks, catatan privasi kecil dengan ikon gembok, dan tombol utama lebar "Cek sekarang". Di bawahnya tiga langkah kecil: tempel, kami periksa, dapat jawaban dan langkah.
 
 **Saat memeriksa.** Kotak status (bukan klaim progres palsu) berisi spinner dan daftar hal yang sedang diperiksa: isi pesan, tautan dibuka dengan aman, DNS/HTTPS/umur domain, unduhan APK. Animasi mati jika `prefers-reduced-motion`.
 
@@ -63,8 +63,10 @@ Satu sprite SVG di `app/static/ikon.svg` (dipanggil dengan `<svg><use href="/sta
 3. "Kenapa kami curiga" (atau "Yang kami periksa" jika aman): daftar alasan singkat.
 4. Kata yang memicu (jika ada) sebagai chip, beserta keyakinan model.
 5. `<details>` "Detail teknis tautan": kartu per tautan (pengalihan, DNS, HTTPS/TLS, umur domain, APK).
-6. Catatan keterbatasan, tombol utama "Bagikan ke keluarga", tombol "Laporkan" (segera hadir), tautan "Cek pesan lain".
+6. Catatan keterbatasan, tombol utama "Bagikan ke keluarga", tombol "Laporkan" (membuka formulir laporan di bawah kartu hasil, lihat "Laporan dan Moderasi"), tautan "Cek pesan lain".
 
 Setelah hasil dimuat lewat HTMX, halaman bergulir ke kartu putusan dan fokus pindah ke judulnya, supaya di HP putusan langsung terlihat dan pembaca layar membacanya.
+
+**Laporan dan Moderasi.** Tombol "Laporkan" di hasil membuka kartu formulir di bawahnya (HTMX, atau halaman `/laporan` tanpa JavaScript). Pengguna menempel ulang isi pesan (teks cek biasa tidak disimpan), memilih jenis (Penipuan, Promosi/iklan, atau Bukan penipuan), dan wajib mencentang persetujuan; tanpa centang, pesan tidak disimpan dan galat tampil di formulir. Balasan menampilkan teks yang benar-benar tersimpan, yaitu hasil penyamaran otomatis ("[tautan]", "[nomor HP]", "[angka]", "[email]"). Pesan yang setelah disamarkan hanya berisi penanda dan tanda baca ditolak dengan pesan ramah (422). Laporan masuk antrean `menunggu`. Admin membukanya di `/admin/moderasi` (terlama di atas, 20 per halaman): teks tersamarkan, usulan pelapor, tebakan model aktif sebagai pembanding, kotak sunting (untuk membuang nama orang), dan pilihan label akhir. "Setujui" memasukkan teks ke data latih tambahan; teks identik dengan label sama tidak digandakan (Admin melihat keterangan "sudah ada di data latih"), dan dengan label berbeda persetujuan ditolak sampai Admin memilih ulang. "Tolak" menghapus teksnya. Galat server tampil sebagai pesan gagal yang ramah, tanpa isi teks.
 
 **Hasil bersama (`/h/<token>`).** Memakai kartu putusan, tindakan, dan alasan yang sama, tanpa teks pesan.

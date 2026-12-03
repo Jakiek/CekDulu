@@ -415,10 +415,10 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** foto QR berisi tautan APK dari HP menghasilkan putusan Bahaya; QRIS dummy menampilkan nama merchant
 
 ### Fase 6: Laporan, Admin, dan siklus umpan balik
-- [ ] Laporan dengan persetujuan dan penyamaran data
-- [ ] Login Admin, Moderasi, Versi Model
-- [ ] Laporan yang disetujui masuk `data_latih_tambahan`, dilatih ulang, dibandingkan, lalu diaktifkan (P3)
-- [ ] Halaman Riwayat (P8) dan Edukasi (P4)
+- [x] Laporan dengan persetujuan dan penyamaran data
+- [x] Login Admin, Moderasi, Versi Model
+- [x] Laporan yang disetujui masuk `data_latih_tambahan`, dilatih ulang, dibandingkan, lalu diaktifkan (P3). Alurnya diuji ujung ke ujung di test integrasi; belum ada pelatihan ulang dengan laporan sungguhan
+- [x] Halaman Riwayat (P8) dan Edukasi (P4)
 - **DoD:** demo dua versi model di halaman Admin
 
 ### Fase 7: Function, Cosmos DB, dan Statistik

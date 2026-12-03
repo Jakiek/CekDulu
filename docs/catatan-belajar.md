@@ -54,7 +54,7 @@ Setiap fase punya 3–5 hal yang harus bisa kamu jelaskan sendiri, beserta letak
 
 ## Fase 1: Data dan model (bahan rubrik AI 20)
 
-Angka di bawah berasal dari `ml/model/metrics.json`, model versi `20261202-f389b07b`, dievaluasi **sekali** di test set yang dikunci.
+Angka di bawah berasal dari `ml/model/versi/20261202-f389b07b/metrics.json`, model versi `20261202-f389b07b`, dievaluasi **sekali** di test set yang dikunci.
 
 **Yang harus bisa kamu jelaskan**
 
@@ -160,3 +160,35 @@ Angka di bawah berasal dari `ml/model/metrics.json`, model versi `20261202-f389b
   → Tidak. Aplikasi menampilkan nama merchant dan kota supaya pengguna mencocokkannya dengan toko, dan memeriksa CRC untuk mendeteksi kode rusak atau diubah. CRC bisa dihitung siapa saja, jadi bukan bukti keaslian.
 - "Bagaimana kalau orang mengunggah gambar 100 MB atau gambar jebakan?"
   → Body dipotong di 2 MB dengan status 413, dimensi dicek sebelum decode, dan pembaca QR berjalan di proses dengan tenggat dan batas memori. Jika antrean penuh, server menjawab 503, sementara fitur lain tetap jalan.
+
+## Fase 6: Laporan, Admin, dan siklus umpan balik (bahan rubrik AI dan keamanan)
+
+**Yang harus bisa kamu jelaskan**
+
+1. **Siklus umpan balik (P3).** Pengguna melaporkan pesan, lalu Admin memoderasinya. Laporan yang disetujui masuk tabel `data_latih_tambahan`, lalu diekspor (`python -m ml.ekspor_laporan`), dipakai untuk melatih ulang (`ml.train`), dan didaftarkan (`app.tugas.daftarkan_model --tandai-laporan`). Setelah itu versi baru dibandingkan di `/admin/model` dan diaktifkan manual.
+
+   Versi baru **tidak pernah otomatis aktif**. Kalau versi itu lebih buruk di test set, Admin wajib mencentang konfirmasi, dan server memeriksanya ulang.
+2. **Data laporan tidak boleh masuk test set.** Di `ml/data/konfigurasi.json`, sumber laporan dan contoh tambahan ditandai `hanya_latih`.
+
+   Kalau teks pengguna masuk test set, `hash_test_set` berubah. Akibatnya semua versi lama jadi "tidak sebanding", dan metrik bisa terlihat bagus karena modelnya diuji pada data yang mirip data latihnya. Kode yang menjaganya ada di `ml/dataset.py` (`perluas_uji`, `siapkan_pembagian`).
+3. **Penyamaran data pribadi** (`app/services/privasi.py`). Nomor HP diganti `[nomor HP]`, angka panjang `[angka]`, tautan `[tautan]`, dan email `[email]`. Ini berlaku sebelum teks disimpan, dan diulang saat ekspor.
+
+   Model tidak mengenal penanda itu. Karena itu `ke_teks_model` menerjemahkannya ke token yang dipakai saat latih (`phonetoken`, `numtoken`, `urltoken`), supaya teks tersamar dan teks asli terlihat sama bagi model.
+4. **Ganti versi tanpa restart di dua VM** (`app/services/versi_model.py`, `PenyediaModel`). Versi aktif adalah satu baris `versi_model.aktif` di PostgreSQL. Setiap VM mengecek baris itu paling lama tiap 15 detik dan memuat model dari `ml/model/versi/<nama>/`. Kalau DB mati, VM memakai model cadangan.
+
+   Dua VM yang menyala bersamaan tidak saling bentrok karena migrasi dan pendaftaran versi memakai *advisory lock* PostgreSQL.
+5. **Keamanan Admin** (`app/routes/admin.py`, `asal.py`, `keamanan_http.py`):
+   - password di-hash dengan argon2id;
+   - sesi berupa cookie bertanda tangan HMAC;
+   - setiap POST wajib membawa token CSRF dan Origin dari situs sendiri.
+
+   Pelajaran dari uji browser: dengan `Referrer-Policy: no-referrer`, browser mengirim `Origin: null`, sehingga login selalu ditolak. Halaman Admin kini memakai `same-origin`.
+
+   Ada juga satu bug yang hanya terlihat saat aplikasi benar-benar dijalankan: versi aktif tidak terbaca dari DB. Ini alasan aplikasi tetap dicek di browser walau ribuan test hijau.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Kalau model baru hasil laporan pengguna ternyata lebih jelek, apa yang terjadi?"
+  → Tidak ada yang berubah sampai Admin mengaktifkannya. Halaman Admin menampilkan selisih F1 dan recall terhadap versi aktif pada test set yang sama, dan aktivasi versi yang lebih buruk butuh konfirmasi eksplisit. Versi lama tetap tersimpan, jadi bisa dikembalikan dalam satu klik.
+- "Bagaimana kamu memastikan laporan pengguna tidak membocorkan data pribadi ke model atau repo?"
+  → Teks disamarkan sebelum disimpan dan disamarkan ulang saat ekspor, dengan persetujuan eksplisit di form. Admin juga membaca dan menyunting teksnya sebelum menyetujui. CSV ekspor tidak di-commit (izin 0600). Masih ada keputusan terbuka: model yang dilatih dari laporan membawa kosakata dari teks itu, jadi belum boleh di-commit ke repo publik sebelum ada keputusan.

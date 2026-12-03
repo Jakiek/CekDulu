@@ -4,7 +4,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
+- **Fase 6 selesai (3 Des 2026)**; berikutnya Fase 7 (Function, Cosmos DB, Statistik) yang butuh Azure, atau Fase 8 (pengujian). **Riwayat model (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
   - Test set terkunci (228 pesan, dataset 2018): akurasi 0,939, F1 macro 0,922, recall penipuan 62/67. Model pertama (`20261202-f389b07b`): 0,947, 0,935, 62/67. Selisihnya dari promo yang ditebak penipuan (3 → 5) dan normal yang ditebak promo (2 → 3).
   - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 7 dari 25 pesan sah (5 normal, 2 promo; antara lain undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
   - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
@@ -28,6 +28,50 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - verifikasi orchestrator: ruff bersih, pytest 2 lulus (coverage 100%), `docker compose up` menampilkan "Halo" dan `/healthz` ok.
 - **Python 3.12 di Mac:** lewat container `python:3.12-slim` (perintah di README). Belum ada virtualenv 3.12 lokal; opsi berikutnya `brew install uv` lalu `uv venv --python 3.12` jika pemilik mau.
 - **Prioritas pemilik:** Junior Project (SiagaPanas, repo terpisah) dikerjakan lebih dulu. CekDulu berjalan sesuai arahan pemilik.
+
+## Fase 6 (Laporan, Admin, siklus umpan balik): selesai 3 Des 2026
+
+DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langkahnya:
+- `20261202` diaktifkan, lalu halaman Tentang Model dan `pemeriksaan.versi_model_id` ikut berganti dalam <20 detik tanpa restart.
+- Mengaktifkan `20261203` tanpa centang "lebih buruk" ditolak (400). Dengan centang berhasil dan tercatat di log.
+- Versi aktif dikembalikan ke `20261203-4fc3f148` sesuai keputusan pemilik.
+
+**Isi fase:**
+- Login Admin: argon2id, cookie HMAC, CSRF + Origin. Halaman `/admin*` memakai `Referrer-Policy: same-origin`, karena `no-referrer` membuat browser mengirim `Origin: null` sehingga login mustahil.
+- Riwayat (P8) dan Edukasi (P4).
+- Laporan dengan persetujuan dan penyamaran:
+  - `privasi.py` menangkap ≥8 digit Unicode dengan pemisah 1–3 karakter, telepon rumah, dan penanda `[nomor HP]`;
+  - `ke_teks_model` memetakan penanda ke token model;
+  - persetujuan tanpa duplikat (kunci advisory per teks; label bentrok ditolak).
+- Versi model:
+  - artefak per versi di `ml/model/versi/<versi>/`;
+  - registri `daftarkan_model` (aman dua VM);
+  - penyedia model membaca baris `aktif` dengan TTL 15 detik;
+  - `/admin/model` dengan perbandingan dan konfirmasi;
+  - kunci advisory di migrasi Alembic.
+- Siklus P3: `ml.ekspor_laporan` menyamarkan ulang semua baris dari DB. Sumber laporan dan `contoh_tambahan.csv` ditandai `hanya_latih`, sehingga tidak pernah masuk test set. `--tandai-laporan` hanya menandai id yang hash-nya ada di `hash_latih` versi itu.
+
+**Bug yang ditemukan lewat uji browser (lolos test, sudah diperbaiki dan diberi test regresi):**
+- Penyedia model menerima fungsi `pabrik_sesi` alih-alih sesi, sehingga versi aktif tidak pernah terbaca dari DB.
+- Login Admin 403 karena `Origin: null`.
+
+**Tinjauan:** `peninjau` 2 putaran, putusan akhir terima. Test: lihat commit terakhir (ruff + pytest hijau).
+
+**Tindak lanjut kecil:**
+- Nominal Rp <8 digit tidak disamarkan.
+- Nomor yang dipecah baris baru tidak tersamarkan (disengaja; Admin meninjau).
+- `ekspor` memakai `id IN (...)`, bisa mendekati batas parameter jika CSV puluhan ribu baris.
+- Laporan yang tak terpakai tetap `dipakai_di_versi IS NULL`.
+- `jumlah_evaluasi_test`: `pembagian.json` = 3, `metrics.json` 20261203 = 2 (evaluasi ulang setelah latih). Jangan salah kutip.
+
+**Menunggu keputusan pemilik:**
+- **Privasi artefak model berbasis laporan.** Kosakata TF-IDF dan `hash_latih` membawa teks pengguna, padahal model di-commit ke repo publik (Dockerfile menyalin `ml/model/`). Putuskan sebelum versi pertama berbasis laporan di-commit: saring kosakata, atau jangan commit model itu.
+- **§8 rancangan:** cantumkan UNIQUE `versi_model.nama` (migrasi 0004) dan `artikel_edukasi.modus` (migrasi 0003).
+- **Kanal pelaporan:** isi placeholder §9 disclaimer dan §13 dari `docs/riset/kanal-pelaporan.md`. Usulan footer: "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157."
+
+**Wajib sebelum deploy (Fase 4):**
+- uvicorn `--proxy-headers --forwarded-allow-ips`; tanpa itu rate limit laporan dan login Admin berlaku untuk semua pengguna sekaligus.
+- `LINGKUNGAN=produksi` dan `KUNCI_SESI_ADMIN` sama di kedua VM.
 
 ## Langkah berikutnya
 
