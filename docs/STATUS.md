@@ -8,7 +8,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - Test set terkunci (228 pesan, dataset 2018): akurasi 0,939, F1 macro 0,922, recall penipuan 62/67. Model pertama (`20261202-f389b07b`): 0,947, 0,935, 62/67. Selisihnya dari promo yang ditebak penipuan (3 → 5) dan normal yang ditebak promo (2 → 3).
   - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 5 dari 15 pesan sah (undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
   - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
-  - **Menunggu pemilik:** pakai model kedua? Test utama sedikit turun, modus baru naik jauh.
+  - **Model kedua dipakai (keputusan pemilik 3 Des 2026).** Ini pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk" (rancangan §4, P3). F1 test 2018 turun 0,013, tetapi penipuan yang tertangkap tetap 62/67, dan recall penipuan modus baru naik dari 0,356 ke 0,956.
   - Berikutnya: Fase 5 (QR), Fase 6 (laporan/Admin).
 - **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
