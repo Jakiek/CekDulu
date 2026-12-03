@@ -205,8 +205,12 @@ th, td { border: 1px solid var(--garis); padding: .5rem .75rem; text-align: left
 thead th { background: var(--latar); }
 td { font-variant-numeric: tabular-nums; }
 .gulir { overflow-x: auto; }
+.sorot { background: var(--waspada-bg); color: var(--waspada-fg); border-radius: .75rem; padding: .75rem 1rem; }
 .ringkas { grid-template-columns: max-content 1fr; }
 .isi section { overflow-wrap: anywhere; }
+/* Sel tabel jangan dipotong di tengah kata; tabel lebar digulir lewat .gulir. */
+.isi section :is(th, td) { overflow-wrap: normal; hyphens: manual; }
+@media (max-width: 30rem) { th, td { padding: .5rem .6rem; } }
 
 /* Halaman /h/<token>: dibaca orang tua di HP, jadi huruf lebih besar. */
 .halaman-bersama { font-size: 1.15rem; line-height: 1.65; }

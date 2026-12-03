@@ -21,6 +21,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import ambil_sesi
+from app.format_id import nama_algoritma, tanggal_indonesia
 from app.routes import DIR_APP, adalah_htmx, templates
 from app.services.analisis_tautan import HasilAnalisisUrl
 from app.services.pemeriksaan import (
@@ -61,7 +62,30 @@ KETERBATASAN_MODEL = (
     "jadi modus penipuan baru bisa lolos.",
     "Skor tautan adalah heuristik, bukan probabilitas. Situs penipu bisa menyamarkan diri.",
     "Metrik dihitung dari satu test set yang dikunci; di pesan sungguhan hasilnya bisa berbeda.",
+    "Test set utama berasal dari SMS tahun 2018. Modus yang lebih baru diukur dengan set terpisah "
+    "yang kecil, sehingga angkanya kasar dan mudah bergeser.",
 )
+
+NAMA_MODUS = {
+    "apk_kurir": "APK berkedok kurir",
+    "apk_undangan": "APK berkedok undangan",
+    "apk_tagihan": "APK berkedok tilang/tagihan",
+    "apk_lain": "APK berkedok lain",
+    "lowongan": "Lowongan kerja palsu",
+    "investasi": "Investasi bodong",
+    "judol": "Judi online",
+    "qris": "QRIS palsu",
+}
+NAMA_MODUS_SAH = {
+    "sah_kurir": "Kurir resmi",
+    "sah_undangan": "Undangan biasa",
+    "sah_tagihan": "Tagihan resmi",
+    "sah_lowongan": "Lowongan wajar",
+    "sah_keuangan": "Keuangan resmi",
+    "sah_qris": "QRIS sah",
+    "sah_umum": "Pesan sehari-hari",
+}
+_ANGKA_KATA = {2: "dua", 3: "tiga", 4: "empat", 5: "lima"}
 
 
 # ------------------------------------------------------------------ form
@@ -271,6 +295,95 @@ def muat_metrics(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else None
 
 
+def _angka(nilai: object) -> int | None:
+    return nilai if isinstance(nilai, int) and not isinstance(nilai, bool) else None
+
+
+def _cara_memilih(m: dict[str, Any]) -> str | None:
+    """Satu kalimat awam; jumlah algoritma dan lipatan dibaca dari `cv` di metrics."""
+    if not m.get("kriteria_pemilihan"):
+        return None
+    cv = m.get("cv") if isinstance(m.get("cv"), dict) else {}
+    hasil = cv.get("hasil") if isinstance(cv.get("hasil"), dict) else {}
+    n_algo = _ANGKA_KATA.get(len(hasil), str(len(hasil))) if hasil else "beberapa"
+    lipatan = _angka(cv.get("n_lipatan"))
+    cv_teks = f"{lipatan}-fold cross-validation" if lipatan else "cross-validation"
+    return (
+        f"Dipilih dari {n_algo} algoritma lewat {cv_teks} pada data latih: "
+        "F1 macro tertinggi, lalu recall penipuan."
+    )
+
+
+def _ringkas_modus_baru(m: dict[str, Any]) -> dict[str, Any] | None:
+    """Ringkasan `uji_terpisah.modus_baru`; None jika tidak ada atau bentuknya tidak dikenal."""
+    terpisah = m.get("uji_terpisah")
+    u = terpisah.get("modus_baru") if isinstance(terpisah, dict) else None
+    if not isinstance(u, dict):
+        return None
+    jml = u.get("jumlah_per_kelas") if isinstance(u.get("jumlah_per_kelas"), dict) else {}
+    cm = u.get("confusion_matrix") if isinstance(u.get("confusion_matrix"), dict) else {}
+    label = cm.get("urutan_label") if isinstance(cm.get("urutan_label"), list) else []
+    matriks = cm.get("matriks") if isinstance(cm.get("matriks"), list) else []
+
+    def sel(benar: str, prediksi: str) -> int | None:
+        try:
+            nilai = matriks[label.index(benar)][label.index(prediksi)]
+        except (ValueError, IndexError, TypeError):
+            return None
+        return _angka(nilai)
+
+    dikenali = sel("penipuan", "penipuan")
+    total_penipuan = _angka(jml.get("penipuan"))
+    # Pesan sah = kelas normal dan promo; "keliru" = diprediksi penipuan.
+    sah_total = sah_keliru = 0
+    sah_ada = True
+    for kelas in ("normal", "promo"):
+        keliru = sel(kelas, "penipuan")
+        try:
+            baris = matriks[label.index(kelas)]
+            total = sum(n for n in baris if isinstance(n, int))
+        except (ValueError, IndexError, TypeError):
+            sah_ada = False
+            break
+        if keliru is None:
+            sah_ada = False
+            break
+        sah_total += total
+        sah_keliru += keliru
+
+    kelompok = u.get("per_kelompok") if isinstance(u.get("per_kelompok"), dict) else {}
+    penipuan_rinci: list[dict[str, Any]] = []
+    sah_rinci: list[dict[str, Any]] = []
+    for kode, v in kelompok.items():
+        if not isinstance(v, dict):
+            continue
+        sah = str(kode).startswith("sah_")
+        nama = (NAMA_MODUS_SAH if sah else NAMA_MODUS).get(str(kode), str(kode))
+        baris_k = {"nama": nama, "jumlah": v.get("jumlah"), "benar": v.get("benar")}
+        (sah_rinci if sah else penipuan_rinci).append({**baris_k, "_kode": str(kode)})
+    urut_penipuan = {k: i for i, k in enumerate(NAMA_MODUS)}
+    urut_sah = {k: i for i, k in enumerate(NAMA_MODUS_SAH)}
+    penipuan_rinci.sort(key=lambda r: (urut_penipuan.get(r["_kode"], 99), r["_kode"]))
+    sah_rinci.sort(key=lambda r: (urut_sah.get(r["_kode"], 99), r["_kode"]))
+
+    ndl = u.get("near_duplikat_latih") if isinstance(u.get("near_duplikat_latih"), dict) else {}
+    persen = ndl.get("persen")
+    return {
+        "total": _angka(jml.get("total")),
+        "accuracy": u.get("accuracy"),
+        "recall_penipuan": u.get("recall_penipuan"),
+        "dikenali": dikenali,
+        "total_penipuan": total_penipuan,
+        "sah_total": sah_total if sah_ada else None,
+        "sah_keliru": sah_keliru if sah_ada else None,
+        "modus": penipuan_rinci,
+        "sah": sah_rinci,
+        "near_duplikat_persen": (
+            f"{persen:.1f}".replace(".", ",") if isinstance(persen, int | float) else None
+        ),
+    }
+
+
 def _ringkas_metrics(m: dict[str, Any]) -> dict[str, Any]:
     uji = m.get("test") if isinstance(m.get("test"), dict) else {}
     per_kelas = uji.get("per_kelas") if isinstance(uji.get("per_kelas"), dict) else {}
@@ -279,9 +392,11 @@ def _ringkas_metrics(m: dict[str, Any]) -> dict[str, Any]:
     penipuan = per_kelas.get("penipuan") if isinstance(per_kelas.get("penipuan"), dict) else {}
     return {
         "versi": m.get("versi"),
-        "tanggal": m.get("tanggal"),
-        "algoritma": m.get("algoritma"),
-        "kriteria": m.get("kriteria_pemilihan"),
+        "tanggal": tanggal_indonesia(m.get("tanggal")),
+        "algoritma": nama_algoritma(m.get("algoritma")),
+        "cara_memilih": _cara_memilih(m),
+        "nama_label": NAMA_LABEL_TEKS,
+        "modus_baru": _ringkas_modus_baru(m),
         "latih": jumlah.get("latih"),
         "uji": jumlah.get("uji"),
         "f1_macro": uji.get("f1_macro"),

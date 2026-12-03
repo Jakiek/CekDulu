@@ -6,7 +6,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 
 - **Fase aktif (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
   - Test set terkunci (228 pesan, dataset 2018): akurasi 0,939, F1 macro 0,922, recall penipuan 62/67. Model pertama (`20261202-f389b07b`): 0,947, 0,935, 62/67. Selisihnya dari promo yang ditebak penipuan (3 → 5) dan normal yang ditebak promo (2 → 3).
-  - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 5 dari 15 pesan sah (undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
+  - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 7 dari 25 pesan sah (5 normal, 2 promo; antara lain undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
   - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
   - **Model kedua dipakai (keputusan pemilik 3 Des 2026).** Ini pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk" (rancangan §4, P3). F1 test 2018 turun 0,013, tetapi penipuan yang tertangkap tetap 62/67, dan recall penipuan modus baru naik dari 0,356 ke 0,956.
   - Berikutnya: Fase 5 (QR), Fase 6 (laporan/Admin).
@@ -62,15 +62,15 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - URL berupa IP telanjang tanpa skema belum diekstrak.
 - **Utang teknis (selesai 1 Des 2026):** helper privat lintas modul diganti fungsi publik `fitur_url.cari_url` dan `privasi.saring_data_pribadi`. Keluaran `praproses` dikunci test snapshot (36 probe), dan `VERSI_PRAPROSES` tetap 1.
 - **Aturan `.apk` (disetujui pemilik 3 Des 2026, ditulis di §5 langkah 5):** pesan yang menyebut file `.apk` membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
-- **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, isi halaman Tentang Model masih mentah (tanggal ISO, `linear_svc`), dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
+- **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
 - **Kata pemicu (3 Des 2026):** "Kata yang memicu" hanya ditampilkan jika model menebak penipuan. Jika tingkat naik karena aturan (APK/tautan) sementara model menebak normal/promo, kata itu menjelaskan tebakan model, bukan bahayanya, jadi tidak ditampilkan.
+- **Halaman Tentang Model (3 Des 2026)** menampilkan hasil set modus baru: per modus, "x dari y pesan sah keliru dianggap penipuan" (dihitung dari confusion matrix), dan catatan keterbatasan. Tanggal dan nama algoritma sudah ramah (`app/format_id.py`).
 - **Contoh modus baru dan set uji terpisah (3 Des 2026).**
   - Sumber pola dari situs resmi (BI, OJK, Polri, Komdigi/InfoPublik, bank) ada di `docs/riset/dataset.md` §4 (S1–S27). Sumber paling lemah: judi online lewat SMS (hanya media) dan ciri pesan investasi.
   - Judi online dan investasi bodong diberi label `penipuan`.
   - Contoh latih dan set uji ditulis dua penulis terpisah. Ada 6 baris uji yang terlalu mirip dengan contoh latih (difflib ≥0,72); semuanya ditulis ulang sebelum evaluasi pertama.
   - Pipeline: `ml/uji_terpisah.py` (isolasi, cek tumpang tindih, jejak `ml/data/uji_terpisah.json` dengan riwayat sha), sudah ditinjau `peninjau`.
   - Tindak lanjut kecil:
-    - tampilkan hasil set modus baru di halaman Tentang Model;
     - `ValueError` dari `hitung_near_duplikat` pada vocabulary kosong belum ditangkap;
     - pesan sah tentang undangan/lowongan masih sering ditebak penipuan, jadi perlu pembanding sah tambahan (latih) di putaran berikutnya.
 - **Test set dikunci 2 Des 2026** dari dataset asli saja (keputusan pemilik). Contoh tambahan ditulis menyusul, hanya untuk latih; modus baru diukur dengan set uji terpisah yang dilaporkan terpisah.

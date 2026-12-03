@@ -381,10 +381,89 @@ async def test_tentang_model_dengan_metrics_contoh(klien, monkeypatch, tmp_path)
     r = await klien.get("/tentang-model")
     assert r.status_code == 200
     assert "Model belum dilatih" not in r.text
-    for harus in ("uji-0.1", "logistic_regression", "0.778", "0.864", "0.812", "penipuan: 222"):
+    for harus in ("uji-0.1", "Regresi logistik", "0.778", "0.864", "0.812", "mirip penipuan: 222"):
         assert harus in r.text, harus
+    assert "2 Januari 2026" in r.text
+    assert "Uji modus penipuan baru" not in r.text
     assert "<td>19</td>" in r.text and "<td>23</td>" in r.text
     assert "label prediksi" in r.text
+
+
+def _metrics_modus_baru() -> dict:
+    return {
+        "versi": "uji-0.2",
+        "tanggal": "2026-12-03T01:10:43+00:00",
+        "algoritma": "linear_svc",
+        "kriteria_pemilihan": "panjang dan teknis",
+        "cv": {"n_lipatan": 5, "hasil": {"a": {}, "b": {}, "c": {}}},
+        "jumlah_data": {"latih": {"normal": 1}, "uji": {"normal": 1}},
+        "test": {"accuracy": 0.9, "f1_macro": 0.9, "per_kelas": {}},
+        "uji_terpisah": {
+            "modus_baru": {
+                "jumlah_per_kelas": {"normal": 15, "penipuan": 45, "promo": 10, "total": 70},
+                "accuracy": 0.8714,
+                "recall_penipuan": 0.9556,
+                "confusion_matrix": {
+                    "urutan_label": ["normal", "penipuan", "promo"],
+                    "matriks": [[10, 5, 0], [1, 43, 1], [0, 2, 8]],
+                },
+                "per_kelompok": {
+                    "judol": {"jumlah": 6, "benar": 5},
+                    "apk_kurir": {"jumlah": 7, "benar": 7},
+                    "modus_x": {"jumlah": 3, "benar": 1},
+                    "sah_kurir": {"jumlah": 4, "benar": 3},
+                    "sah_umum": {"jumlah": 5, "benar": 5},
+                },
+                "near_duplikat_latih": {"persen": 4.3},
+            }
+        },
+    }
+
+
+async def test_tentang_model_bagian_modus_baru(klien, monkeypatch, tmp_path):
+    path = tmp_path / "metrics.json"
+    path.write_text(json.dumps(_metrics_modus_baru()), encoding="utf-8")
+    monkeypatch.setenv("METRICS_PATH", str(path))
+    r = await klien.get("/tentang-model")
+    assert r.status_code == 200
+    t = r.text
+    assert "Uji modus penipuan baru" in t
+    assert "43 dari 45 pesan penipuan dikenali" in t
+    assert "0.871" in t
+    assert "Judi online" in t and "APK berkedok kurir" in t
+    assert t.index("APK berkedok kurir") < t.index("Judi online") < t.index("modus_x")
+    assert "Pesan sah pembanding" in t and "Kurir resmi" in t and "Pesan sehari-hari" in t
+    # normal 5 + promo 2 salah dari 15 + 10 = 25 pesan sah
+    assert "7 dari 25 pesan sah keliru dianggap penipuan." in t
+    assert "4,3%" in t
+    assert "3 Desember 2026" in t and "LinearSVC (SVM linear)" in t
+    assert "Dipilih dari tiga algoritma lewat 5-fold cross-validation" in t
+    assert "SMS tahun 2018" in t
+
+
+async def test_tentang_model_tanpa_uji_terpisah_tidak_menampilkan_bagian(
+    klien, monkeypatch, tmp_path
+):
+    m = _metrics_modus_baru()
+    del m["uji_terpisah"]
+    path = tmp_path / "metrics.json"
+    path.write_text(json.dumps(m), encoding="utf-8")
+    monkeypatch.setenv("METRICS_PATH", str(path))
+    r = await klien.get("/tentang-model")
+    assert r.status_code == 200
+    assert "Uji modus penipuan baru" not in r.text
+    assert "Hasil pada test set" in r.text
+
+
+async def test_tentang_model_uji_terpisah_rusak_tidak_error(klien, monkeypatch, tmp_path):
+    m = _metrics_modus_baru()
+    m["uji_terpisah"] = {"modus_baru": {"confusion_matrix": "rusak", "per_kelompok": []}}
+    path = tmp_path / "metrics.json"
+    path.write_text(json.dumps(m), encoding="utf-8")
+    monkeypatch.setenv("METRICS_PATH", str(path))
+    r = await klien.get("/tentang-model")
+    assert r.status_code == 200
+    assert "pesan sah keliru" not in r.text
 
 
 async def test_healthz_tetap_ada(klien):
