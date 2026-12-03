@@ -33,7 +33,8 @@ ml/data/raw/
 
 # Catatan pribadi (tidak dipublikasikan)
 catatan-pribadi/
-.claude/settings.local.json
+.claude/
+CLAUDE.md
 *.zip
 
 # Data mentah dataset publik (diunduh lewat ml/data/unduh.py; lihat ml/data/LISENSI.md).
