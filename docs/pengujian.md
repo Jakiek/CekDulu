@@ -9,7 +9,7 @@ Sumber: folder `tests/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.m
 
 ## Hasil terakhir
 
-Per **3 Desember 2026**: **2.156 test lulus, 7 xfail disengaja**. Angka ini dari hasil `pytest` terakhir yang dilaporkan orchestrator, bukan dihitung ulang saat halaman ini ditulis. Ruff bersih pada saat yang sama.
+Per **4 Desember 2026**: **2.186 test lulus, 7 xfail disengaja** (`pytest` di container `python:3.12-slim` dengan PostgreSQL 17, termasuk 30 test skrip infra Azure). Ruff bersih pada saat yang sama.
 
 Test integrasi memerlukan PostgreSQL sungguhan dan dilewati (skip) bila `DATABASE_URL_TEST` tidak diatur; di CI variabel itu diatur ke container PostgreSQL 17.
 
@@ -20,7 +20,7 @@ Ke-7 xfail adalah batas kemampuan pembaca QR yang dicatat secara terbuka, bukan 
 
 ## Jenis test
 
-Jumlah di bawah adalah hitungan fungsi `def test_` per folder pada 3 Desember 2026, **sebelum** parametrisasi, sehingga lebih kecil dari 2.156.
+Jumlah di bawah adalah hitungan fungsi `def test_` per folder pada 3 Desember 2026, **sebelum** parametrisasi, sehingga lebih kecil dari 2.186 (belum termasuk `tests/unit/test_infra.py`).
 
 | Jenis | Folder | Fungsi test | Cakupan utama |
 |---|---|---|---|

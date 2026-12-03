@@ -13,12 +13,10 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 |---|---|
 | Produk | CekDulu |
 | Mata kuliah | Senior Project TI, DTETI UGM |
-| Pengembang | Jakiek (nama pemegang hak cipta di `LICENSE`, sementara; pengerjaan individu) |
+| Pengembang | Naufal Dzaky, 24/543697/TK/60341 (pengerjaan individu; akun GitHub `Jakiek`) |
 | Kode | <https://github.com/Jakiek/CekDulu> (lisensi MIT) |
-| Aplikasi di Azure | [placeholder: URL aplikasi di Azure]. Deploy **sedang dikerjakan**. |
+| Aplikasi di Azure | <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (aktif setelah deploy; skrip siap, lihat [Panduan deploy](panduan-deploy.md)) |
 | Tanggal dokumen | 3 Desember 2026 |
-
-Nama lengkap dan NIM pengembang belum dicantumkan di repo, jadi tidak ditulis di sini.
 
 ## Isi dokumentasi
 
@@ -30,6 +28,7 @@ Nama lengkap dan NIM pengembang belum dicantumkan di repo, jadi tidak ditulis di
 | [Model AI](model.md) | Dataset dan lisensi, algoritma, metrik, keterbatasan, siklus umpan balik |
 | [Pengujian](pengujian.md) | Jenis test, hasil terakhir, CI, dan yang belum diuji |
 | [Panduan demo](panduan-demo.md) | Langkah menjalankan lokal dan skenario demo |
+| [Panduan deploy](panduan-deploy.md) | Deploy Azure 1 VM dari nol (skenario utama) dan cadangan Vercel |
 
 Wireframe: arah tampilan dan susunan halaman ditulis di `docs/desain-ui.md` di repo (belum ada gambar wireframe terpisah). Ringkasannya ada di [Fitur](fitur.md#halaman-aplikasi).
 

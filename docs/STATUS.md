@@ -29,6 +29,14 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 - **Python 3.12 di Mac:** lewat container `python:3.12-slim` (perintah di README). Belum ada virtualenv 3.12 lokal; opsi berikutnya `brew install uv` lalu `uv venv --python 3.12` jika pemilik mau.
 - **Prioritas pemilik:** Junior Project (SiagaPanas, repo terpisah) dikerjakan lebih dulu. CekDulu berjalan sesuai arahan pemilik.
 
+## Persiapan responsi (4 Des 2026)
+
+- **Panduan deploy** `docs/panduan-deploy.md` (juga di Pages): skenario A Azure 1 VM dari nol (langkah 0–9, verifikasi, masalah umum) dan skenario B cadangan Vercel + Neon. Perintah inisialisasi DB skenario B sudah dicoba ke DB lokal (migrasi, 6 artikel, 2 versi model).
+- **Riset Vercel** `docs/riset/vercel.md`: bundle Python 500 MB, lifespan didukung, body 4,5 MB, Hobby 300 dtk / 2 GB, region `iad1`. `multiprocessing` tidak disebut di dokumentasi, jadi cek gambar QR di Vercel belum pasti jalan. Jalur Vercel belum pernah dicoba.
+- **Sidik jari GPG Docker** dihitung sendiri dari `https://download.docker.com/linux/ubuntu/gpg` (SHA-256 berkas `1500c1f5…a570`): kunci primer `9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88`, sama dengan nilai di `infra/cloud-init.yaml`. Placeholder di cloud-init menunggu persetujuan pemilik untuk dihapus.
+- **PPT responsi** dua varian di `presentasi/` (tidak di-commit): `CekDulu_Responsi_A_Azure.pptx` dan `CekDulu_Responsi_B_Vercel.pptx`, memakai template UGM dari PPT Junpro. Slide 11 varian A menampilkan daftar verifikasi tanpa centang sampai langkah 8 panduan deploy benar-benar dijalankan; setelah itu deck dibuat ulang dengan centang.
+- Pages `index.md` kini mencantumkan nama dan NIM pemilik (dari PPT Junpro pemilik).
+
 ## Fase 6 (Laporan, Admin, siklus umpan balik): selesai 3 Des 2026
 
 DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langkahnya:
