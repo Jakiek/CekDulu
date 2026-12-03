@@ -408,9 +408,9 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** aplikasi bisa diakses lewat IP publik LB; mematikan satu VM web tidak menghentikan layanan; tautan bagikan tetap terbuka
 
 ### Fase 5: Cek gambar QR
-- [ ] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
-- [ ] Baca QR dengan OpenCV; arahkan URL ke analisis tautan, teks ke model
-- [ ] Parser QRIS (merchant, kota, cek CRC) setelah spesifikasi diverifikasi; tabel `hasil_qr`
+- [x] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
+- [x] Baca QR dengan OpenCV; arahkan URL ke analisis tautan, teks ke model
+- [x] Parser QRIS (merchant, kota, cek CRC) setelah spesifikasi diverifikasi; tabel `hasil_qr`
 - [ ] Test dengan fixture `qrcode` dan foto nyata dari HP
 - **DoD:** foto QR berisi tautan APK dari HP menghasilkan putusan Bahaya; QRIS dummy menampilkan nama merchant
 

@@ -12,6 +12,20 @@ Pembatas laju:
 
 Access log: ``/h/<token>`` memuat token rahasia, jadi filter ``SamarkanTokenLog`` menggantinya
 dengan ``/h/[disembunyikan]`` sebelum record ditulis.
+
+Batas unggahan (rancangan §6, Fase 5): ``BatasUnggahan`` hanya untuk ``POST /cek-qr`` dan
+bekerja di tingkat ASGI, sebelum multipart di-parse.
+- ``Content-Length`` di atas batas langsung dijawab 413 tanpa membaca body.
+- Byte yang benar-benar diterima dihitung dari ``receive`` (klien yang berbohong atau chunked).
+  Begitu batas lewat: 413 dikirim saat itu juga, dan aplikasi diberi ``http.disconnect`` supaya
+  berhenti membaca. Galat apa pun yang timbul sesudahnya (FastAPI mengubahnya menjadi 400)
+  dibuang; klien hanya melihat 413.
+- Starlette menyimpan berkas unggahan di atas ``MultiPartParser.spool_max_size`` (1 MB) ke
+  disk. ``pasang_batas_unggahan`` menaikkannya ke ``BATAS_BODY_BYTE``: body yang lolos batas
+  tidak pernah lebih besar dari itu, jadi unggahan sah tetap di memori. Alasan memilih ini
+  dan bukan parse manual: route tetap memakai ``UploadFile`` biasa, dan hanya satu atribut
+  kelas yang diubah. Dampaknya ke route lain nol: tidak ada route lain yang menerima berkas,
+  dan satu berkas di memori tak bisa melebihi batas body route ini.
 """
 
 from __future__ import annotations
@@ -25,9 +39,13 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from fastapi import FastAPI, Request, Response
+from starlette._utils import get_route_path
+from starlette.formparsers import MultiPartParser
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.routes import adalah_htmx, templates
+from app.services.gambar_qr import BATAS_GAMBAR_BYTE
 
 # Sumber: brief Fase 3 (keputusan desain).
 CSP = (
@@ -36,6 +54,17 @@ CSP = (
 )
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 AWALAN_BERSAMA = "/h/"
+
+# Batas unggahan. Sumber: BATAS_GAMBAR_BYTE (rancangan §6, 2 MB). Kelonggaran untuk overhead
+# multipart (garis batas, header bagian, nama berkas): [placeholder: 16 KiB, "kelonggaran
+# kecil" menurut brief; ditetapkan eksekutor]. Berkas yang melebihi 2 MB tetapi masih di bawah
+# batas body ditolak oleh ``periksa_gambar`` (terlalu_besar).
+# PENTING untuk Caddy (Fase 4): body multipart untuk berkas 2 MB sedikit lebih besar dari 2 MB,
+# jadi `request_body max_size` harus disamakan dengan BATAS_BODY_BYTE (2.113.536 byte), bukan
+# "2MB"; kalau lebih kecil, Caddy menolak unggahan sah mendekati 2 MB.
+PATH_UNGGAHAN = "/cek-qr"
+KELONGGARAN_MULTIPART_BYTE = 16 * 1024
+BATAS_BODY_BYTE = BATAS_GAMBAR_BYTE + KELONGGARAN_MULTIPART_BYTE
 
 
 @dataclass(frozen=True)
@@ -56,6 +85,7 @@ class AturanLaju:
 # Keputusan desain; per VM, sehingga dengan 2 VM batas efektif ganda: dicatat di Fase 4.
 ATURAN_LAJU: tuple[AturanLaju, ...] = (
     AturanLaju("cek", ("POST",), "/cek", False, maks=10, jendela_detik=60),
+    AturanLaju("cek_qr", ("POST",), "/cek-qr", False, maks=10, jendela_detik=60),
     AturanLaju("bagikan", ("POST",), "/bagikan", False, maks=20, jendela_detik=3600),
     AturanLaju("buka_bersama", ("GET", "HEAD"), AWALAN_BERSAMA, True, maks=60, jendela_detik=60),
 )
@@ -183,6 +213,101 @@ def pasang_filter_log() -> None:
     log = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, SamarkanTokenLog) for f in log.filters):
         log.addFilter(SamarkanTokenLog())
+
+
+class BatasUnggahan:
+    """Middleware ASGI murni (bukan BaseHTTPMiddleware): menghitung byte body mentah."""
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        path: str = PATH_UNGGAHAN,
+        metode: str = "POST",
+        batas: int = BATAS_BODY_BYTE,
+    ) -> None:
+        self.app = app
+        self.path = path
+        self.metode = metode
+        self.batas = batas
+
+    def _berlaku(self, scope: Scope) -> bool:
+        return (
+            scope["type"] == "http"
+            and scope["method"] == self.metode
+            and get_route_path(scope).rstrip("/") == self.path  # memperhitungkan root_path
+        )
+
+    @staticmethod
+    def _content_length(scope: Scope) -> int | None:
+        for nama, nilai in scope["headers"]:
+            if nama == b"content-length":
+                try:
+                    return int(nilai)
+                except ValueError:
+                    return None  # tak valid: lanjut, byte tetap dihitung
+        return None
+
+    async def _tolak(self, scope: Scope, send: Send) -> None:
+        async def tak_dipakai() -> Message:
+            return {"type": "http.disconnect"}
+
+        request = Request(scope)
+        templat = "_galat.html" if adalah_htmx(request) else "galat.html"
+        megabita = BATAS_GAMBAR_BYTE // (1024 * 1024)
+        respons = templates.TemplateResponse(
+            request,
+            templat,
+            {
+                "judul": "Gambar terlalu besar",
+                "pesan": f"Gambar terlalu besar, maksimal {megabita} MB. "
+                "Coba tangkapan layar, atau foto dengan ukuran lebih kecil.",
+            },
+            status_code=413,
+        )
+        pasang_header(scope["path"], respons)
+        await respons(scope, tak_dipakai, send)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if not self._berlaku(scope):
+            await self.app(scope, receive, send)
+            return
+        panjang = self._content_length(scope)
+        if panjang is not None and panjang > self.batas:
+            await self._tolak(scope, send)
+            return
+
+        diterima = 0
+        ditolak = False
+
+        async def terima() -> Message:
+            nonlocal diterima, ditolak
+            if ditolak:
+                return {"type": "http.disconnect"}
+            pesan = await receive()
+            if pesan["type"] == "http.request":
+                diterima += len(pesan.get("body", b""))
+                if diterima > self.batas:
+                    ditolak = True
+                    await self._tolak(scope, send)
+                    return {"type": "http.disconnect"}
+            return pesan
+
+        async def kirim(pesan: Message) -> None:
+            if not ditolak:  # setelah 413, balasan aplikasi (mis. 400 dari FastAPI) dibuang
+                await send(pesan)
+
+        try:
+            await self.app(scope, terima, kirim)
+        except Exception:
+            if not ditolak:
+                raise
+
+
+def pasang_batas_unggahan(app: FastAPI) -> None:
+    """Pasang ``BatasUnggahan``; panggil setelah ``pasang_keamanan`` agar paling luar."""
+    MultiPartParser.spool_max_size = max(MultiPartParser.spool_max_size, BATAS_BODY_BYTE)
+    app.add_middleware(BatasUnggahan)
 
 
 def pasang_keamanan(app: FastAPI, pembatas: PembatasLaju | None) -> None:

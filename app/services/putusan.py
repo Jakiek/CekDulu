@@ -73,6 +73,7 @@ ALASAN_TEKS_PENIPUAN = "Isi pesan mirip pola penipuan"
 ALASAN_UMUM = "Ada tanda mencurigakan pada pesan atau tautannya"
 ALASAN_CADANGAN = "Tidak ada tanda mencurigakan yang ditemukan"
 CATATAN_MODEL_MATI = "Model teks belum aktif; putusan hanya dari pemeriksaan tautan"
+CATATAN_HANYA_TAUTAN = "Isinya hanya tautan, jadi dinilai dari pemeriksaan tautan."
 CATATAN_PROMO = "Pesan ini tampaknya promosi"
 
 
@@ -116,8 +117,14 @@ def putuskan(
     teks_pesan: str,
     hasil_teks: HasilTeks | None,
     hasil_url: list[HasilAnalisisUrl],
+    *,
+    hanya_tautan: bool = False,
 ) -> Putusan:
-    """Satu-satunya tempat aturan putusan."""
+    """Satu-satunya tempat aturan putusan.
+
+    `hanya_tautan`: isi pesan hanya tautan (model teks tidak dipakai, `hasil_teks` None); yang
+    ditampilkan catatan khusus, bukan "model belum aktif".
+    """
     ada_apk = any(u.apk for u in hasil_url)
     menyebut_apk = teks_menyebut_apk(teks_pesan)
 
@@ -162,7 +169,7 @@ def putuskan(
 
     catatan: list[str] = []
     if hasil_teks is None:
-        catatan.append(CATATAN_MODEL_MATI)
+        catatan.append(CATATAN_HANYA_TAUTAN if hanya_tautan else CATATAN_MODEL_MATI)
     elif hasil_teks.label == "promo" and tingkat == "aman":
         catatan.append(CATATAN_PROMO)
     if hasil_url:

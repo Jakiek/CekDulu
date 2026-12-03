@@ -1,0 +1,7 @@
+{% if isi_qr is defined or jumlah_qr > 1 %}
+<div class="isi-qr">
+  {% if isi_qr is defined %}<p class="isi-qr-baris"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#qr"></use></svg><span>Isi QR: <span class="isi-qr-teks">{{ isi_qr }}</span></span></p>{% endif %}
+  {% if format_qris is defined %}<p class="isi-qr-catatan">Kode ini berformat QRIS tetapi memuat tautan.{% if qris_info and qris_info.merchant %} Nama penerima yang tertulis di kode: <strong>{{ qris_info.merchant }}</strong>{% if qris_info.kota %}, {{ qris_info.kota }}{% endif %}.{% endif %}</p>{% endif %}
+  {% if jumlah_qr > 1 %}<p class="isi-qr-catatan">Ada {{ jumlah_qr }} kode QR; yang diperiksa yang pertama.</p>{% endif %}
+</div>
+{% endif %}

@@ -15,8 +15,10 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routes import templates
-from app.routes.halaman import konteks_hasil
+from app.routes.halaman import format_nominal, konteks_hasil, konteks_qris
+from app.services.pemeriksaan_qr import PANJANG_ISI_TAMPIL, ringkas_isi
 from app.services.putusan import JUDUL, PENENANG, SARAN, TINDAKAN, Putusan
+from app.services.qris import HasilQris
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR_TEMPLAT = ROOT / "app" / "templates"
@@ -86,6 +88,95 @@ def test_halaman_bersama_menampilkan_penenang_dan_tindakan(tingkat):
     for _, teks in TINDAKAN[tingkat]:  # type: ignore[index]
         assert teks in html
     assert "Alasan uji" in html
+
+
+def _qris(**kw) -> HasilQris:
+    isi = {
+        "merchant": "Warung Fiktif",
+        "kota": "Kota Fiktif",
+        "crc_valid": True,
+        "alasan_crc": None,
+        "dinamis": False,
+        "nominal": None,
+        "mata_uang": "360",
+        "negara": "ID",
+        "qris_nasional": True,
+        "nama_dibersihkan": False,
+    }
+    return HasilQris(**{**isi, **kw})
+
+
+def _render_qris(q: HasilQris | None, **tambahan) -> str:
+    konteks = {**konteks_qris(q), "isi_mentah": "000201...", "jumlah_qr": 1, **tambahan}
+    return templates.get_template("_hasil_qris.html").render(konteks)
+
+
+def test_kartu_qris_netral_tanpa_putusan_dan_bagikan():
+    html = _render_qris(_qris())
+    assert "Warung Fiktif" in html and "Kota Fiktif" in html and "QRIS nasional" in html
+    assert "Pastikan nama ini sama dengan toko tempat kamu membayar." in html
+    assert 'id="judul-hasil" tabindex="-1"' in html
+    for kata in ("putusan-", "kartu-bahaya", "Bagikan", "kotak waspada"):
+        assert kata not in html
+    assert "Isi QR:" not in html
+    assert "Isi kode mentah" in html and "000201..." in html
+    _tanpa_inline(html)
+
+
+def test_kartu_qris_peringatan_crc_nama_dan_rusak():
+    html = _render_qris(_qris(crc_valid=False, nama_dibersihkan=True))
+    assert html.count('class="kotak waspada"') == 2
+    assert "Kode ini rusak atau isinya sudah diubah." in html
+    assert "karakter tersembunyi" in html
+    rusak = _render_qris(None)
+    assert "Kode pembayaran ini tidak bisa dibaca dengan benar." in rusak
+    assert 'id="judul-hasil"' in rusak and "Pastikan nama ini" not in rusak
+
+
+def test_kartu_qris_catatan_jumlah_qr():
+    assert "Ada 3 kode QR; yang diperiksa yang pertama." in _render_qris(_qris(), jumlah_qr=3)
+    assert "Ada " not in _render_qris(_qris(), jumlah_qr=1)
+
+
+def test_hasil_pesan_dari_qr_memuat_baris_isi_qr_di_escape():
+    hasil = SimpleNamespace(putusan=_putusan("bahaya"), hasil_url=[], pemeriksaan_id=uuid.uuid4())
+    konteks = {**konteks_hasil(hasil), "isi_qr": "<i>x</i>", "jumlah_qr": 2}  # type: ignore[arg-type]
+    html = templates.get_template("_hasil.html").render(konteks)
+    assert "Isi QR:" in html and "&lt;i&gt;x&lt;/i&gt;" in html and "<i>x</i>" not in html
+    assert "Ada 2 kode QR; yang diperiksa yang pertama." in html
+    assert "Isi QR:" not in _render_hasil("bahaya")
+
+
+@pytest.mark.parametrize(
+    ("nominal", "mata_uang", "harapan"),
+    [
+        ("25000", "360", "Rp25.000"),
+        ("1500000", "360", "Rp1.500.000"),
+        ("10000.50", "360", "Rp10.000,50"),
+        ("10000.00", "360", "Rp10.000"),
+        ("5", "840", "5 (kode mata uang 840)"),
+        ("", "360", None),
+        (None, "360", None),
+        ("1E999999999", "360", "1E999999999"),
+        ("<b>", "360", "<b>"),
+    ],
+)
+def test_format_nominal(nominal, mata_uang, harapan):
+    assert format_nominal(nominal, mata_uang) == harapan
+
+
+def test_ringkas_isi_buang_karakter_tersembunyi_dan_potong():
+    assert ringkas_isi("a\u202eb\u200bc\x00d\n  e") == "a b c d e"
+    panjang = ringkas_isi("x" * 500)
+    assert len(panjang) == PANJANG_ISI_TAMPIL and panjang.endswith("…")
+    assert ringkas_isi("pendek") == "pendek"
+
+
+def test_beranda_memuat_dua_panel_dan_panel_qr_disembunyikan_hanya_oleh_js():
+    html = TestClient(app).get("/").text
+    assert 'id="panel-teks"' in html and 'id="panel-qr"' in html
+    assert re.search(r'<section id="panel-qr"[^>]*data-tidak-aktif', html)
+    assert not re.search(r'<section id="panel-teks"[^>]*data-tidak-aktif', html)
 
 
 def _tanpa_inline(html: str) -> None:

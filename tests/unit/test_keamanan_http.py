@@ -106,6 +106,7 @@ def test_aturan_bawaan_sesuai_brief():
     ringkas = {(a.nama, a.metode, a.maks, a.jendela_detik) for a in ATURAN_LAJU}
     assert ringkas == {
         ("cek", ("POST",), 10, 60),
+        ("cek_qr", ("POST",), 10, 60),
         ("bagikan", ("POST",), 20, 3600),
         ("buka_bersama", ("GET", "HEAD"), 60, 60),
     }

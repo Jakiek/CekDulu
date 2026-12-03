@@ -131,3 +131,32 @@ Angka di bawah berasal dari `ml/model/metrics.json`, model versi `20261202-f389b
   → Ada dua VM di belakang LB; request berikutnya bisa jatuh ke VM lain.
 - "Kenapa yang disimpan hash token, bukan tokennya?"
   → Supaya kebocoran DB tidak membuka tautan bagikan, sama seperti password.
+
+---
+
+## Fase 5: Cek gambar QR (bahan rubrik jaringan dan keamanan)
+
+**Yang harus bisa kamu jelaskan**
+
+1. **Alur.** Gambar diunggah ke `/cek-qr`, divalidasi, lalu QR dibaca oleh OpenCV di proses terpisah. Isinya diarahkan:
+   - QRIS tanpa tautan → kartu nama merchant;
+   - selain itu → alur cek pesan yang sama (analisis tautan, deteksi APK, model).
+
+   Kodenya ada di `app/services/pemeriksaan_qr.py`. Gambar dan isi QR **tidak disimpan**; yang masuk tabel `hasil_qr` hanya jenis isi, merchant, kota, dan status CRC.
+2. **Unggahan yang aman** (`app/services/gambar_qr.py`, `app/keamanan_http.py`):
+   - batas body 2 MB dihitung dari byte yang benar-benar diterima, bukan dari header saja;
+   - jenis gambar ditentukan dari isinya, bukan dari nama berkas;
+   - jumlah piksel dicek sebelum gambar di-decode, untuk mencegah *decompression bomb*: berkas kecil yang mengembang jadi gambar raksasa di memori.
+3. **Kenapa OpenCV dijalankan di proses terpisah.** Ada gambar jebakan kecil (~10 KB) yang membuat OpenCV berpikir puluhan detik dan memakan ratusan MB. Thread tidak bisa dihentikan paksa, tetapi proses bisa dibunuh. Karena itu ada tenggat 5 detik, batas memori, dan antrean yang menjawab 503 saat penuh (`app/services/pekerja_qr.py`).
+4. **QRIS dan CRC.**
+   - QRIS mengikuti standar EMVCo: data disusun sebagai ID-panjang-nilai. Tag 59 adalah nama merchant, 60 kota, dan 63 CRC.
+   - CRC-16 (polinomial 1021, awal FFFF) adalah checksum. Jika tidak cocok, kode rusak atau isinya diubah.
+   - CRC **bukan** tanda tangan: penipu bisa membuat QRIS palsu dengan CRC benar. Karena itu aplikasi hanya menampilkan nama penerima, tidak menilai "aman".
+5. **Tautan di dalam QRIS.** Payload berawalan `000201` yang menyelipkan tautan APK tetap dianalisis tautannya, jadi putusannya Bahaya. Celah ini ditemukan saat review.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Bisakah aplikasimu memastikan QRIS itu asli?"
+  → Tidak. Aplikasi menampilkan nama merchant dan kota supaya pengguna mencocokkannya dengan toko, dan memeriksa CRC untuk mendeteksi kode rusak atau diubah. CRC bisa dihitung siapa saja, jadi bukan bukti keaslian.
+- "Bagaimana kalau orang mengunggah gambar 100 MB atau gambar jebakan?"
+  → Body dipotong di 2 MB dengan status 413, dimensi dicek sebelum decode, dan pembaca QR berjalan di proses dengan tenggat dan batas memori. Jika antrean penuh, server menjawab 503, sementara fitur lain tetap jalan.

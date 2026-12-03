@@ -10,11 +10,18 @@ from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.keamanan_http import pasang_filter_log, pasang_header, pasang_keamanan, pembatas_bawaan
+from app.keamanan_http import (
+    pasang_batas_unggahan,
+    pasang_filter_log,
+    pasang_header,
+    pasang_keamanan,
+    pembatas_bawaan,
+)
 from app.ml.model import ModelTidakDitemukan, muat_model
 from app.routes import DIR_APP, adalah_htmx, templates
 from app.routes import bersama as rute_bersama
 from app.routes import halaman as rute_halaman
+from app.services.gambar_qr import tutup_pekerja
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     pasang_filter_log()
     app.state.model = muat_model_aplikasi()
     yield
+    tutup_pekerja()  # hentikan proses anak pembaca QR
 
 
 app = FastAPI(title="CekDulu", lifespan=lifespan)
@@ -47,6 +55,7 @@ app.mount("/static", StaticFiles(directory=DIR_APP / "static"), name="static")
 app.include_router(rute_halaman.router)
 app.include_router(rute_bersama.router)
 pasang_keamanan(app, pembatas_bawaan())
+pasang_batas_unggahan(app)  # sesudah pasang_keamanan: lapisan paling luar
 
 
 def _halaman_galat(

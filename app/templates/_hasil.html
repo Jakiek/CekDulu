@@ -1,5 +1,6 @@
 {% set ikon_perisai = {'aman': 'perisai-centang', 'waspada': 'perisai-tanda-seru', 'bahaya': 'perisai-x'} %}
 <article class="hasil" aria-labelledby="judul-hasil">
+  {% if isi_qr is defined %}{% include "_isi_qr.html" %}{% endif %}
   <section class="putusan putusan-{{ kelas }}">
     <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[kelas] }}"></use></svg>
     <p class="lencana">{{ nama_tingkat|upper }}</p>

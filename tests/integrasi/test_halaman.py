@@ -7,86 +7,23 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
-from sqlalchemy import delete, select, text
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
+from sqlalchemy import select, text
 
-from app.db import ambil_sesi
 from app.keamanan_http import PembatasLaju
 from app.main import app
 from app.models import HasilBersama, Pemeriksaan
 from app.services import bersama
-from app.services import pemeriksaan as modul_pemeriksaan
 from app.services.pemeriksaan import hash_sesi
-from tests.unit.test_pemeriksaan import ModelPalsu, hasil_url
+from tests.integrasi.conftest import klien_baru
+from tests.unit.test_pemeriksaan import hasil_url
 
 RAHASIA = "RAHASIA-PENGGUNA-8812"
 URL_BERBAHAYA = "https://hadiah-bri.xyz/unduh.apk"
-
-
-def _url_async(url_sync: str) -> str:
-    if url_sync.startswith("postgresql://"):
-        return "postgresql+psycopg://" + url_sync.removeprefix("postgresql://")
-    return url_sync
-
-
-@pytest.fixture
-async def fabrik(engine) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
-    url = _url_async(str(engine.url.render_as_string(hide_password=False)))
-    eng = create_async_engine(url, poolclass=NullPool)
-    pabrik = async_sessionmaker(eng, expire_on_commit=False)
-    try:
-        yield pabrik
-    finally:
-        async with pabrik() as s:
-            await s.execute(delete(Pemeriksaan))
-            await s.commit()
-        await eng.dispose()
-
-
-@pytest.fixture
-def hasil_analisis(monkeypatch) -> list:
-    """Daftar hasil analisis tautan yang akan dikembalikan (tanpa jaringan)."""
-    daftar: list = []
-
-    async def palsu(teks: str, *a, **k):
-        return list(daftar)
-
-    monkeypatch.setattr(modul_pemeriksaan, "analisis_pesan_tautan", palsu)
-    return daftar
-
-
-@pytest.fixture
-async def aplikasi(fabrik, hasil_analisis):
-    async def sesi_uji():
-        async with fabrik() as s:
-            yield s
-
-    lama = (getattr(app.state, "model", None), getattr(app.state, "pembatas", None))
-    app.dependency_overrides[ambil_sesi] = sesi_uji
-    app.state.model = ModelPalsu()
-    app.state.pembatas = None
-    yield app
-    app.dependency_overrides.clear()
-    app.state.model, app.state.pembatas = lama
-
-
-def klien_baru(aplikasi_) -> httpx.AsyncClient:
-    return httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=aplikasi_), base_url="http://uji", follow_redirects=False
-    )
-
-
-@pytest.fixture
-async def klien(aplikasi) -> AsyncIterator[httpx.AsyncClient]:
-    async with klien_baru(aplikasi) as c:
-        yield c
 
 
 async def _semua_pemeriksaan(fabrik) -> list[Pemeriksaan]:
@@ -109,7 +46,19 @@ def _tautan_bersama(html: str) -> str:
 async def test_beranda_200_dengan_dua_tab_dan_header(klien):
     r = await klien.get("/")
     assert r.status_code == 200
-    assert "Teks/Tautan" in r.text and "Gambar QR" in r.text and "Segera hadir" in r.text
+    assert "Teks/Tautan" in r.text and "Gambar QR" in r.text
+    assert r.text.count('role="tab"') == 2 and r.text.count('role="tabpanel"') == 2
+    assert 'role="tablist"' in r.text and 'aria-controls="panel-qr"' in r.text
+    assert 'id="tab-teks"' in r.text and re.search(
+        r'id="tab-teks"[^>]*aria-selected="true"', r.text
+    )
+    assert re.search(r'id="tab-qr"[^>]*aria-selected="false"', r.text)
+    assert 'type="file" id="gambar" name="gambar"' in r.text
+    assert 'accept="image/png,image/jpeg,image/webp"' in r.text
+    assert "capture" not in r.text  # HP menawarkan kamera dan galeri
+    assert 'hx-post="/cek-qr"' in r.text and 'hx-encoding="multipart/form-data"' in r.text
+    assert 'enctype="multipart/form-data"' in r.text  # tanpa JS tetap berfungsi
+    assert "maksimal 2 MB" in r.text and "Gambarmu tidak disimpan" in r.text
     assert '<textarea id="teks" name="teks"' in r.text
     assert "/static/js/htmx.min.js" in r.text
     assert "default-src 'self'" in r.headers["content-security-policy"]

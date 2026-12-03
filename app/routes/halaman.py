@@ -19,11 +19,14 @@ from urllib.parse import parse_qsl
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import HTMLResponse
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import ambil_sesi
 from app.format_id import nama_algoritma, tanggal_indonesia
 from app.routes import DIR_APP, adalah_htmx, templates
 from app.services.analisis_tautan import HasilAnalisisUrl
+from app.services.gambar_qr import TENGGAT_ANTRE_DETIK, GambarDitolak, PemeriksaanGambarPenuh
 from app.services.pemeriksaan import (
     PANJANG_TEKS_MAKS,
     HasilPemeriksaan,
@@ -31,7 +34,9 @@ from app.services.pemeriksaan import (
     hash_sesi,
     periksa_teks,
 )
+from app.services.pemeriksaan_qr import HasilGambarQr, periksa_gambar_qr
 from app.services.putusan import PENENANG, TINDAKAN
+from app.services.qris import HasilQris
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -131,6 +136,15 @@ def token_sesi_valid(token: str | None) -> bool:
 def hash_sesi_dari_request(request: Request) -> str | None:
     token = request.cookies.get(NAMA_COOKIE)
     return hash_sesi(token) if token_sesi_valid(token) else None
+
+
+def ambil_token_sesi(request: Request) -> tuple[str, str | None]:
+    """(token yang dipakai, token baru atau None jika cookie lama masih sah)."""
+    token = request.cookies.get(NAMA_COOKIE)
+    if token is not None and token_sesi_valid(token):
+        return token, None
+    baru = secrets.token_urlsafe(BYTE_TOKEN_SESI)
+    return baru, baru
 
 
 def _cookie_aman(request: Request) -> bool:
@@ -264,11 +278,7 @@ async def beranda(request: Request) -> Response:
 
 @router.post("/cek", response_class=HTMLResponse)
 async def cek(request: Request, sesi: SesiDB) -> Response:
-    token = request.cookies.get(NAMA_COOKIE)
-    token_baru = None
-    if not token_sesi_valid(token):
-        token = token_baru = secrets.token_urlsafe(BYTE_TOKEN_SESI)
-    assert token is not None  # noqa: S101  (penyempit tipe)
+    token, token_baru = ambil_token_sesi(request)
 
     try:
         teks = (await baca_form(request)).get("teks", "")
@@ -281,6 +291,137 @@ async def cek(request: Request, sesi: SesiDB) -> Response:
     except TeksTidakValid as galat:
         return _respons_cek(request, {"pesan": str(galat)}, teks, 422, token_baru)
     return _respons_cek(request, konteks_hasil(hasil), teks, 200, token_baru)
+
+
+# ------------------------------------------------------------------ cek gambar QR
+
+PESAN_QR_TIDAK_TERBACA = (
+    "QR tidak terbaca. Coba foto lebih dekat dan terang. "
+    "Jika QR-nya ada di layar, pakai tangkapan layar."
+)
+PESAN_QR_BELUM_DIPILIH = "Pilih foto atau tangkapan layar QR dulu."
+PESAN_QR_UNGGAHAN_RUSAK = "Unggahan tidak bisa dibaca. Coba pilih gambarnya lagi."
+PESAN_QR_ISI_TIDAK_VALID = "Isi kode QR ini kosong atau terlalu panjang untuk diperiksa."
+PESAN_QR_PENUH = "Sedang banyak pemeriksaan gambar, coba lagi sebentar."
+# Batas bagian multipart yang diterima; form hanya berisi satu berkas `gambar`.
+BATAS_BAGIAN_FORM_QR = 10
+# Nominal QRIS yang dianggap wajar diformat: sampai 13 digit (spesifikasi EMVCo) + 2 desimal.
+_POLA_NOMINAL = re.compile(r"\d{1,13}(?:\.\d{1,2})?")
+KODE_RUPIAH = "360"  # ISO 4217
+
+
+def format_nominal(nominal: str | None, mata_uang: str | None) -> str | None:
+    """'25000' -> 'Rp25.000'; nilai yang bentuknya tidak wajar ditampilkan apa adanya (dipotong)."""
+    if not nominal:
+        return None
+    if not _POLA_NOMINAL.fullmatch(nominal):
+        return nominal[:30]
+    bulat, _, pecahan = nominal.partition(".")
+    angka = f"{int(bulat):,}".replace(",", ".")
+    if pecahan.strip("0"):
+        angka += "," + pecahan
+    if mata_uang == KODE_RUPIAH:
+        return f"Rp{angka}"
+    return f"{angka} (kode mata uang {mata_uang or 'tidak diketahui'})"
+
+
+def konteks_qris(q: HasilQris | None) -> dict[str, Any]:
+    """Konteks kartu QRIS. `q` None: payload berawalan QRIS tetapi strukturnya rusak."""
+    if q is None:
+        return {"mode_qris": True, "q": None}
+    jenis = {True: "Dinamis (kode baru tiap transaksi)", False: "Statis (kode dipakai berulang)"}
+    return {
+        "mode_qris": True,
+        "q": {
+            "merchant": q.merchant,
+            "kota": q.kota,
+            "crc_valid": q.crc_valid,
+            "jenis": jenis.get(q.dinamis) if q.dinamis is not None else None,
+            "nominal": format_nominal(q.nominal, q.mata_uang),
+            "nasional": q.qris_nasional,
+            "nama_dibersihkan": q.nama_dibersihkan,
+        },
+    }
+
+
+def konteks_gambar_qr(hasil: HasilGambarQr) -> dict[str, Any]:
+    if hasil.status == "isi":
+        assert hasil.pemeriksaan is not None  # noqa: S101  (penyempit tipe)
+        konteks = konteks_hasil(hasil.pemeriksaan)
+        konteks["isi_qr"] = hasil.isi_singkat
+        if hasil.berformat_qris:
+            # Putusan dari alur pesan; nama merchant hanya keterangan tambahan.
+            konteks["format_qris"] = True
+            konteks["qris_info"] = konteks_qris(hasil.qris)["q"] if hasil.qris else None
+    else:
+        # Payload QRIS mentah tidak berguna bagi orang awam: hanya di bagian "Isi kode mentah".
+        konteks = konteks_qris(hasil.qris)
+        konteks["isi_mentah"] = hasil.isi_singkat
+    konteks["jumlah_qr"] = hasil.jumlah_qr
+    return konteks
+
+
+def _respons_qr(
+    request: Request, konteks: dict[str, Any], status_code: int, token_baru: str | None
+) -> Response:
+    if adalah_htmx(request):
+        if "pesan" in konteks:
+            partial = "_galat.html"
+        elif "mode_qris" in konteks:
+            partial = "_hasil_qris.html"
+        else:
+            partial = "_hasil.html"
+        respons = templates.TemplateResponse(request, partial, konteks, status_code=status_code)
+    else:
+        isi = {**konteks, "teks": "", "batas_teks": PANJANG_TEKS_MAKS, "tab_aktif": "qr"}
+        respons = templates.TemplateResponse(request, "index.html", isi, status_code=status_code)
+    if token_baru:
+        _pasang_cookie(respons, request, token_baru)
+    return respons
+
+
+class BodyTidakBisaDibaca(Exception):  # noqa: N818
+    """Body bukan multipart yang sah."""
+
+
+async def _baca_unggahan(request: Request) -> bytes | None:
+    """Isi berkas `gambar` dari form multipart, atau None jika tidak ada atau kosong."""
+    try:
+        form = await request.form(max_files=BATAS_BAGIAN_FORM_QR, max_fields=BATAS_BAGIAN_FORM_QR)
+    except StarletteHTTPException:
+        raise BodyTidakBisaDibaca from None
+    try:
+        berkas = form.get("gambar")
+        if not isinstance(berkas, UploadFile):
+            return None
+        return await berkas.read() or None
+    finally:
+        await form.close()
+
+
+@router.post("/cek-qr", response_class=HTMLResponse)
+async def cek_qr(request: Request, sesi: SesiDB) -> Response:
+    token, token_baru = ambil_token_sesi(request)
+    try:
+        data = await _baca_unggahan(request)
+    except BodyTidakBisaDibaca:
+        return _respons_qr(request, {"pesan": PESAN_QR_UNGGAHAN_RUSAK}, 400, token_baru)
+    if data is None:
+        return _respons_qr(request, {"pesan": PESAN_QR_BELUM_DIPILIH}, 400, token_baru)
+
+    try:
+        hasil = await periksa_gambar_qr(sesi, data, request.app.state.model, hash_sesi(token))
+    except GambarDitolak as galat:
+        return _respons_qr(request, {"pesan": galat.pesan}, 400, token_baru)
+    except PemeriksaanGambarPenuh:
+        respons = _respons_qr(request, {"pesan": PESAN_QR_PENUH}, 503, token_baru)
+        respons.headers["Retry-After"] = str(int(TENGGAT_ANTRE_DETIK))
+        return respons
+    except TeksTidakValid:
+        return _respons_qr(request, {"pesan": PESAN_QR_ISI_TIDAK_VALID}, 422, token_baru)
+    if hasil.status == "tidak_terbaca":
+        return _respons_qr(request, {"pesan": PESAN_QR_TIDAK_TERBACA}, 422, token_baru)
+    return _respons_qr(request, konteks_gambar_qr(hasil), 200, token_baru)
 
 
 # ------------------------------------------------------------------ Tentang Model

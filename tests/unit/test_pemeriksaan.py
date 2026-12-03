@@ -220,3 +220,34 @@ async def test_path_url_disaring_dari_data_pribadi(tanpa_jaringan, akhir, terlar
     if diharapkan:
         assert baris.url_akhir == diharapkan
     assert terlarang not in semua_nilai_teks(sesi).replace(akhir, "")
+
+
+@pytest.mark.parametrize(
+    ("teks", "harapan"),
+    [
+        ("https://contoh.co.id/a", True),
+        ("https://contoh.co.id/a https://contoh.id/b", True),
+        ("https://contoh.co.id/a 081234567890", True),
+        ("https://contoh.co.id/a Rp50.000", True),
+        ("Selamat menang https://contoh.co.id/a", False),
+        ("https://contoh.co.id/a klik", False),
+        ("081234567890", False),  # tanpa tautan: model tetap dipakai
+        ("Besok rapat jam 9", False),
+    ],
+)
+def test_hanya_tautan(teks, harapan):
+    from app.services.pemeriksaan import _hanya_tautan
+
+    assert _hanya_tautan(teks) is harapan
+
+
+async def test_url_lebar_penuh_tanpa_hasil_analisis_tetap_dinilai_model(tanpa_jaringan):
+    sesi = SesiPalsu()
+    hasil = await periksa_teks(
+        sesi,  # type: ignore[arg-type]
+        "\uff48\uff54\uff54\uff50://evil.example/login",
+        ModelPalsu(),  # type: ignore[arg-type]
+        None,
+    )
+    assert hasil.putusan.label_teks == "penipuan"
+    assert "Isinya hanya tautan, jadi dinilai dari pemeriksaan tautan." not in hasil.putusan.catatan

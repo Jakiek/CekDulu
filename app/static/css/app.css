@@ -83,6 +83,8 @@ p { margin: 0 0 .75rem; }
 }
 .kotak.galat { border-color: var(--bahaya-fg); background: var(--bahaya-bg); color: var(--bahaya-fg); }
 .kotak.galat p:last-child { margin-bottom: 0; }
+.kotak.waspada { border-color: var(--waspada-fg); background: var(--waspada-bg); color: var(--waspada-fg); }
+.kotak.waspada p:last-child { margin-bottom: 0; }
 
 /* Beranda */
 .tab { display: flex; gap: .25rem; margin: 0 0 1rem; border-bottom: 1px solid var(--garis); }
@@ -92,6 +94,22 @@ p { margin: 0 0 .75rem; }
 }
 .tab button.tab-aktif { color: var(--teks); font-weight: 600; border-bottom-color: var(--aksen); }
 .tab button[disabled] { cursor: not-allowed; }
+/* Tab dipasang oleh app.js (kelas "js" di <html>). Tanpa JavaScript tab disembunyikan dan
+   kedua panel tampil berurutan, masing-masing dengan judulnya sendiri. */
+html:not(.js) .tab { display: none; }
+html:not(.js) #panel-qr { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--garis); }
+.judul-panel { font-size: 1.1rem; margin: 0 0 .75rem; }
+.js .judul-panel { display: none; }
+.js [data-tidak-aktif] { display: none; }
+.berkas {
+  display: block; width: 100%; font: inherit; padding: .75rem; color: var(--teks); background: var(--kartu);
+  border: 2px dashed var(--garis); border-radius: .75rem;
+}
+.berkas:focus-visible { border-color: var(--aksen); }
+.berkas::file-selector-button {
+  font: inherit; font-weight: 600; min-height: 44px; margin-right: .75rem; padding: .4rem 1rem;
+  border-radius: .6rem; border: 2px solid var(--aksen); background: transparent; color: var(--aksen); cursor: pointer;
+}
 .segera {
   display: inline-block; font-size: .75rem; line-height: 1.4; background: var(--garis); color: var(--teks);
   padding: .05rem .5rem; border-radius: 1rem; font-weight: 500;
@@ -197,6 +215,31 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .status-salin { min-height: 1.5em; margin: .25rem 0 0; }
 .tautan { margin-bottom: .75rem; }
 .kotak.bagikan .aksi { margin-top: .5rem; }
+
+/* Hasil gambar QR */
+.isi-qr { margin: 0 0 1rem; color: var(--redup); font-size: .95rem; }
+.isi-qr p { margin: 0 0 .25rem; }
+.isi-qr-baris { display: flex; align-items: flex-start; gap: .5rem; }
+.isi-qr-baris .ikon { margin-top: .1rem; }
+.isi-qr-teks { overflow-wrap: anywhere; color: var(--teks); }
+.kartu-qris {
+  background: var(--kartu); border: 1px solid var(--garis); border-left: 6px solid var(--aksen);
+  border-radius: 1rem; padding: 1.25rem;
+}
+.lencana-qris {
+  display: flex; align-items: center; gap: .5rem; color: var(--aksen); font-weight: 700;
+  letter-spacing: .06em; font-size: .85rem; text-transform: uppercase; margin: 0 0 .5rem;
+}
+.kartu-qris h2 { font: inherit; font-weight: 500; color: var(--redup); margin: 0 0 .25rem; }
+.kartu-qris h2:focus { outline: none; }
+.qris-nama {
+  font-family: var(--serif); font-weight: 600; font-size: 1.9rem; line-height: 1.2; margin: 0; overflow-wrap: anywhere;
+}
+.qris-kosong { color: var(--redup); font-style: italic; }
+.qris-kota { font-size: 1.25rem; color: var(--redup); margin: .15rem 0 .9rem; overflow-wrap: anywhere; }
+.qris-pastikan { font-size: 1.1rem; margin: 0 0 .75rem; }
+.catatan-qris { color: var(--redup); font-size: .95rem; }
+#judul-hasil:focus { outline: none; }
 
 /* Tentang Model */
 table { border-collapse: collapse; width: 100%; margin: .75rem 0; background: var(--kartu); border-radius: .75rem; }

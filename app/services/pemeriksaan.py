@@ -19,7 +19,8 @@ from urllib.parse import unquote, urlsplit
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import HasilUrl, Pemeriksaan
+from app.ml.praproses import TOKEN_ANGKA, TOKEN_TELEPON, TOKEN_URL, praproses
+from app.models import HasilQr, HasilUrl, Pemeriksaan
 from app.services.analisis_tautan import HasilAnalisisUrl, analisis_pesan_tautan
 from app.services.bersama import susun_ringkasan
 from app.services.fitur_url import ekstrak_url
@@ -72,6 +73,19 @@ def _hanya_url(teks: str) -> bool:
     """True jika setiap kata di teks adalah URL (jenis pemeriksaan 'tautan')."""
     kata = teks.split()
     return bool(kata) and all(ekstrak_url(k, maks=1) for k in kata)
+
+
+_TOKEN_PENGGANTI = frozenset({TOKEN_URL, TOKEN_TELEPON, TOKEN_ANGKA})
+
+
+def _hanya_tautan(teks: str) -> bool:
+    """True jika setelah praproses hanya tersisa token pengganti dan ada tautan di dalamnya.
+
+    Model hanya akan melihat `urltoken` (dan angka/nomor), jadi skornya tidak bermakna; putusan
+    diambil dari analisis tautan saja (rancangan §6: URL masuk analisis tautan, teks ke model).
+    """
+    kata = praproses(teks).split()
+    return TOKEN_URL in kata and all(k in _TOKEN_PENGGANTI for k in kata)
 
 
 def _jalankan_model(model: ModelKlasifikasi, teks: str) -> HasilTeks:
@@ -142,14 +156,26 @@ async def periksa_teks(
     teks: str,
     model: ModelKlasifikasi | None,
     sesi_hash: str | None,
+    *,
+    dari_qr: bool = False,
+    jenis_isi_qr: str | None = None,
 ) -> HasilPemeriksaan:
-    """Periksa satu teks/tautan, simpan hasilnya, dan kembalikan putusan untuk ditampilkan."""
-    teks = validasi_teks(teks)
-    hasil_teks = await _hasil_teks(model, teks)
-    hasil_url = await analisis_pesan_tautan(teks)
-    putusan = putuskan(teks, hasil_teks, hasil_url)
+    """Periksa satu teks/tautan, simpan hasilnya, dan kembalikan putusan untuk ditampilkan.
 
-    jenis = "tautan" if _hanya_url(teks) else "pesan"
+    `dari_qr=True` untuk isi QR (rancangan §6): jenisnya 'gambar_qr' dan satu baris `hasil_qr`
+    ('url' jika isinya hanya tautan, selain itu 'teks') ikut disimpan. Teks isi QR tidak
+    disimpan, sama seperti teks pesan. `jenis_isi_qr` menimpa pilihan otomatis itu.
+    """
+    teks = validasi_teks(teks)
+    hasil_url = await analisis_pesan_tautan(teks)
+    # Model dilewati hanya jika tautan benar-benar dianalisis; praproses (NFKC) dan `ekstrak_url`
+    # (teks mentah) bisa tidak sepakat, mis. untuk huruf lebar penuh: saat itu model tetap jalan.
+    hanya_tautan = bool(hasil_url) and _hanya_tautan(teks)
+    hasil_teks = None if hanya_tautan else await _hasil_teks(model, teks)
+    putusan = putuskan(teks, hasil_teks, hasil_url, hanya_tautan=hanya_tautan)
+
+    hanya_url = _hanya_url(teks)
+    jenis = "gambar_qr" if dari_qr else ("tautan" if hanya_url else "pesan")
     pemeriksaan = Pemeriksaan(
         id=uuid.uuid4(),
         jenis=jenis,
@@ -159,6 +185,9 @@ async def periksa_teks(
         ada_apk=putusan.ada_apk,
         sesi_hash=sesi_hash,
         ringkasan=susun_ringkasan(putusan),
+        hasil_qr=(
+            [HasilQr(jenis_isi=jenis_isi_qr or ("url" if hanya_url else "teks"))] if dari_qr else []
+        ),
     )
     sesi.add(pemeriksaan)
     await sesi.flush()

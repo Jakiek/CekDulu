@@ -9,7 +9,18 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 7 dari 25 pesan sah (5 normal, 2 promo; antara lain undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
   - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
   - **Model kedua dipakai (keputusan pemilik 3 Des 2026).** Ini pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk" (rancangan §4, P3). F1 test 2018 turun 0,013, tetapi penipuan yang tertangkap tetap 62/67, dan recall penipuan modus baru naik dari 0,356 ke 0,956.
-  - Berikutnya: Fase 5 (QR), Fase 6 (laporan/Admin).
+- **Fase 5 (cek gambar QR), 3 Des 2026: kode selesai dan ditinjau dua kali oleh `peninjau`.**
+  - Bagian-bagiannya:
+    - `/cek-qr` dengan tab Gambar QR;
+    - validasi Pillow (PNG/JPEG/WEBP, 25 MP, rasio sisi maks 5);
+    - batas body 2 MiB + 16 KiB di ASGI;
+    - dekode OpenCV di proses pekerja (tenggat 5 detik, `RLIMIT_AS`, daur ulang 50 permintaan, antrean 4, lalu 503);
+    - parser QRIS (`app/services/qris.py`);
+    - tabel `hasil_qr`.
+  - QR atau QRIS yang memuat tautan selalu lewat analisis tautan, jadi tautan APK menghasilkan Bahaya.
+  - Sudah dicek di browser dengan gambar QR buatan generator.
+  - Belum: uji 10–20 **foto QR nyata dari HP** (butuh pemilik; DoD "foto dari HP").
+  - Berikutnya: Fase 6 (laporan/Admin).
 - **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
@@ -64,6 +75,19 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 - **Aturan `.apk` (disetujui pemilik 3 Des 2026, ditulis di §5 langkah 5):** pesan yang menyebut file `.apk` membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
 - **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
 - **Kata pemicu (3 Des 2026):** "Kata yang memicu" hanya ditampilkan jika model menebak penipuan. Jika tingkat naik karena aturan (APK/tautan) sementara model menebak normal/promo, kata itu menjelaskan tebakan model, bukan bahayanya, jadi tidak ditampilkan.
+- **Keputusan Fase 5 (3 Des 2026, orchestrator).**
+  - `/cek-qr` punya kuota rate limit sendiri dengan nilai yang sama seperti `/cek`.
+  - Kartu QRIS netral (tidak dinilai). Gaya waspada dipakai hanya jika CRC salah atau payload rusak.
+  - Isi yang hanya berupa tautan (tanpa kata) tidak dinilai model teks, baik di `/cek` maupun `/cek-qr`, sesuai tabel §6.
+  - Foto dikecilkan di browser (sisi 2000 px, JPEG 0,9) sebelum diunggah.
+- **Spesifikasi QRIS** diverifikasi dari teks EMVCo MPM v1.1 (salinan pihak ketiga, SHA-256 dicatat) di `docs/riset/qris.md`: tag 59/60/63, CRC, dan panjang dalam karakter. **Menunggu pemilik:** setujui pengisian placeholder §6 rancangan dari riset ini.
+- **Catatan untuk Fase 4 / hardening (dari `peninjau`):**
+  - Caddy `request_body max_size` harus `BATAS_BODY_BYTE` (2.113.536 byte), bukan 2 MB;
+  - satu gambar jebakan menahan satu pekerja 5 detik, sehingga beberapa IP bisa membuat fitur QR 503 (risiko sisa yang diterima);
+  - pekerja bukan sandbox (uid sama dengan induk);
+  - `starlette._utils.get_route_path` adalah API privat, dijaga oleh test;
+  - konstanta berikut ditetapkan eksekutor dan perlu diukur di B1s: `KELONGGARAN_MULTIPART_BYTE`, `MAKS_DEKODE_BERSAMAAN`, `MAKS_ANTREAN`, `TENGGAT_ANTRE_DETIK`, `BATAS_MEMORI_TAMBAHAN_BYTE`, `DAUR_ULANG_PERMINTAAN`, `SISI_MAKS_ASLI`;
+  - OpenCV 5.1 tidak membaca QR yang mencampur segmen alfanumerik dan byte non-ASCII (xfail; QRIS asli ASCII).
 - **Halaman Tentang Model (3 Des 2026)** menampilkan hasil set modus baru: per modus, "x dari y pesan sah keliru dianggap penipuan" (dihitung dari confusion matrix), dan catatan keterbatasan. Tanggal dan nama algoritma sudah ramah (`app/format_id.py`).
 - **Contoh modus baru dan set uji terpisah (3 Des 2026).**
   - Sumber pola dari situs resmi (BI, OJK, Polri, Komdigi/InfoPublik, bank) ada di `docs/riset/dataset.md` §4 (S1–S27). Sumber paling lemah: judi online lewat SMS (hanya media) dan ciri pesan investasi.

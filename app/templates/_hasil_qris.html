@@ -1,0 +1,52 @@
+<article class="hasil" aria-labelledby="judul-hasil">
+  {% include "_isi_qr.html" %}
+
+  {% if q is none %}
+  <section class="kotak waspada" role="alert">
+    <p><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg> <strong id="judul-hasil" tabindex="-1">Kode pembayaran ini tidak bisa dibaca dengan benar.</strong></p>
+    <p>Jangan bayar lewat kode ini. Minta kode QR langsung dari kasir.</p>
+  </section>
+  <p><a class="tombol" href="/#tab-qr"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek gambar lain</a></p>
+  {% else %}
+  {% if not q.crc_valid %}
+  <section class="kotak waspada" role="alert">
+    <p><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg> <strong>Kode ini rusak atau isinya sudah diubah.</strong></p>
+    <p>Jangan bayar lewat kode ini; minta kode QR langsung dari kasir.</p>
+  </section>
+  {% endif %}
+  {% if q.nama_dibersihkan %}
+  <section class="kotak waspada" role="alert">
+    <p><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg> <strong>Nama pada kode ini memuat karakter tersembunyi.</strong></p>
+    <p>Karakter itu sudah kami buang dari tampilan di bawah. Itu tidak wajar untuk nama toko, jadi berhati-hatilah.</p>
+  </section>
+  {% endif %}
+
+  <section class="kartu-qris">
+    <p class="lencana-qris"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#toko"></use></svg>Kode pembayaran QRIS</p>
+    <h2 id="judul-hasil" tabindex="-1">Uangmu akan dikirim ke:</h2>
+    {% if q.merchant %}
+    <p class="qris-nama">{{ q.merchant }}</p>
+    {% else %}
+    <p class="qris-nama qris-kosong">Nama toko tidak terbaca</p>
+    {% endif %}
+    {% if q.kota %}<p class="qris-kota">{{ q.kota }}</p>{% endif %}
+    <p class="qris-pastikan"><strong>Pastikan nama ini sama dengan toko tempat kamu membayar.</strong></p>
+    <dl>
+      {% if q.jenis %}<dt>Jenis kode</dt><dd>{{ q.jenis }}</dd>{% endif %}
+      {% if q.nominal %}<dt>Nominal</dt><dd>{{ q.nominal }}</dd>{% endif %}
+      {% if q.nasional %}<dt>Standar</dt><dd>QRIS nasional</dd>{% endif %}
+    </dl>
+  </section>
+
+  <p class="catatan-qris">CekDulu tidak punya daftar toko resmi, jadi kami tidak bisa memastikan toko ini asli. Kami hanya menunjukkan nama penerima uang sebelum kamu membayar.</p>
+  <div class="aksi">
+    <a class="tombol utama tautan-lain" href="/#tab-qr"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek gambar lain</a>
+  </div>
+  {% if isi_mentah %}
+  <details class="detail-teknis">
+    <summary>Isi kode mentah</summary>
+    <p class="url-asal">{{ isi_mentah }}</p>
+  </details>
+  {% endif %}
+  {% endif %}
+</article>

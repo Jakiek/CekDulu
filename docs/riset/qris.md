@@ -2,7 +2,33 @@
 
 Tanggal akses semua sumber: 1 Des 2026.
 
-## Status: SEBAGIAN terverifikasi
+## Verifikasi primer (orchestrator, 3 Des 2026, atas izin pemilik)
+
+Berkas: *EMV QR Code Specification for Payment Systems (EMV QRCPS) Merchant-Presented Mode* v1.1 (EMVCo, 2020), 50 halaman.
+- Diunduh dari salinan pihak ketiga https://mvallim.github.io/emv-qrcode/docs/EMVCo-Merchant-Presented-QR-Specification-v1.1.pdf (863.734 byte, SHA-256 `0bba35e01068801ebef6be4d35c080dd99a6bf8f7c4caee9318ada3bb6bb6025`).
+- Teks dibaca dengan `pypdf` di container. Berkas tidak di-commit karena hak cipta EMVCo.
+
+| Hal | Isi spesifikasi | Letak |
+|---|---|---|
+| Format TLV | ID 2 digit "00"–"99"; panjang 2 digit "01"–"99"; panjang = **jumlah karakter** nilai | §3.2 (hlm. 18), §4.4.1.1 |
+| Urutan | ID "00" objek pertama; CRC ID "63" objek terakhir | §4.6.1.1–4.6.1.2 |
+| Payload Format Indicator | nilai "01" | §4.7.1.1 |
+| Point of Initiation (ID "01") | opsional; "11" kode dipakai berulang, "12" kode baru tiap transaksi | §4.7.2.1 |
+| Merchant Account Information | ID "02"–"51", minimal satu | Tabel 3.6 (hlm. 20) |
+| Merchant Name | ID **"59"**, ans, sampai 25, wajib | Tabel 3.6, §4.7.14 |
+| Merchant City | ID **"60"**, ans, sampai 15, wajib | Tabel 3.6 (hlm. 21), §4.7.15 |
+| CRC | ID **"63"**; ISO/IEC 13239, polinomial 1021, nilai awal FFFF; dihitung atas semua objek termasuk ID dan panjang CRC ("6304") tanpa nilainya; 4 karakter heksa huruf besar | §4.7.3.1–4.7.3.2 |
+
+Status:
+- Tag 59/60/63, aturan CRC, dan panjang dalam karakter kini **terverifikasi dari teks spesifikasi**, meskipun salinannya dari pihak ketiga.
+- Yang masih sekunder:
+  - rincian khusus QRIS Indonesia (tag 51 dengan GUI `ID.CO.QRIS.WWW`, posisi NMID);
+  - rentang 26–45 untuk PSP.
+- Parser `app/services/qris.py` sesuai dengan semua butir di atas.
+  - Bedanya: panjang "00" tidak ditolak.
+  - Perbandingan CRC tidak peka huruf besar/kecil. Ini lebih longgar dari spesifikasi dan aman untuk tampilan.
+
+## Status awal (1 Des 2026): SEBAGIAN terverifikasi
 
 - Terverifikasi dari sumber primer: parameter algoritma CRC (katalog reveng) dan fakta umum dari halaman resmi BI/EMVCo.
 - BELUM terverifikasi dari teks primer: tabel tag, panjang maksimum, dan aturan TLV. Alasannya: PDF spesifikasi EMVCo MPM v1.1 dan PADG BI hanya terunduh sebagai biner terkompresi. Alat yang tersedia tidak bisa membaca teksnya (tidak ada `pdftotext`/`pdftoppm`). Halaman EMVCo resmi tidak memuat tautan unduh langsung.
