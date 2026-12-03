@@ -1,0 +1,40 @@
+{# Satu laporan. Konteks: b (BarisLaporan), halaman, pilihan_label, csrf. HTMX mengganti seluruh <article>. #}
+<article class="baris-moderasi" id="laporan-{{ b.id }}" aria-labelledby="judul-laporan-{{ b.id }}">
+  <p class="riwayat-meta"><strong id="judul-laporan-{{ b.id }}">Laporan #{{ b.id }}</strong><span>{{ b.waktu }}</span></p>
+  <p><strong>Usulan pelapor:</strong> {{ b.nama_label_usulan }}</p>
+  <p><strong>Tebakan model aktif:</strong>
+    {% if b.tebakan %}{{ b.tebakan.nama_label }} ({{ b.tebakan.persen }}%){% else %}tidak tersedia{% endif %}</p>
+  <p class="teks-laporan">{{ b.teks }}</p>
+
+  {% if b.galat %}
+  <div class="kotak galat" role="alert"><p>{{ b.galat }}</p></div>
+  {% endif %}
+
+  <form method="post" action="/admin/moderasi/{{ b.id }}/setujui"
+        hx-post="/admin/moderasi/{{ b.id }}/setujui" hx-target="closest article" hx-swap="outerHTML"
+        hx-disabled-elt="find button[type=submit]">
+    {% include "admin/_csrf.html" %}
+    <input type="hidden" name="hal" value="{{ halaman }}">
+    <details{% if b.galat %} open{% endif %}>
+      <summary>Sunting teks (buang nama orang)</summary>
+      <label for="teks-{{ b.id }}">Teks yang akan disimpan sebagai data latih</label>
+      <textarea id="teks-{{ b.id }}" name="teks" rows="5" maxlength="5000" required>{{ b.teks_form }}</textarea>
+    </details>
+    <label for="label-{{ b.id }}">Label akhir</label>
+    <select id="label-{{ b.id }}" name="label" class="isian">
+      {% for nilai, nama in pilihan_label.items() %}
+      <option value="{{ nilai }}"{% if nilai == b.label_form %} selected{% endif %}>{{ nama }}</option>
+      {% endfor %}
+    </select>
+    <p></p>
+    <button type="submit" class="tombol utama">Setujui</button>
+  </form>
+
+  <form method="post" action="/admin/moderasi/{{ b.id }}/tolak"
+        hx-post="/admin/moderasi/{{ b.id }}/tolak" hx-target="closest article" hx-swap="outerHTML"
+        hx-disabled-elt="find button[type=submit]">
+    {% include "admin/_csrf.html" %}
+    <input type="hidden" name="hal" value="{{ halaman }}">
+    <button type="submit" class="tombol">Tolak dan hapus teks</button>
+  </form>
+</article>

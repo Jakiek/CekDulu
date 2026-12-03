@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+
+{% block judul %}Laporkan pesan | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Laporkan pesan</h1>
+<div id="laporan" aria-live="polite">
+  {% include tampil %}
+</div>
+{% endblock %}

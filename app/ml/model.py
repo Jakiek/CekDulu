@@ -14,8 +14,14 @@ Struktur pipeline (dibangun oleh `ml/train.py`):
 
 Keamanan: `joblib.load` membuka pickle, yang dapat menjalankan kode. Muat hanya berkas model
 yang dihasilkan sendiri oleh `ml/train.py`, jangan berkas dari sumber yang tidak dipercaya.
+Nama versi yang datang dari luar (baris DB, form Admin, argumen CLI) hanya boleh dipakai membentuk
+path lewat `dir_versi` dan `path_berkas_versi`, yang menolak path yang keluar dari folder versi,
+termasuk lewat symlink pada folder maupun pada berkas akhirnya.
 """
 
+import hashlib
+import json
+import re
 import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -26,12 +32,21 @@ import joblib
 import numpy as np
 import sklearn
 
-from app.ml.praproses import VERSI_PRAPROSES, tampilkan_token
+from app.ml.praproses import VERSI_PRAPROSES, praproses, tampilkan_token
 
 NAMA_LANGKAH_FITUR = "fitur"
 NAMA_LANGKAH_KLASIFIKASI = "klasifikasi"
 NAMA_FITUR_KATA = "kata"
 NAMA_FITUR_KARAKTER = "karakter"
+
+# Setiap versi model disimpan di `<DIR_VERSI>/<nama>/{model.joblib,metrics.json}`. `model.joblib`
+# adalah pickle, jadi nama versi (yang bisa datang dari argumen CLI, baris DB, atau form Admin)
+# dibatasi ketat sebelum dipakai membentuk path. Format nama bawaan `ml.train`:
+# `YYYYMMDD-<8 heksa>`; `--versi` bebas selama lolos pola ini.
+# Sumber: keputusan desain orchestrator (brief Fase 6, butir 1).
+POLA_NAMA_VERSI = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+NAMA_BERKAS_MODEL = "model.joblib"
+NAMA_BERKAS_METRICS = "metrics.json"
 
 KUNCI_BUNDLE_WAJIB = (
     "versi",
@@ -41,6 +56,96 @@ KUNCI_BUNDLE_WAJIB = (
     "dilatih_pada",
     "versi_praproses",
 )
+
+
+class NamaVersiTidakValid(ValueError):
+    """Nama versi model tidak lolos `POLA_NAMA_VERSI` atau path-nya keluar dari folder versi."""
+
+
+def nama_versi_valid(nama: object) -> bool:
+    """True jika `nama` berupa teks yang lolos `POLA_NAMA_VERSI` seluruhnya."""
+    return isinstance(nama, str) and POLA_NAMA_VERSI.fullmatch(nama) is not None
+
+
+def dir_versi(dasar: str | Path, nama: str) -> Path:
+    """Folder versi `nama` di dalam `dasar`; menolak nama tak valid dan path yang lolos keluar.
+
+    Selain pola nama, hasilnya dipastikan setelah symlink diurai: induknya harus tepat `dasar`
+    dan namanya tetap `nama` (symlink ke folder lain, di dalam maupun di luar `dasar`, ditolak).
+    Berkas di dalamnya dibuka dengan `joblib.load`, yaitu pickle; untuk berkas gunakan
+    `path_berkas_versi`.
+    """
+    if not nama_versi_valid(nama):
+        raise NamaVersiTidakValid("nama versi model tidak valid")
+    akar = Path(dasar).resolve()
+    tujuan = (akar / nama).resolve()
+    if tujuan.parent != akar or tujuan.name != nama:
+        raise NamaVersiTidakValid("path versi model keluar dari folder versi")
+    return tujuan
+
+
+def path_berkas_versi(dasar: str | Path, nama: str, berkas: str) -> Path:
+    """Path `berkas` (`model.joblib` atau `metrics.json`) di folder versi `nama`.
+
+    Berkas akhirnya juga diurai (`resolve`) dan harus tetap berada langsung di folder versi
+    dengan nama yang sama: symlink `model.joblib` yang menunjuk ke luar folder (atau ke berkas
+    lain di dalamnya) ditolak dengan `NamaVersiTidakValid`, sehingga pickle di luar tidak pernah
+    dibuka. Berkasnya sendiri tidak harus ada.
+    """
+    if berkas not in (NAMA_BERKAS_MODEL, NAMA_BERKAS_METRICS):
+        raise NamaVersiTidakValid("nama berkas versi model tidak dikenal")
+    folder = dir_versi(dasar, nama)
+    akhir = (folder / berkas).resolve()
+    if akhir.parent != folder or akhir.name != berkas:
+        raise NamaVersiTidakValid("berkas versi model keluar dari folder versinya")
+    return akhir
+
+
+def hash_teks_model(teks: str) -> str:
+    """SHA-256 dari teks setelah `praproses`: identitas sebuah contoh latih.
+
+    Satu-satunya definisi hash contoh. `ml.dataset.hash_teks` memakainya untuk `hash_latih` di
+    `pembagian.json` dan di bundle model, dan `app.tugas.daftarkan_model` memakainya untuk
+    mencocokkan teks laporan dengan `hash_latih` sebuah versi (tanpa mengimpor paket `ml`,
+    yang tidak ada di image).
+    """
+    return hashlib.sha256(praproses(teks).encode("utf-8")).hexdigest()
+
+
+def muat_metrics_versi(dasar: str | Path, nama: str) -> dict[str, Any] | None:
+    """Isi `metrics.json` versi `nama`; None jika tidak ada, rusak, atau nama tidak valid."""
+    try:
+        path = path_berkas_versi(dasar, nama, NAMA_BERKAS_METRICS)
+        isi = json.loads(path.read_text(encoding="utf-8"))
+    except (NamaVersiTidakValid, OSError, ValueError):
+        return None
+    return isi if isinstance(isi, dict) else None
+
+
+def daftar_versi_disk(dasar: str | Path) -> list[str]:
+    """Nama versi di `dasar` yang punya `model.joblib` dan `metrics.json`, terbaru lebih dulu.
+
+    Urutan: `tanggal` di `metrics.json` (ISO 8601 UTC, sehingga urutan teks = urutan waktu),
+    lalu nama. Folder dengan nama yang tidak lolos `POLA_NAMA_VERSI` diabaikan.
+    """
+    akar = Path(dasar)
+    if not akar.is_dir():
+        return []
+    hasil: list[tuple[str, str]] = []
+    for anak in akar.iterdir():
+        if not nama_versi_valid(anak.name):
+            continue
+        try:
+            berkas_model = path_berkas_versi(akar, anak.name, NAMA_BERKAS_MODEL)
+        except NamaVersiTidakValid:
+            continue  # symlink (folder atau berkas) yang menunjuk keluar
+        metrics = muat_metrics_versi(akar, anak.name)
+        if metrics is None or not berkas_model.is_file():
+            continue
+        tanggal = metrics.get("tanggal")
+        hasil.append((tanggal if isinstance(tanggal, str) else "", anak.name))
+    hasil.sort(reverse=True)
+    return [nama for _, nama in hasil]
 
 
 class ModelTidakDitemukan(FileNotFoundError):
@@ -124,6 +229,9 @@ class ModelKlasifikasi:
         self.algoritma: str = bundle["algoritma"]
         self.kelas: list[str] = list(bundle["kelas"])
         self.dilatih_pada: str = bundle["dilatih_pada"]
+        # Id baris `versi_model` di DB; diisi pemuat versi aktif (`app.services.versi_model`).
+        # None untuk model yang dimuat dari path langsung atau yang belum terdaftar.
+        self.versi_model_id: int | None = None
 
     @property
     def pipeline(self) -> Any:

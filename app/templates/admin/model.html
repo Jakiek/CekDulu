@@ -1,0 +1,92 @@
+{% extends "admin/_dasar.html" %}
+
+{% block judul_admin %}Versi Model{% endblock %}
+
+{% block isi_admin %}
+<h1>Versi Model</h1>
+<p class="pengantar">Aplikasi memakai satu versi aktif. Server memeriksa versi aktif tiap beberapa detik, jadi semua VM ikut berganti tanpa dimulai ulang.</p>
+
+{% if sukses %}<div class="kotak" role="status"><p>{{ sukses }}</p></div>{% endif %}
+{% if galat %}<div class="kotak galat" role="alert"><p>{{ galat }}</p></div>{% endif %}
+
+<section class="blok" aria-labelledby="judul-daftar-versi">
+  <h2 id="judul-daftar-versi">Semua versi</h2>
+  {% if not versi %}
+  <p>Belum ada versi terdaftar. Jalankan <code>python -m app.tugas.daftarkan_model</code>.</p>
+  {% else %}
+  <p class="bantuan">Metrik dari test set terkunci. Perbandingan hanya berlaku jika kedua versi memakai test set yang sama. Selisih = versi ini dikurangi versi aktif. "Evaluasi test set" menunjukkan berapa kali test set sudah dievaluasi saat versi itu dilatih; makin besar angkanya, makin besar kemungkinan metriknya terlalu optimistis.</p>
+  <p class="bantuan">Syarat konfirmasi "lebih buruk" hanya menimbang F1 macro dan recall penipuan di test set terkunci; recall penipuan modus baru hanya informasi dan tidak ikut menahan aktivasi.</p>
+  <div class="gulir">
+  <table>
+    <caption>Versi model</caption>
+    <thead>
+      <tr>
+        <th scope="col">Versi</th>
+        <th scope="col">Algoritma</th>
+        <th scope="col">Tanggal latih</th>
+        <th scope="col">F1 macro (test)</th>
+        <th scope="col">Recall penipuan (test)</th>
+        <th scope="col">Recall penipuan (modus baru)</th>
+        <th scope="col">Data latih</th>
+        <th scope="col" title="Berapa kali test set terkunci sudah dievaluasi saat versi ini dilatih. Makin sering dipakai memilih model, makin optimistis metriknya.">Evaluasi test set</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in versi %}
+      <tr{% if v.aktif %} aria-current="true"{% endif %}>
+        <th scope="row">{{ v.nama }}</th>
+        <td>{{ v.algoritma }}</td>
+        <td>{{ v.tanggal }}</td>
+        <td>{{ v.f1 }}{% if v.banding and v.banding.f1 %}<br><small>{{ v.banding.f1 }}</small>{% endif %}</td>
+        <td>{{ v.recall }}{% if v.banding and v.banding.recall %}<br><small>{{ v.banding.recall }}</small>{% endif %}</td>
+        <td>{{ v.modus_baru }}{% if v.banding and v.banding.modus_baru %}<br><small>{{ v.banding.modus_baru }}</small>{% endif %}</td>
+        <td>{{ v.jumlah_data }}</td>
+        <td>{{ v.evaluasi_test }}</td>
+        <td>
+          {% if v.aktif %}
+          <strong>Aktif</strong>
+          {% else %}
+          {% if v.banding %}
+            {% if not v.banding.sebanding %}<p class="bantuan">Tidak sebanding dengan versi aktif{% if v.banding.alasan %} ({{ v.banding.alasan }}){% endif %}.</p>
+            {% elif v.banding.lebih_buruk %}<p class="bantuan"><strong>Lebih buruk</strong> dari versi aktif di test set.</p>
+            {% else %}<p class="bantuan">Tidak lebih buruk dari versi aktif.</p>{% endif %}
+          {% endif %}
+          {% if v.berkas_ada %}
+          <form method="post" action="/admin/model/aktifkan">
+            {% include "admin/_csrf.html" %}
+            <input type="hidden" name="versi" value="{{ v.nama }}">
+            {% if v.banding and v.banding.perlu_konfirmasi %}
+            <p><label>
+              <input type="checkbox" name="konfirmasi" value="{{ nilai_konfirmasi }}"{% if fokus == v.nama %} autofocus{% endif %}>
+              {% if v.banding.sebanding %}Saya mengerti versi ini lebih buruk di test set{% else %}Saya mengerti versi ini tidak bisa dibandingkan dengan versi aktif{% endif %}
+            </label></p>
+            {% endif %}
+            <button type="submit" class="tombol">Aktifkan</button>
+          </form>
+          {% else %}
+          <p class="bantuan">Berkas model tidak ada di server ini.</p>
+          {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if not aktif %}<p class="bantuan">Belum ada versi aktif; aplikasi memakai model cadangan jika ada.</p>{% endif %}
+  {% endif %}
+  {% if belum_terdaftar %}
+  <p class="bantuan">Ada di server tetapi belum terdaftar: {{ belum_terdaftar | join(", ") }}. Jalankan <code>python -m app.tugas.daftarkan_model</code>.</p>
+  {% endif %}
+</section>
+
+<section class="blok" aria-labelledby="judul-umpan-balik">
+  <h2 id="judul-umpan-balik">Umpan balik pengguna</h2>
+  <p>Laporan disetujui yang belum dipakai melatih: <strong>{{ data_tambahan }}</strong>.</p>
+  <p class="bantuan">Latih ulang dijalankan pengembang dari terminal, lalu versi barunya muncul di tabel ini. Versi baru tidak otomatis aktif; bandingkan dulu dengan versi aktif di atas.</p>
+  <ol>
+    {% for p in perintah %}<li><code>{{ p }}</code></li>{% endfor %}
+  </ol>
+</section>
+{% endblock %}

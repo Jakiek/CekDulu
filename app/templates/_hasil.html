@@ -15,6 +15,9 @@
       <li><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_id }}"></use></svg><span>{{ teks }}</span></li>
       {% endfor %}
     </ul>
+    {% if kelas != 'aman' and p.ada_apk %}
+    <p class="pelajari"><a href="/edukasi/apk">Pelajari modus APK</a></p>
+    {% endif %}
   </section>
 
   <section class="blok">
@@ -66,10 +69,11 @@
       <input type="hidden" name="pemeriksaan_id" value="{{ pemeriksaan_id }}">
       <button type="submit" class="tombol utama"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#orang"></use></svg>Bagikan ke keluarga</button>
     </form>
-    <button type="button" class="tombol" disabled>Laporkan <span class="segera">Segera hadir</span></button>
+    <a class="tombol" href="/laporan/form" hx-get="/laporan/form" hx-target="#laporan" hx-swap="innerHTML"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg>Laporkan</a>
     <a class="tombol tautan-lain tutup-baris" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek pesan lain</a>
   </div>
   <div id="bagikan" aria-live="polite"></div>
+  <div id="laporan" aria-live="polite"{% if isi_qr is not defined %} data-isi-dari="#teks"{% endif %}></div>
 
   <p class="disclaimer">{{ p.disclaimer }}</p>
 </article>

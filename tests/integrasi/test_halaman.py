@@ -475,7 +475,8 @@ async def test_bagikan_produksi_tanpa_base_url_gagal_ramah(klien, fabrik, monkey
     monkeypatch.delenv("BASE_URL_PUBLIK", raising=False)
     caplog.set_level("ERROR")
     transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
-    async with httpx.AsyncClient(transport=transport, base_url="http://jahat.example") as c:
+    # https: di produksi cookie sesi berflag Secure, jadi klien http tak mengirimnya kembali.
+    async with httpx.AsyncClient(transport=transport, base_url="https://jahat.example") as c:
         r = await c.post("/cek", data={"teks": "halo"})
         r = await c.post("/bagikan", data={"pemeriksaan_id": _id_pemeriksaan(r.text)})
     assert r.status_code == 500 and "jahat.example" not in r.text
@@ -484,10 +485,13 @@ async def test_bagikan_produksi_tanpa_base_url_gagal_ramah(klien, fabrik, monkey
         assert await s.scalar(select(HasilBersama.id)) is None
 
 
-async def test_bagikan_produksi_memakai_base_url_publik(klien, monkeypatch):
+async def test_bagikan_produksi_memakai_base_url_publik(aplikasi, monkeypatch):
     monkeypatch.setenv("LINGKUNGAN", "produksi")
     monkeypatch.setenv("BASE_URL_PUBLIK", "https://cekdulu.example/")
-    r = await _bagikan_dari_hasil(klien)
+    # https: di produksi cookie sesi berflag Secure, jadi klien http tak mengirimnya kembali.
+    transport = httpx.ASGITransport(app=aplikasi)
+    async with httpx.AsyncClient(transport=transport, base_url="https://uji") as c:
+        r = await _bagikan_dari_hasil(c)
     assert r.status_code == 200
     assert re.search(r'value="https://cekdulu\.example/h/[A-Za-z0-9_-]{22}"', r.text)
 

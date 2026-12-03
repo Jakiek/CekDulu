@@ -1,0 +1,27 @@
+{% extends "admin/_dasar.html" %}
+
+{% block judul_admin %}Masuk{% endblock %}
+
+{% block isi_admin %}
+<h1>Masuk Admin</h1>
+<p class="pengantar">Halaman ini hanya untuk pengelola CekDulu.</p>
+{% if galat %}
+<div class="kotak galat" role="alert" id="galat-masuk">
+  <p><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg> {{ galat }}</p>
+</div>
+{% endif %}
+<form class="kartu-form" method="post" action="/admin/masuk">
+  {% include "admin/_csrf.html" %}
+  <p>
+    <label for="username">Username</label>
+    <input class="isian" type="text" id="username" name="username" value="{{ username }}"
+           autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required>
+  </p>
+  <p>
+    <label for="password">Password</label>
+    <input class="isian" type="password" id="password" name="password"
+           autocomplete="current-password" maxlength="256" required>
+  </p>
+  <button type="submit" class="tombol utama lebar">Masuk</button>
+</form>
+{% endblock %}

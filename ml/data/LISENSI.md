@@ -70,7 +70,8 @@ Domain di dalamnya fiktif (`*.example.*` atau rekaan), nomor HP berpola `08xx-00
 
 ## Artefak model
 
-`ml/model/model.joblib` dan `ml/model/metrics.json` di-commit ke repo. Model memuat kosakata TF-IDF
+Artefak tiap versi model, `ml/model/versi/<versi>/model.joblib` dan `ml/model/versi/<versi>/metrics.json`,
+di-commit ke repo. Model memuat kosakata TF-IDF
 (kata dan n-gram karakter dengan `min_df=2`) yang berasal dari dataset CC BY-SA 4.0, jadi berkas model
 diperlakukan sebagai **karya turunan** dan dibagikan dengan lisensi yang sama (CC BY-SA 4.0), dengan
 atribusi: Rahmi, F. dan Wibisono, Y., Indonesian SMS Spam Dataset v1.0 (2018), diubah dengan

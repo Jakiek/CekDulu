@@ -82,13 +82,26 @@ class Lingk:
     pembagian: Path
     jejak: Path
 
+    # `ml.train` tidak menimpa folder yang sudah berisi model (juga lewat --keluaran-model), jadi
+    # setiap pelatihan berikutnya memakai folder generasi baru: model, model-1, model-2, ...
+    def _generasi(self) -> list[Path]:
+        return [self.dir_model, *(self.dir_model.with_name(f"model-{i}") for i in range(1, 20))]
+
+    def _terbaru(self) -> Path:
+        ada = [d for d in self._generasi() if (d / "model.joblib").exists()]
+        return ada[-1] if ada else self.dir_model
+
+    def _keluaran_baru(self) -> Path:
+        ada = [d for d in self._generasi() if (d / "model.joblib").exists()]
+        return self._generasi()[len(ada)] if ada else self.dir_model
+
     @property
     def model(self) -> Path:
-        return self.dir_model / "model.joblib"
+        return self._terbaru() / "model.joblib"
 
     @property
     def metrics(self) -> Path:
-        return self.dir_model / "metrics.json"
+        return self._terbaru() / "metrics.json"
 
     def tulis_konfigurasi(self, *, dengan_uji: bool = True, sumber_tambahan=(), uji=None) -> None:
         sumber = [
@@ -108,7 +121,7 @@ class Lingk:
     def args_train(self, *tambahan: str) -> list[str]:
         return [
             "--konfigurasi", str(self.konfigurasi),
-            "--keluaran-model", str(self.dir_model),
+            "--keluaran-model", str(self._keluaran_baru()),
             "--pembagian", str(self.pembagian),
             "--jejak-uji-terpisah", str(self.jejak),
             *tambahan,
@@ -139,7 +152,7 @@ def buat_lingk(dasar: Path, nama: str = "l", dengan_uji: bool = True) -> Lingk:
         csv_utama=tulis_csv(akar / "utama.csv", baris_sintetis()),
         csv_uji=tulis_csv_uji(akar / "uji_modus_baru.csv", BARIS_UJI),
         konfigurasi=akar / "konfigurasi.json",
-        dir_model=akar / "model",
+        dir_model=akar / "versi" / "model",  # folder induk bernama `versi`, seperti di repo
         pembagian=akar / "pembagian.json",
         jejak=akar / "uji_terpisah.json",
     )

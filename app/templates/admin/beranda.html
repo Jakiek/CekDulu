@@ -1,0 +1,19 @@
+{% extends "admin/_dasar.html" %}
+
+{% block judul_admin %}Beranda{% endblock %}
+
+{% block isi_admin %}
+<h1>Beranda Admin</h1>
+<p class="pengantar">Masuk sebagai <strong>{{ admin.username }}</strong>.</p>
+<section class="kartu-form" aria-labelledby="judul-menu-admin">
+  <h2 id="judul-menu-admin">Yang bisa dikelola</h2>
+  <ul class="daftar-admin">
+    <li><a href="/admin/moderasi">Moderasi</a><span class="bantuan">Antrean laporan pengguna.</span></li>
+    <li><a href="/admin/model">Versi Model</a><span class="bantuan">Daftar dan aktivasi versi model.</span></li>
+  </ul>
+</section>
+<form method="post" action="/admin/keluar">
+  {% include "admin/_csrf.html" %}
+  <button type="submit" class="tombol">Keluar</button>
+</form>
+{% endblock %}

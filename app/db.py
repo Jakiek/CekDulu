@@ -29,7 +29,9 @@ class Basis(DeclarativeBase):
 
 @lru_cache
 def ambil_engine() -> AsyncEngine:
-    return create_async_engine(database_url(), pool_pre_ping=True)
+    # `hide_parameters`: pesan galat dan log tidak memuat nilai parameter SQL, yang bisa berisi
+    # teks laporan pengguna.
+    return create_async_engine(database_url(), pool_pre_ping=True, hide_parameters=True)
 
 
 @lru_cache
@@ -37,7 +39,17 @@ def pabrik_sesi() -> async_sessionmaker[AsyncSession]:
     return async_sessionmaker(ambil_engine(), expire_on_commit=False)
 
 
+def buka_sesi() -> AsyncSession:
+    """Satu sesi baru, dipakai sebagai `async with buka_sesi() as sesi`.
+
+    Beda dengan `pabrik_sesi` (fungsi yang MENGEMBALIKAN sessionmaker): ini sudah menghasilkan
+    sesinya, jadi cocok dioper ke kode yang meminta "pabrik sesi" (`PabrikSesi`). Pembuatan
+    engine tetap malas, baru terjadi saat dipanggil.
+    """
+    return pabrik_sesi()()
+
+
 async def ambil_sesi() -> AsyncIterator[AsyncSession]:
     """Dependency FastAPI: satu sesi per request."""
-    async with pabrik_sesi()() as sesi:
+    async with buka_sesi() as sesi:
         yield sesi

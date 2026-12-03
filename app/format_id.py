@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 
 BULAN = (
     "Januari",
@@ -18,6 +18,23 @@ BULAN = (
     "November",
     "Desember",
 )
+
+BULAN_SINGKAT = (
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "Mei",
+    "Jun",
+    "Jul",
+    "Agu",
+    "Sep",
+    "Okt",
+    "Nov",
+    "Des",
+)
+# Waktu Indonesia Barat (UTC+7), tanpa database zona waktu sistem; Indonesia tidak memakai DST.
+WIB = timezone(timedelta(hours=7), "WIB")
 
 NAMA_ALGORITMA = {
     "linear_svc": "LinearSVC (SVM linear)",
@@ -53,3 +70,21 @@ def nama_algoritma(nilai: object) -> str:
         return "-"
     teks = str(nilai)
     return NAMA_ALGORITMA.get(teks.strip().lower(), teks)
+
+
+def waktu_indonesia(nilai: datetime | None) -> str:
+    """datetime -> '3 Des 2026, 14.05' dalam WIB; tanpa zona dianggap UTC; None menjadi '-'."""
+    if nilai is None:
+        return "-"
+    if nilai.tzinfo is None:
+        nilai = nilai.replace(tzinfo=UTC)
+    w = nilai.astimezone(WIB)
+    return f"{w.day} {BULAN_SINGKAT[w.month - 1]} {w.year}, {w.hour:02d}.{w.minute:02d}"
+
+
+def angka_id(nilai: float | None, desimal: int = 3, *, tanda: bool = False) -> str:
+    """0.9216 -> '0,922'; dengan `tanda=True`, 0.0126 -> '+0,013'. None menjadi '-'."""
+    if nilai is None:
+        return "-"
+    teks = f"{nilai:+.{desimal}f}" if tanda else f"{nilai:.{desimal}f}"
+    return teks.replace(".", ",")

@@ -7,8 +7,14 @@ Pembatas laju:
   ``--proxy-headers --forwarded-allow-ips=<IP Caddy saja>`` dan buat Caddy menimpa
   ``X-Forwarded-For`` dengan IP klien sebenarnya. Jangan pernah memakai ``*``: klien mana pun
   bisa memalsukan header itu dan lolos dari batas. Sebelum itu, semua klien terlihat sama.
+- ``POST /admin/masuk`` dibatasi 5 per 15 menit per IP (login Admin, Fase 6).
 - ``GET`` dan ``HEAD`` ke ``/h/*`` sama-sama dihitung (HEAD tidak menaikkan ``jumlah_dibuka``).
 - Dinonaktifkan dengan ``RATE_LIMIT_AKTIF=0`` atau ``app.state.pembatas = None`` (test).
+
+Referrer-Policy: `/admin*` memakai ``same-origin`` dan `/h/*` ``no-referrer``. Jangan samakan
+`/admin*` dengan `no-referrer`: peramban lalu mengirim ``Origin: null`` pada POST formulir, yang
+(benar) ditolak ``app.routes.asal.asal_sama``, sehingga login Admin mustahil. Lihat
+``pasang_header``.
 
 Access log: ``/h/<token>`` memuat token rahasia, jadi filter ``SamarkanTokenLog`` menggantinya
 dengan ``/h/[disembunyikan]`` sebelum record ditulis.
@@ -54,6 +60,7 @@ CSP = (
 )
 PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 AWALAN_BERSAMA = "/h/"
+PATH_ADMIN = "/admin"
 
 # Batas unggahan. Sumber: BATAS_GAMBAR_BYTE (rancangan §6, 2 MB). Kelonggaran untuk overhead
 # multipart (garis batas, header bagian, nama berkas): [placeholder: 16 KiB, "kelonggaran
@@ -88,6 +95,18 @@ ATURAN_LAJU: tuple[AturanLaju, ...] = (
     AturanLaju("cek_qr", ("POST",), "/cek-qr", False, maks=10, jendela_detik=60),
     AturanLaju("bagikan", ("POST",), "/bagikan", False, maks=20, jendela_detik=3600),
     AturanLaju("buka_bersama", ("GET", "HEAD"), AWALAN_BERSAMA, True, maks=60, jendela_detik=60),
+    # Login Admin: 5 percobaan per 15 menit per IP (brief Fase 6). Dengan argon2id (64 MiB per
+    # verifikasi) ini juga membatasi beban CPU/memori dari penebak password. Dihitung sebelum
+    # password diperiksa, jadi percobaan berhasil pun memakai jatah. Batasan: per IP dan per VM
+    # (lihat catatan di atas); penyerang terdistribusi tak terhenti di sini, pertahanannya ada
+    # di password minimal 12 karakter dan argon2id.
+    AturanLaju("masuk_admin", ("POST",), "/admin/masuk", False, maks=5, jendela_detik=15 * 60),
+    # Laporan pengguna (W4, Fase 6): 5 per jam per IP. Pengguna biasa melaporkan satu-dua pesan
+    # per kunjungan; batas ini menjaga antrean moderasi Admin (dibaca manusia) tidak dibanjiri
+    # dan membatasi penyimpanan teks bebas. Dihitung sebelum isi diperiksa, jadi percobaan yang
+    # ditolak (tanpa persetujuan, terlalu panjang) ikut memakai jatah. Per IP dan per VM
+    # (lihat catatan di atas). Angka 5/jam: usulan brief Fase 6 ("misalnya").
+    AturanLaju("laporan", ("POST",), "/laporan", False, maks=5, jendela_detik=3600),
 )
 # Seberapa sering kunci kedaluwarsa disapu dari memori (jumlah panggilan).
 SAPU_SETIAP = 500
@@ -159,7 +178,17 @@ def pasang_header(path: str, respons: Response) -> None:
     h["X-Frame-Options"] = "DENY"
     h["Permissions-Policy"] = PERMISSIONS_POLICY
     if path.startswith(AWALAN_BERSAMA):
+        # Token rahasia ada di URL dan halamannya tidak punya formulir POST: tak ada alasan
+        # mengirim Referer ke mana pun.
         h["Referrer-Policy"] = "no-referrer"
+        h["Cache-Control"] = "no-store"
+        h["X-Robots-Tag"] = "noindex"
+    elif path == PATH_ADMIN or path.startswith(PATH_ADMIN + "/"):
+        # BUKAN no-referrer: dengan kebijakan itu Chromium mengirim `Origin: null` pada POST
+        # formulir, dan ``asal_sama`` (app.routes.asal) menolak `null`, jadi login Admin dari
+        # peramban selalu 403. `same-origin` tetap mengirim Origin/Referer ke host sendiri dan
+        # tidak membocorkan apa pun ke situs lain.
+        h["Referrer-Policy"] = "same-origin"
         h["Cache-Control"] = "no-store"
         h["X-Robots-Tag"] = "noindex"
     else:

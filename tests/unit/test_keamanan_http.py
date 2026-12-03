@@ -109,7 +109,56 @@ def test_aturan_bawaan_sesuai_brief():
         ("cek_qr", ("POST",), 10, 60),
         ("bagikan", ("POST",), 20, 3600),
         ("buka_bersama", ("GET", "HEAD"), 60, 60),
+        ("masuk_admin", ("POST",), 5, 15 * 60),
+        ("laporan", ("POST",), 5, 3600),
     }
+
+
+@pytest.mark.parametrize(
+    ("path", "ketat"),
+    [
+        ("/admin", True),
+        ("/admin/masuk", True),
+        ("/admin/moderasi/3", True),
+        ("/administrasi", False),
+        ("/adminx", False),
+        ("/", False),
+    ],
+)
+def test_header_ketat_hanya_untuk_admin_dan_bersama(path, ketat):
+    from fastapi import Response
+
+    from app.keamanan_http import pasang_header
+
+    r = Response()
+    pasang_header(path, r)
+    assert (r.headers.get("cache-control") == "no-store") is ketat
+    assert (r.headers.get("x-robots-tag") == "noindex") is ketat
+    assert (r.headers["referrer-policy"] != "strict-origin-when-cross-origin") is ketat
+    assert r.headers["content-security-policy"] == CSP
+
+
+@pytest.mark.parametrize(
+    ("path", "kebijakan"),
+    [
+        ("/admin", "same-origin"),
+        ("/admin/masuk", "same-origin"),
+        ("/admin/moderasi/3", "same-origin"),
+        ("/h/abc123", "no-referrer"),
+        ("/", "strict-origin-when-cross-origin"),
+    ],
+)
+def test_referrer_policy_per_jalur(path, kebijakan):
+    # Admin TIDAK boleh `no-referrer`: peramban lalu mengirim `Origin: null` pada POST
+    # formulir, yang ditolak ``asal_sama``, sehingga login Admin mustahil (bug P1).
+    # `/h/*` tidak punya formulir POST, jadi tetap `no-referrer`.
+    from fastapi import Response
+
+    from app.keamanan_http import pasang_header
+
+    r = Response()
+    pasang_header(path, r)
+    assert r.headers["referrer-policy"] == kebijakan
 
 
 def test_jendela_geser_dan_ip_terpisah():

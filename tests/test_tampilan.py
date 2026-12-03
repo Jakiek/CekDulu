@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,7 +16,9 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.routes import templates
+from app.routes.edukasi import IKON_MODUS, baca_isi
 from app.routes.halaman import format_nominal, konteks_hasil, konteks_qris
+from app.routes.riwayat import IKON_JENIS, IKON_TINGKAT, BarisRiwayat
 from app.services.pemeriksaan_qr import PANJANG_ISI_TAMPIL, ringkas_isi
 from app.services.putusan import JUDUL, PENENANG, SARAN, TINDAKAN, Putusan
 from app.services.qris import HasilQris
@@ -28,7 +31,12 @@ DOKUMEN_UI = ROOT / "docs" / "desain-ui.md"
 
 TINGKAT = ("bahaya", "waspada", "aman")
 # Ikon yang dipilih templat lewat variabel (tidak terlihat oleh regex literal).
-IKON_DINAMIS = {"perisai-x", "perisai-tanda-seru", "perisai-centang"}
+IKON_DINAMIS = (
+    {"perisai-x", "perisai-tanda-seru", "perisai-centang"}
+    | set(IKON_MODUS.values())
+    | set(IKON_JENIS.values())
+    | set(IKON_TINGKAT.values())
+)
 
 
 def _putusan(tingkat: str) -> Putusan:
@@ -298,3 +306,91 @@ def test_kontras_pasangan_warna_minimal_4_5(mode, depan, belakang):
     terang, gelap = _token_css()
     warna = terang if mode == "terang" else gelap
     assert rasio_kontras(warna[depan], warna[belakang]) >= 4.5, (mode, depan, belakang)
+
+
+# ------------------------------------------------------------------ Riwayat dan Edukasi
+
+
+def _baris(**kw) -> BarisRiwayat:
+    isi = {
+        "waktu": "3 Des 2026, 14.05",
+        "jenis": "Pesan",
+        "ikon_jenis": "pesan",
+        "judul": "Waspada: jangan klik",
+        "kelas": "waspada",
+        "nama_tingkat": "Waspada",
+        "ikon_tingkat": "perisai-tanda-seru",
+        "domain": ["ha********.xyz"],
+    }
+    return BarisRiwayat(**{**isi, **kw})
+
+
+def _render_halaman_baru() -> dict[str, str]:
+    isi = baca_isi(
+        '{"ringkasan": "R", "ciri": ["c"], "yang_harus_dilakukan": ["y"],'
+        ' "sumber": [{"nama": "N", "url": "https://contoh.id/x"}]}'
+    )
+    konteks_riwayat = {"baris": [_baris()], "dihapus": True, "hari": 30, "baris_maks": 50}
+    kartu = [{"id": 1, "judul": "J", "ikon": "pesan", "ringkasan": "R"}]
+    return {
+        "riwayat": templates.get_template("riwayat.html").render(konteks_riwayat),
+        "riwayat_kosong": templates.get_template("riwayat.html").render(
+            {**konteks_riwayat, "baris": [], "dihapus": False}
+        ),
+        "hapus": templates.get_template("riwayat_hapus.html").render({}),
+        "edukasi": templates.get_template("edukasi.html").render({"kartu": kartu}),
+        "edukasi_kosong": templates.get_template("edukasi.html").render({"kartu": []}),
+        "artikel": templates.get_template("edukasi_artikel.html").render(
+            {"judul": "J", "ikon": "pesan", "isi": isi}
+        ),
+    }
+
+
+def test_halaman_riwayat_dan_edukasi_tanpa_gaya_atau_skrip_inline():
+    for html in _render_halaman_baru().values():
+        _tanpa_inline(html)
+
+
+def test_riwayat_menampilkan_tingkat_dengan_ikon_dan_teks_bukan_warna_saja():
+    html = _render_halaman_baru()["riwayat"]
+    assert "ikon.svg#perisai-tanda-seru" in html and ">Waspada<" in html
+    assert "kartu-waspada" in html and "ha********.xyz" in html
+    assert "Hapus riwayat saya" in html and "Riwayat hanya tersimpan di browser ini" in html
+    assert "Teks pesan yang kamu cek tidak disimpan" in html
+
+
+def test_riwayat_kosong_ramah_dengan_tautan_ke_cek():
+    html = _render_halaman_baru()["riwayat_kosong"]
+    assert "Belum ada riwayat" in html and 'href="/"' in html
+    assert "Hapus riwayat saya" not in html
+
+
+def test_artikel_edukasi_tautan_sumber_aman():
+    html = _render_halaman_baru()["artikel"]
+    assert 'href="https://contoh.id/x" rel="noopener noreferrer"' in html
+    for judul in ("Ciri-cirinya", "Yang sebaiknya kamu lakukan", "Sumber"):
+        assert judul in html
+
+
+def test_nav_utama_punya_empat_tautan():
+    html = templates.get_template("base.html").render({})
+    nav = re.search(r"<nav.*?</nav>", html, re.S)
+    assert nav
+    assert re.findall(r'<a href="([^"]+)">', nav.group(0)) == [
+        "/",
+        "/riwayat",
+        "/edukasi",
+        "/tentang-model",
+    ]
+
+
+def test_hasil_apk_berbahaya_menautkan_ke_artikel_apk_tanpa_menyentuh_yang_lain():
+    def render(tingkat: str, ada_apk: bool) -> str:
+        p = replace(_putusan(tingkat), ada_apk=ada_apk)
+        hasil = SimpleNamespace(putusan=p, hasil_url=[], pemeriksaan_id=uuid.uuid4())
+        return templates.get_template("_hasil.html").render(konteks_hasil(hasil))  # type: ignore[arg-type]
+
+    assert 'href="/edukasi/apk"' in render("bahaya", True)
+    assert 'href="/edukasi/apk"' in render("waspada", True)
+    assert "/edukasi/apk" not in render("bahaya", False)
+    assert "/edukasi/apk" not in render("aman", True)

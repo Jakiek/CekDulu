@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
@@ -24,7 +25,7 @@ from app.models import HasilQr, HasilUrl, Pemeriksaan
 from app.services.analisis_tautan import HasilAnalisisUrl, analisis_pesan_tautan
 from app.services.bersama import susun_ringkasan
 from app.services.fitur_url import ekstrak_url
-from app.services.privasi import saring_data_pribadi
+from app.services.privasi import PENANDA, saring_data_pribadi
 from app.services.putusan import HasilTeks, LabelTeks, Putusan, putuskan
 
 if TYPE_CHECKING:
@@ -109,6 +110,16 @@ async def _hasil_teks(model: ModelKlasifikasi | None, teks: str) -> HasilTeks | 
         return None
 
 
+# Penanda penyamaran (mis. "[nomor HP]") dikenali utuh agar spasi di dalamnya tidak ikut di-encode.
+_POLA_PENANDA = re.compile("(" + "|".join(re.escape(m) for m in PENANDA) + ")")
+
+
+def _encode_spasi_path(path: str) -> str:
+    """Ganti spasi dengan %20, kecuali spasi di dalam penanda penyamaran."""
+    bagian = _POLA_PENANDA.split(path)  # indeks ganjil = penanda
+    return "".join(b if i % 2 else b.replace(" ", "%20") for i, b in enumerate(bagian))
+
+
 def _url_tanpa_rahasia(url: str) -> str:
     """Buang userinfo, query, dan fragmen; saring path (email, deretan angka) sebelum disimpan.
 
@@ -123,7 +134,7 @@ def _url_tanpa_rahasia(url: str) -> str:
         return ""
     if ":" in host:
         host = f"[{host}]"
-    path = saring_data_pribadi(unquote(p.path)).replace(" ", "%20")
+    path = _encode_spasi_path(saring_data_pribadi(unquote(p.path)))
     return f"{p.scheme}://{host}{port}{path}"
 
 

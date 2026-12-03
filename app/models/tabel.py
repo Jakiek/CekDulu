@@ -46,7 +46,8 @@ class VersiModel(Basis):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    nama: Mapped[str] = mapped_column(Text)
+    # Satu baris per versi: kunci upsert untuk `app.tugas.daftarkan_model`.
+    nama: Mapped[str] = mapped_column(Text, unique=True)
     algoritma: Mapped[str] = mapped_column(Text)
     f1_macro: Mapped[float | None] = mapped_column(Float)
     recall_penipuan: Mapped[float | None] = mapped_column(Float)
@@ -175,6 +176,8 @@ class ArtikelEdukasi(Basis):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     judul: Mapped[str] = mapped_column(Text)
-    modus: Mapped[str] = mapped_column(Text)
+    # Satu artikel per modus: kunci upsert untuk `app.tugas.isi_edukasi`.
+    modus: Mapped[str] = mapped_column(Text, unique=True)
+    # JSON string berstruktur (ringkasan, ciri, yang_harus_dilakukan, sumber); bukan HTML.
     isi: Mapped[str] = mapped_column(Text)
     diterbitkan: Mapped[bool] = mapped_column(Boolean, server_default=false())

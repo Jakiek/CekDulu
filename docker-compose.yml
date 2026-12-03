@@ -11,6 +11,8 @@ services:
       - ALL
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Kosong = fitur Admin mati (404). Isi di .env; lihat .env.example.
+      KUNCI_SESI_ADMIN: ${KUNCI_SESI_ADMIN:-}
     depends_on:
       db:
         condition: service_healthy

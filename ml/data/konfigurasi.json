@@ -10,7 +10,16 @@
       "path": "ml/data/contoh_tambahan.csv",
       "kolom_teks": "teks",
       "kolom_label": "label",
-      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"}
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"},
+      "hanya_latih": true
+    },
+    {
+      "path": "ml/data/laporan_disetujui.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"},
+      "opsional": true,
+      "hanya_latih": true
     }
   ],
   "uji_terpisah": [

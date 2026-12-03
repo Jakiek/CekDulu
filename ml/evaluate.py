@@ -34,9 +34,19 @@ from sklearn.metrics import (
     precision_recall_fscore_support,
 )
 
-from app.ml.model import ModelKlasifikasi, ModelTidakDitemukan, ModelTidakValid, muat_bundle
+from app.ml.model import (
+    NAMA_BERKAS_METRICS,
+    NAMA_BERKAS_MODEL,
+    ModelKlasifikasi,
+    ModelTidakDitemukan,
+    ModelTidakValid,
+    NamaVersiTidakValid,
+    daftar_versi_disk,
+    muat_bundle,
+    path_berkas_versi,
+)
 from ml.dataset import (
-    DIR_MODEL,
+    DIR_VERSI_MODEL,
     LABEL_VALID,
     PATH_JEJAK_UJI_TERPISAH_DEFAULT,
     PATH_PEMBAGIAN_DEFAULT,
@@ -228,20 +238,53 @@ def evaluasi(
     return kode
 
 
+def tentukan_path(
+    versi: str | None, model: Path | None, metrics: Path | None, dasar: Path = DIR_VERSI_MODEL
+) -> tuple[Path, Path]:
+    """(path model, path metrics) dari `--versi`, `--model`, dan `--metrics`.
+
+    Urutan: `--model`/`--metrics` yang diberikan menang; sisanya dari folder `--versi`; tanpa
+    `--versi`, versi terbaru di `dasar`. `--model` saja berarti `metrics.json` di sebelahnya.
+    """
+    if model is not None:
+        return model, metrics or model.parent / NAMA_BERKAS_METRICS
+    if versi is None:
+        ada = daftar_versi_disk(dasar)
+        if not ada:
+            raise ErrorData(f"tidak ada versi model di {dasar}; jalankan `python -m ml.train`")
+        versi = ada[0]
+    try:
+        path_model = path_berkas_versi(dasar, versi, NAMA_BERKAS_MODEL)
+        return path_model, metrics or path_berkas_versi(dasar, versi, NAMA_BERKAS_METRICS)
+    except NamaVersiTidakValid as galat:
+        raise ErrorData(f"nama versi tidak valid: {versi!r} ({galat})") from galat
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluasi ulang model pada test set terkunci.")
     tambah_argumen_data(parser)
-    parser.add_argument("--model", type=Path, default=DIR_MODEL / "model.joblib")
-    parser.add_argument("--metrics", type=Path, default=DIR_MODEL / "metrics.json")
+    parser.add_argument(
+        "--versi", default=None, help="nama versi di ml/model/versi/ (bawaan: yang terbaru)"
+    )
+    parser.add_argument(
+        "--model", type=Path, default=None, help="path model.joblib (menimpa --versi)"
+    )
+    parser.add_argument("--metrics", type=Path, default=None, help="path metrics.json")
+    parser.add_argument(
+        "--dir-versi", type=Path, default=DIR_VERSI_MODEL, help="folder induk versi untuk --versi"
+    )
     parser.add_argument("--pembagian", type=Path, default=PATH_PEMBAGIAN_DEFAULT)
     parser.add_argument("--min-f1", type=float, default=None, help="ambang F1 macro (opsional)")
     args = parser.parse_args(argv)
     try:
+        path_model, path_metrics = tentukan_path(
+            args.versi, args.model, args.metrics, args.dir_versi
+        )
         contoh = muat_semua(sumber_dari_args(args))
         return evaluasi(
             contoh,
-            args.model,
-            args.metrics,
+            path_model,
+            path_metrics,
             args.pembagian,
             args.min_f1,
             uji_terpisah_dari_args(args),

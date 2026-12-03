@@ -1,15 +1,14 @@
 """Aplikasi FastAPI CekDulu: perakitan route, middleware keamanan, dan model teks."""
 
 import logging
-import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.db import buka_sesi
 from app.keamanan_http import (
     pasang_batas_unggahan,
     pasang_filter_log,
@@ -17,43 +16,46 @@ from app.keamanan_http import (
     pasang_keamanan,
     pembatas_bawaan,
 )
-from app.ml.model import ModelTidakDitemukan, muat_model
 from app.routes import DIR_APP, adalah_htmx, templates
+from app.routes import admin as rute_admin
+from app.routes import admin_model as rute_admin_model
+from app.routes import admin_moderasi as rute_admin_moderasi
 from app.routes import bersama as rute_bersama
+from app.routes import edukasi as rute_edukasi
 from app.routes import halaman as rute_halaman
+from app.routes import laporan as rute_laporan
+from app.routes import riwayat as rute_riwayat
 from app.services.gambar_qr import tutup_pekerja
+from app.services.versi_model import buat_penyedia, pemanasan
 
 logger = logging.getLogger(__name__)
-
-
-def muat_model_aplikasi():
-    """Muat model dari `MODEL_PATH`; tanpa model aplikasi tetap berjalan (putusan dari tautan)."""
-    path = Path(os.environ.get("MODEL_PATH") or rute_halaman.PATH_MODEL_BAWAAN)
-    try:
-        model = muat_model(path)
-    except ModelTidakDitemukan:
-        logger.warning("Model teks belum ada di %s; aplikasi berjalan tanpa model", path)
-        return None
-    except Exception as galat:  # noqa: BLE001  # model rusak tidak boleh menjatuhkan aplikasi
-        logger.warning("Model teks gagal dimuat (%s); berjalan tanpa model", type(galat).__name__)
-        return None
-    logger.info("Model teks %s (%s) dimuat", model.versi, model.algoritma)
-    return model
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     pasang_filter_log()
-    app.state.model = muat_model_aplikasi()
+    # Model teks mengikuti versi aktif di DB (cache per proses, dicek ulang tiap ~15 detik);
+    # `app.state.model` tetap berisi model yang sedang dipakai agar kode lain tidak rusak.
+    penyedia = buat_penyedia(app.state, buka_sesi)
+    app.state.penyedia_model = penyedia
+    await pemanasan(penyedia)
     yield
+    app.state.penyedia_model = None
     tutup_pekerja()  # hentikan proses anak pembaca QR
 
 
 app = FastAPI(title="CekDulu", lifespan=lifespan)
 app.state.model = None
+app.state.penyedia_model = None
 app.mount("/static", StaticFiles(directory=DIR_APP / "static"), name="static")
 app.include_router(rute_halaman.router)
 app.include_router(rute_bersama.router)
+app.include_router(rute_admin.router)
+app.include_router(rute_admin_model.router)
+app.include_router(rute_admin_moderasi.router)
+app.include_router(rute_riwayat.router)
+app.include_router(rute_edukasi.router)
+app.include_router(rute_laporan.router)
 pasang_keamanan(app, pembatas_bawaan())
 pasang_batas_unggahan(app)  # sesudah pasang_keamanan: lapisan paling luar
 

@@ -18,12 +18,17 @@ Variabel lingkungan opsional (semuanya punya nilai bawaan):
 
 | Variabel | Fungsi | Bawaan |
 |---|---|---|
-| `MODEL_PATH` | berkas model teks (`joblib`); jika tidak ada, aplikasi tetap jalan tanpa model | `ml/model/model.joblib` |
-| `METRICS_PATH` | berkas metrik untuk halaman Tentang Model | `ml/model/metrics.json` |
+| `MODEL_PATH` | model cadangan (`joblib`), dipakai hanya jika versi aktif di DB tidak terbaca atau belum ada; tanpa model sama sekali, aplikasi tetap jalan tanpa model teks | kosong (versi terbaru di `ml/model/versi/`) |
+| `DIR_VERSI_MODEL` | folder induk versi model | `ml/model/versi` |
+| `METRICS_PATH` | menimpa berkas metrik untuk halaman Tentang Model | metrik versi yang sedang dipakai |
 | `COOKIE_SECURE` | `1` memaksa atribut `Secure` pada cookie sesi (otomatis aktif di HTTPS) | kosong |
 | `RATE_LIMIT_AKTIF` | `0` mematikan pembatas laju | `1` |
 | `BASE_URL_PUBLIK` | alamat dasar tautan Bagikan, mis. `https://cekdulu.example`. Wajib jika `LINGKUNGAN=produksi` | dari header `Host` (hanya pengembangan) |
 | `LINGKUNGAN` | `produksi` menolak memakai header `Host` untuk tautan Bagikan | kosong (pengembangan) |
+
+Model teks: artefak tiap versi ada di `ml/model/versi/<versi>/{model.joblib,metrics.json}`. Versi yang
+dipakai aplikasi diambil dari baris DB `versi_model.aktif` (diganti Admin di `/admin/model`); `MODEL_PATH`
+hanya cadangan saat DB tidak terbaca. Lihat `ml/README.md`, bagian "Versi model".
 
 Halaman: `/` (Cek), `/tentang-model`, `/h/<token>` (hasil bersama), `/healthz`.
 

@@ -26,6 +26,10 @@ functions/.venv/
 ml/data/raw/
 *.joblib.tmp
 
+# Teks pengguna yang sudah disamarkan (hasil `python -m ml.ekspor_laporan`); jangan pernah di-commit.
+ml/data/laporan_disetujui.csv
+ml/data/laporan_disetujui.csv.tmp
+
 # Editor dan OS
 .vscode/
 .idea/
@@ -42,3 +46,6 @@ CLAUDE.md
 ml/data/*.csv
 !ml/data/contoh_tambahan*.csv
 !ml/data/uji_modus_baru.csv
+
+# Catatan serah terima antarsesi (lokal)
+handoff/

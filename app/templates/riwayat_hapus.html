@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block judul %}Hapus riwayat | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Hapus riwayat saya?</h1>
+<div class="kotak waspada">
+  <p>Semua pemeriksaanmu akan dilepas dari browser ini dan tidak tampil lagi di halaman Riwayat. Ini tidak bisa dibatalkan.</p>
+  <p>Hasil yang sudah kamu bagikan lewat tautan tidak ikut terhapus. Data statistik tanpa identitas tetap ada, tetapi tidak lagi terhubung ke browser ini.</p>
+</div>
+<form method="post" action="/riwayat/hapus" class="aksi">
+  <button type="submit" class="tombol utama">Ya, hapus riwayat saya</button>
+  <a class="tombol" href="/riwayat">Batal</a>
+</form>
+{% endblock %}

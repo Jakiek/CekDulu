@@ -75,14 +75,24 @@ def test_laporan_status_di_luar_daftar(sesi):
 
 
 def test_hanya_satu_versi_model_aktif(sesi):
+    urutan = iter(range(100))
+
     def v(aktif):
-        return VersiModel(nama="m", algoritma="lr", aktif=aktif)
+        return VersiModel(nama=f"m{next(urutan)}", algoritma="lr", aktif=aktif)
 
     sesi.add_all([v(False), v(False)])
     sesi.flush()
     sesi.add_all([v(True)])
     sesi.flush()
     sesi.add(v(True))
+    with pytest.raises(IntegrityError):
+        sesi.flush()
+
+
+def test_nama_versi_model_unik(sesi):
+    sesi.add(VersiModel(nama="sama", algoritma="lr"))
+    sesi.flush()
+    sesi.add(VersiModel(nama="sama", algoritma="svm"))
     with pytest.raises(IntegrityError):
         sesi.flush()
 

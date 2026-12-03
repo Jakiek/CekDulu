@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block judul %}{{ judul }} | CekDulu{% endblock %}
+
+{% block isi %}
+<p class="bantuan"><a href="/edukasi">&larr; Semua modus</a></p>
+<h1 class="judul-modus"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon }}"></use></svg>{{ judul }}</h1>
+{% if isi.ringkasan %}<p class="pengantar">{{ isi.ringkasan }}</p>{% endif %}
+
+{% if isi.ciri %}
+<section class="blok">
+  <h2>Ciri-cirinya</h2>
+  <ul class="alasan">{% for c in isi.ciri %}<li>{{ c }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if isi.yang_harus_dilakukan %}
+<section class="blok">
+  <h2>Yang sebaiknya kamu lakukan</h2>
+  <ul class="alasan">{% for t in isi.yang_harus_dilakukan %}<li>{{ t }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="blok">
+  <h2>Sumber</h2>
+  {% if isi.sumber %}
+  <ul class="sumber">
+    {% for s in isi.sumber %}<li><a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">{{ s.nama }}</a></li>{% endfor %}
+  </ul>
+  {% else %}
+  <p>-</p>
+  <p class="bantuan">Belum ada sumber resmi khusus untuk modus ini; penjelasannya ditulis dari pola umum pesan penipuan.</p>
+  {% endif %}
+</section>
+
+<p><a class="tombol utama" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#kaca-pembesar"></use></svg>Cek pesan yang mencurigakan</a></p>
+{% endblock %}

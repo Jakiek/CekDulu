@@ -10,6 +10,11 @@ Aturan penguncian:
   lengkap (termasuk `contoh_tambahan*.csv`), dan tidak pernah ditimpa.
 - Contoh baru masuk latih. `perluas=True` (`--perluas-uji`) membagi contoh baru secara
   stratified dan menambahkan sebagian ke test set; test set hanya bertambah, `versi_kunci` naik.
+- Sumber bertanda `"hanya_latih": true` di konfigurasi (laporan pengguna, contoh tulisan sendiri)
+  tidak pernah menjadi kandidat uji, baik saat `--buat-pembagian` maupun `--perluas-uji`:
+  contohnya selalu masuk latih dan hash-nya dicatat ke `hash_latih`. Tanda itu menempel pada
+  `Contoh.hanya_latih` (bukan pada nama berkas) dan bertahan lewat dedup: jika teks yang sama ada
+  di sumber bertanda dan tidak bertanda, hasilnya tetap hanya-latih.
 - Contoh baru yang berkonflik label dengan contoh di test set dibuang (test set menang).
 - `versi_praproses` di berkas harus sama dengan `VERSI_PRAPROSES` kode; jika tidak, error
   "versi praproses berubah", bukan "data berubah".
@@ -27,6 +32,7 @@ import argparse
 import csv
 import hashlib
 import json
+import logging
 import os
 from collections import Counter
 from collections.abc import Iterable
@@ -37,6 +43,7 @@ from typing import Any, TextIO
 import numpy as np
 from sklearn.model_selection import train_test_split
 
+from app.ml.model import hash_teks_model
 from app.ml.praproses import VERSI_PRAPROSES, praproses
 
 LABEL_VALID = ("normal", "penipuan", "promo")
@@ -50,10 +57,15 @@ VERSI_SKEMA_PEMBAGIAN = 1
 DIR_ML = Path(__file__).resolve().parent
 DIR_DATA = DIR_ML / "data"
 DIR_MODEL = DIR_ML / "model"
+# Setiap versi model: `ml/model/versi/<versi>/{model.joblib,metrics.json}` (brief Fase 6).
+DIR_VERSI_MODEL = DIR_MODEL / "versi"
 PATH_PEMBAGIAN_DEFAULT = DIR_DATA / "pembagian.json"
 PATH_KONFIGURASI_DEFAULT = DIR_DATA / "konfigurasi.json"
 # Sumber: brief tugas "uji terpisah" (penghitung dan jejak di-commit seperti pembagian.json).
 PATH_JEJAK_UJI_TERPISAH_DEFAULT = DIR_DATA / "uji_terpisah.json"
+
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorData(ValueError):
@@ -76,6 +88,8 @@ class PembagianTidakAda(ErrorData):
 class Contoh:
     teks: str
     label: str
+    # True untuk contoh dari sumber `hanya_latih`: tidak boleh menjadi kandidat test set.
+    hanya_latih: bool = False
 
 
 @dataclass(frozen=True)
@@ -129,6 +143,12 @@ class SumberData:
     kolom_teks: str
     kolom_label: str
     peta_label: dict[str, str] = field(default_factory=dict)
+    # Sumber opsional dilewati bila berkasnya tidak ada (mis. `laporan_disetujui.csv`, yang baru
+    # ada setelah `python -m ml.ekspor_laporan`). Sumber wajib yang hilang tetap error.
+    opsional: bool = False
+    # Contoh dari sumber ini hanya boleh masuk latih (mis. laporan pengguna): tidak pernah
+    # menjadi kandidat test set, baik saat dikunci maupun saat diperluas.
+    hanya_latih: bool = False
 
 
 @dataclass(frozen=True)
@@ -155,8 +175,12 @@ class BarisCsv:
 
 
 def hash_teks(teks: str) -> str:
-    """SHA-256 dari teks setelah `praproses`; identitas sebuah contoh untuk dedup dan split."""
-    return hashlib.sha256(praproses(teks).encode("utf-8")).hexdigest()
+    """SHA-256 dari teks setelah `praproses`; identitas sebuah contoh untuk dedup dan split.
+
+    Definisinya satu: `app.ml.model.hash_teks_model`, yang juga dipakai
+    `app.tugas.daftarkan_model` untuk mencocokkan laporan dengan `hash_latih` sebuah versi.
+    """
+    return hash_teks_model(teks)
 
 
 def _ringkas_pasangan(pasangan: Iterable[tuple[str, str]]) -> str:
@@ -265,8 +289,9 @@ def muat_csv(
 def hapus_duplikat(contoh: list[Contoh]) -> HasilDedup:
     """Hapus duplikat berdasarkan hasil `praproses`.
 
-    Teks yang sama dengan label sama: yang pertama dipertahankan. Teks yang sama dengan
-    label berbeda (konflik): semua barisnya dibuang. Urutan kemunculan pertama dijaga.
+    Teks yang sama dengan label sama: yang pertama dipertahankan, dengan `hanya_latih` True jika
+    salah satu salinannya hanya-latih. Teks yang sama dengan label berbeda (konflik): semua
+    barisnya dibuang. Urutan kemunculan pertama dijaga.
     """
     kelompok: dict[str, list[Contoh]] = {}
     for c in contoh:
@@ -278,7 +303,10 @@ def hapus_duplikat(contoh: list[Contoh]) -> HasilDedup:
             konflik_teks += 1
             konflik_baris += len(baris)
             continue
-        hasil.append(baris[0])
+        pertama = baris[0]
+        if not pertama.hanya_latih and any(c.hanya_latih for c in baris):
+            pertama = replace(pertama, hanya_latih=True)
+        hasil.append(pertama)
         duplikat += len(baris) - 1
     return HasilDedup(hasil, duplikat, konflik_teks, konflik_baris)
 
@@ -389,10 +417,13 @@ def terapkan_pembagian(
 def perluas_uji(contoh: list[Contoh], pembagian: Pembagian) -> Pembagian:
     """Perluas test set dengan contoh baru. Hanya menambah.
 
-    Contoh baru = hash yang tidak ada di test set maupun daftar latih yang tercatat. Contoh baru
-    dibagi stratified per kelas dengan seed dan rasio dari pembagian (jumlah uji per kelas =
-    pembulatan terdekat rasio x jumlah baru di kelas itu). Contoh lama tidak pernah dipindah.
-    `versi_kunci` naik 1 bila ada contoh yang masuk ke test set. `contoh` harus sudah dedup.
+    Contoh baru = hash yang tidak ada di test set maupun daftar latih yang tercatat. Contoh
+    `hanya_latih` (laporan pengguna, dll.) tidak pernah menjadi kandidat uji: hash-nya langsung
+    dicatat ke latih. Kandidat uji dibagi stratified per kelas dengan seed dan rasio dari
+    pembagian (jumlah uji per kelas = pembulatan terdekat rasio x jumlah kandidat di kelas itu).
+    Contoh lama tidak pernah dipindah. `versi_kunci` naik 1 bila ada contoh yang masuk ke test set.
+    Jika semua contoh baru hanya-latih, tidak ada yang diperluas: hanya `hash_latih` bertambah
+    (sama seperti tanpa `--perluas-uji`). `contoh` harus sudah dedup.
     """
     _periksa_versi(pembagian)
     peta = _pastikan_unik(contoh)
@@ -400,10 +431,16 @@ def perluas_uji(contoh: list[Contoh], pembagian: Pembagian) -> Pembagian:
     baru = [peta[h] for h in sorted(peta) if h not in dikenal]
     if not baru:
         return pembagian
+    kandidat = [c for c in baru if not c.hanya_latih]
+    if not kandidat:
+        return replace(
+            pembagian,
+            hash_latih=tuple(sorted({*pembagian.hash_latih, *(hash_teks(c.teks) for c in baru)})),
+        )
     acak = np.random.RandomState(pembagian.seed)
     uji_baru: list[Contoh] = []
     for kelas in LABEL_VALID:
-        grup = [c for c in baru if c.label == kelas]
+        grup = [c for c in kandidat if c.label == kelas]
         jumlah = int(pembagian.rasio_uji * len(grup) + 0.5)
         urutan = acak.permutation(len(grup))
         uji_baru.extend(grup[i] for i in urutan[:jumlah])
@@ -519,6 +556,7 @@ def siapkan_pembagian(
     perluas: bool = False,
     rasio_uji: float = RASIO_UJI_DEFAULT,
     seed: int = SEED_DEFAULT,
+    tulis: bool = True,
 ) -> HasilSiapan:
     """Dedup lalu pisahkan data menurut test set terkunci.
 
@@ -528,7 +566,9 @@ def siapkan_pembagian(
       test set dibuang lebih dulu (test set menang), baru dedup. Contoh baru masuk latih,
       atau, dengan `perluas=True`, sebagian masuk test set (lihat `perluas_uji`).
     Fungsi ini tidak mengubah berkas yang sudah ada; penyimpanan perubahan dilakukan pemanggil
-    lewat `perbarui_pembagian`.
+    lewat `perbarui_pembagian`. Dengan `buat=True` berkas baru ditulis di sini, kecuali
+    `tulis=False`: pemanggil menulisnya sendiri (`simpan_pembagian`) setelah pemeriksaan lain
+    lolos; `HasilSiapan.baru_dibuat` menandai bahwa itu perlu dilakukan.
     """
     path = Path(path)
     if buat and perluas:
@@ -540,9 +580,13 @@ def siapkan_pembagian(
                 "jika sengaja membagi ulang, dan catat alasannya."
             )
         dedup = hapus_duplikat(contoh_mentah)
-        latih, uji = bagi_data(dedup.contoh, rasio_uji=rasio_uji, seed=seed)
+        kandidat = [c for c in dedup.contoh if not c.hanya_latih]
+        latih, uji = bagi_data(kandidat, rasio_uji=rasio_uji, seed=seed)
+        # Contoh hanya-latih tidak ikut dibagi: seluruhnya latih.
+        latih = _urut([*latih, *(c for c in dedup.contoh if c.hanya_latih)])
         pembagian = buat_pembagian(latih, uji, rasio_uji, seed)
-        simpan_pembagian(path, pembagian)
+        if tulis:
+            simpan_pembagian(path, pembagian)
         return HasilSiapan(latih, uji, pembagian, pembagian, dedup, 0, 0, True)
     if not path.exists():
         raise PembagianTidakAda(
@@ -554,6 +598,15 @@ def siapkan_pembagian(
     mentah, konflik = selesaikan_konflik_uji(contoh_mentah, disk)
     dedup = hapus_duplikat(mentah)
     efektif = perluas_uji(dedup.contoh, disk) if perluas else disk
+    # Jaring pengaman kedua: apa pun yang terjadi di `perluas_uji`, contoh hanya-latih yang baru
+    # tidak boleh ada di test set.
+    bocor = {hash_teks(c.teks) for c in dedup.contoh if c.hanya_latih} & (
+        set(efektif.uji) - set(disk.uji)
+    )
+    if bocor:
+        raise PembagianTidakCocok(
+            f"{len(bocor)} contoh hanya-latih (mis. laporan pengguna) masuk test set; ditolak"
+        )
     latih, uji = terapkan_pembagian(dedup.contoh, efektif)
     return HasilSiapan(
         latih, uji, efektif, disk, dedup, konflik, len(efektif.uji) - len(disk.uji), False
@@ -563,10 +616,19 @@ def siapkan_pembagian(
 # --- Sumber data dari konfigurasi atau argumen CLI --------------------------------------
 
 
+def _boolean_opsional(nilai: object, nama: str = "opsional") -> bool:
+    if not isinstance(nilai, bool):
+        raise TypeError(f"'{nama}' harus berupa true atau false")
+    return nilai
+
+
 def muat_konfigurasi(path: str | Path) -> list[SumberData]:
     """Baca `konfigurasi.json`.
 
-    Bentuk: {"sumber": [{"path", "kolom_teks", "kolom_label", "peta_label"}]}.
+    Bentuk: {"sumber": [{"path", "kolom_teks", "kolom_label", "peta_label", "opsional",
+    "hanya_latih"}]}. `opsional` (boolean, bawaan false): jika true dan berkasnya tidak ada,
+    sumber dilewati. `hanya_latih` (boolean, bawaan false): jika true, contoh sumber itu tidak
+    pernah menjadi kandidat test set (lihat docstring modul).
     """
     path = Path(path)
     if not path.is_file():
@@ -579,6 +641,8 @@ def muat_konfigurasi(path: str | Path) -> list[SumberData]:
                 kolom_teks=s["kolom_teks"],
                 kolom_label=s["kolom_label"],
                 peta_label={str(k): str(v) for k, v in s["peta_label"].items()},
+                opsional=_boolean_opsional(s.get("opsional", False), "opsional"),
+                hanya_latih=_boolean_opsional(s.get("hanya_latih", False), "hanya_latih"),
             )
             for s in mentah["sumber"]
         ]
@@ -631,8 +695,18 @@ def muat_semua(sumber: list[SumberData]) -> list[Contoh]:
     if not sumber:
         raise ErrorData("tidak ada sumber data")
     hasil: list[Contoh] = []
+    dilewati = 0
     for s in sumber:
-        hasil.extend(muat_csv(s.path, s.kolom_teks, s.kolom_label, s.peta_label))
+        if s.opsional and not s.path.is_file():
+            logger.info("Sumber opsional dilewati (berkas tidak ada): %s", s.path)
+            dilewati += 1
+            continue
+        contoh = muat_csv(s.path, s.kolom_teks, s.kolom_label, s.peta_label)
+        if s.hanya_latih:
+            contoh = [replace(c, hanya_latih=True) for c in contoh]
+        hasil.extend(contoh)
+    if dilewati == len(sumber):
+        raise ErrorData("tidak ada data: semua sumber bersifat opsional dan berkasnya tidak ada")
     return hasil
 
 

@@ -1,0 +1,12 @@
+<section class="kotak laporan-terima" aria-labelledby="judul-laporan" role="status">
+  <h2 id="judul-laporan" tabindex="-1"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#centang"></use></svg> Terima kasih sudah melapor</h2>
+  {% if baru %}
+  <p>Laporanmu sudah masuk antrean Admin. Kalau disetujui, pesan ini ikut melatih versi model berikutnya.</p>
+  {% else %}
+  <p>Pesan yang sama sudah ada di antrean Admin, jadi tidak kami simpan dua kali. Terima kasih sudah ikut melapor.</p>
+  {% endif %}
+  <p><strong>Teks yang tersimpan:</strong></p>
+  <p class="teks-laporan">{{ teks_tersimpan }}</p>
+  <p class="bantuan">Nomor HP, rekening, email, dan tautan sudah disamarkan. Nama orang tidak disamarkan otomatis, jadi Admin yang membuangnya sebelum dipakai.</p>
+  <p><a class="tombol tautan-lain" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek pesan lain</a></p>
+</section>

@@ -1,0 +1,10 @@
+{# Kotak ringkasan. Konteks: jumlah; oob=True saat dikirim bersama respons HTMX (hx-swap-oob). #}
+<section id="ringkasan-moderasi" class="kartu-form ringkasan-moderasi"{% if oob %} hx-swap-oob="true"{% endif %} aria-labelledby="judul-ringkasan">
+  <h2 id="judul-ringkasan">Ringkasan</h2>
+  <dl class="ringkas">
+    <dt>Menunggu</dt><dd>{{ jumlah.menunggu }}</dd>
+    <dt>Disetujui</dt><dd>{{ jumlah.disetujui }}</dd>
+    <dt>Ditolak</dt><dd>{{ jumlah.ditolak }}</dd>
+    <dt>Data latih belum dipakai</dt><dd>{{ jumlah.data_latih_belum_dipakai }}</dd>
+  </dl>
+</section>

@@ -1,0 +1,162 @@
+[
+  {
+    "modus": "apk",
+    "judul": "APK berkedok kurir, undangan, atau tagihan",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Kamu diberi pesan dari \"kurir\", undangan nikah digital, surat tilang, atau tagihan, lalu disuruh membuka atau memasang sebuah berkas berakhiran .apk. Berkas itu aplikasi Android berbahaya. Setelah terpasang, ia meminta izin akses sehingga foto, SMS, dan kode OTP kamu bisa dicuri.",
+      "ciri": [
+        "Datang lewat WhatsApp, Telegram, SMS, atau e-mail dari nomor yang tidak kamu kenal. Kadang fotonya meniru kenalan atau memakai logo instansi.",
+        "Alasannya macam-macam: paket tertahan atau perlu lihat foto resi, undangan nikah atau buka puasa, surat tilang, tagihan BPJS, PLN, atau pajak.",
+        "Menyuruh kamu segera membuka atau memasang berkas. Nama berkasnya bertema, misalnya \"tagihan\", \"resi\", atau \"undangan\".",
+        "Setelah dipasang, aplikasinya meminta izin membaca atau mengirim SMS dan akses lain.",
+        "Berkas bisa menyamar sebagai dokumen PDF, misalnya \"daftar pesanan\" dari calon pembeli.",
+        "Sering ramai menjelang Ramadan dan Lebaran."
+      ],
+      "yang_harus_dilakukan": [
+        "Jangan buka dan jangan pasang berkas yang dikirim lewat pesan, sekalipun pengirimnya tampak kenal.",
+        "Pasang aplikasi hanya dari toko aplikasi resmi.",
+        "Cek langsung ke sumbernya. Surat tilang resmi dikirim lewat PT Pos Indonesia ke alamatmu, bukan lewat WhatsApp. Untuk BPJS Kesehatan, aplikasi resminya Mobile JKN dan nomor bantuannya 165.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": [
+        {"nama": "BCA, 14 Des 2022: modus kurir paket yang mengirim file APK", "url": "https://www.bca.co.id/en/informasi/awas-modus/2022/12/14/10/11/waspadai-penipuan-dengan-modus-kurir-paket-yang-mengirimkan-file-apk"},
+        {"nama": "Bank Indonesia (Cerita BI), 1 Feb 2023: modus penipuan online lewat file .APK", "url": "https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/modus-penipuan-online-apk.aspx"},
+        {"nama": "KPPN Wates, Kemenkeu, 22 Jan 2025: undangan dan paket berformat APK", "url": "https://djpb.kemenkeu.go.id/kppn/wates/id/data-publikasi/berita-terbaru/3069-phising-penipuan-undangan-apk-paket.html"},
+        {"nama": "Pusiknas Polri, 13 Jun 2025: klik pesan dengan file APK", "url": "https://pusiknas.polri.go.id/detail_artikel/klik_pesan_dengan_file_apk,_hati-hati_uang_terkuras"},
+        {"nama": "Tribratanews Polri, 25 Jan 2024: surat tilang APK ETLE", "url": "https://tribratanews.polri.go.id/blog/none-22/hoaks-surat-tilang-apk-etle-dari-kepolisian-melalui-whatsapp-69366"},
+        {"nama": "Pemprov DKI Jakarta (Jala Hoaks), 3 Feb 2023: tagihan BPJS Kesehatan palsu", "url": "https://jalahoaks.jakarta.go.id/detail/HOAKS-Pesan-Berantai-BPJS-Kesehatan-Meminta-Peserta-Unduh-Aplikasi-Tagihan"},
+        {"nama": "InfoPublik (Dinas Kominfotik Bengkulu), 18 Jul 2023: undangan palsu APK", "url": "https://infopublik.id/kategori/nusantara/759963/marak-penipuan-undangan-palsu-apk-di-bengkulu-kadis-kominfotik-oslita-waspada-cegah-dan-pahami-caranya"},
+        {"nama": "Bank Indonesia (Cerita BI), 13 Mar 2024: telanjur klik APK penipuan", "url": "https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/telanjur-klik-apk-penipuan.aspx"},
+        {"nama": "BCA, 7 Jul 2023: file PDF palsu yang sebenarnya APK", "url": "https://www.bca.co.id/en/informasi/awas-modus/2023/07/07/02/24/waspada-modus-penipuan-file-pdf-palsu"}
+      ]
+    }
+  },
+  {
+    "modus": "qris",
+    "judul": "QRIS palsu",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Kode QRIS palsu dipasang atau disebar supaya pembayaranmu masuk ke rekening penipu, atau supaya kamu membuka tautan yang meminta data pribadi. Dari luar, kodenya bisa tampak biasa.",
+      "ciri": [
+        "Kode disebar lewat media sosial, pesan berantai, atau poster tanpa identitas, dengan iming-iming promo atau ajakan donasi.",
+        "Stiker kode ditempel menimpa kode asli di tempat usaha. Pernah terjadi pada kotak amal: kode asli diganti pihak tidak berwenang sehingga uang masuk ke rekening pelaku.",
+        "Tampilan kode terlihat diubah dan tidak seperti kode QRIS biasa. Kode yang sah menampilkan logo penyelenggara dan keterangan kode NNS di bagian bawahnya.",
+        "Setelah dipindai, kamu dibawa ke sebuah tautan atau diminta mengisi data masuk (login). Kode QRIS yang sah tidak memuat tautan.",
+        "Ada orang yang menunjukkan layar \"bukti transfer\" di ponselnya. Layar itu hanya gambar dan bisa disunting."
+      ],
+      "yang_harus_dilakukan": [
+        "Sebelum membayar, cocokkan nama merchant yang muncul di aplikasi pembayaranmu dengan nama toko tempat kamu berada.",
+        "Jangan isi data masuk atau kata sandi di halaman yang terbuka setelah memindai kode.",
+        "Kalau kamu penjual, pastikan uang sudah masuk lewat notifikasi resmi atau mutasi rekening, bukan dari layar bukti transfer.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": [
+        {"nama": "Bank Indonesia, 11 Apr 2023: siaran pers tentang QRIS merchant yang diganti", "url": "https://www.bi.go.id/id/publikasi/ruang-media/news-release/Pages/sp_259323.aspx"},
+        {"nama": "Bank Indonesia (Cerita BI), 11 Nov 2026: memastikan pembayaran QRIS benar-benar masuk", "url": "https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/cara-memastikan-pembayaran-qris-benar-benar-masuk.aspx"},
+        {"nama": "BCA, 25 Nov 2024: tips aman transaksi QRIS", "url": "https://www.bca.co.id/en/informasi/awas-modus/2024/11/25/12/09/tips-aman-transaksi-qris"},
+        {"nama": "Bank Mandiri, 8 Sep 2025: phishing berkedok QRIS", "url": "https://www.bankmandiri.co.id/en/hati-hati-modus-phishing-berkedok-qris-cara-mencegah-penipuan-digital"}
+      ]
+    }
+  },
+  {
+    "modus": "lowongan",
+    "judul": "Lowongan kerja palsu",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Penipu menawarkan pekerjaan yang terdengar sangat enak, lalu memancing data perbankanmu atau uang setoran. Yang paling sering kini adalah kerja paruh waktu lewat chat atau aplikasi.",
+      "ciri": [
+        "Syarat sangat mudah dan gajinya tidak masuk akal.",
+        "Tawaran datang lewat chat atau media sosial, bukan e-mail resmi perusahaan. Kamu bisa diminta memasang aplikasi khusus.",
+        "Mencatut nama perusahaan atau platform besar, dan menjanjikan penghasilan harian.",
+        "Kamu diminta nomor kartu, OTP, CVV, atau kata sandi.",
+        "Atau kamu diminta menyetor deposit dan didorong mengajak orang lain bergabung dalam sistem berjenjang.",
+        "Bahasanya bombastis, tata bahasanya berantakan, dan kamu terus dikejar lewat chat."
+      ],
+      "yang_harus_dilakukan": [
+        "Jangan pernah memberikan data perbankan, OTP, CVV, atau kata sandi kepada pemberi kerja.",
+        "Waspada kalau diminta menyetor deposit.",
+        "Lowongan yang wajar lewat e-mail, perusahaannya jelas dan bisa dicek di situs resminya, dan yang diminta hanya data seperti CV, domisili, dan nomor telepon.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": [
+        {"nama": "BCA, 10 Feb 2025: tips menghindari lowongan kerja palsu", "url": "https://www.bca.co.id/id/informasi/awas-modus/2025/02/10/09/55/Tips-Menghindari-Lowongan-Kerja-Palsu-yang-Mengincar-Data-Pribadi"},
+        {"nama": "OJK/Satgas PASTI, 21 Mar 2025: penawaran kerja paruh waktu", "url": "https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Blokir-536-Entitas-Ilegal-di-Januari-Februari-2025.aspx"},
+        {"nama": "OJK/Satgas PASTI, 15 Nov 2025: penipuan memakai AI", "url": "https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Imbau-Masyarakat-Waspadai-Penipuan-Menggunakan-AI.aspx"},
+        {"nama": "OJK/Satgas PASTI, 18 Mar 2024: kerja paruh waktu berbasis deposit", "url": "https://ojk.go.id/waspada-investasi/id/siaran-pers/Pages/Satgas-Pasti-Hentikan-Kegiatan-Usaha-Bartle-Bogle-Hegarty-(BBH)-Indonesia-dan-Smart-Wallet.aspx"}
+      ]
+    }
+  },
+  {
+    "modus": "investasi",
+    "judul": "Investasi bodong",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Investasi bodong menjanjikan keuntungan besar dalam waktu singkat. Uang yang kamu setor tidak diputar secara sah dan bisa hilang.",
+      "ciri": [
+        "Menjanjikan keuntungan besar dalam waktu singkat.",
+        "Datang lewat WhatsApp, Telegram, atau media sosial.",
+        "Berlagak sebagai pihak resmi. Pelaku bisa meniru entitas yang berizin, bahkan memakai suara dan wajah tiruan (deepfake).",
+        "Kamu diminta mentransfer modal ke rekening pribadi atau mendaftar lewat sebuah aplikasi.",
+        "Kamu didorong mengajak orang lain bergabung demi bonus."
+      ],
+      "yang_harus_dilakukan": [
+        "Jangan transfer uang ke rekening pribadi untuk berinvestasi.",
+        "Pegang prinsip 2L: legal dan logis. Tanyakan apakah penawarnya berizin dan apakah keuntungan yang dijanjikan masuk akal.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": [
+        {"nama": "OJK/Satgas PASTI, 21 Mar 2025: tawaran investasi ilegal", "url": "https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Blokir-536-Entitas-Ilegal-di-Januari-Februari-2025.aspx"},
+        {"nama": "OJK/Satgas PASTI, 15 Nov 2025: penipuan memakai AI", "url": "https://ojk.go.id/id/berita-dan-kegiatan/info-terkini/Pages/Satgas-PASTI-Imbau-Masyarakat-Waspadai-Penipuan-Menggunakan-AI.aspx"},
+        {"nama": "OJK/Satgas PASTI, 18 Mar 2024: prinsip legal dan logis", "url": "https://ojk.go.id/waspada-investasi/id/siaran-pers/Pages/Satgas-Pasti-Hentikan-Kegiatan-Usaha-Bartle-Bogle-Hegarty-(BBH)-Indonesia-dan-Smart-Wallet.aspx"}
+      ]
+    }
+  },
+  {
+    "modus": "judol",
+    "judul": "Judi online",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Promosi judi online disebar lewat grup chat, media sosial, dan kolom komentar, sering dibungkus sebagai hiburan atau giveaway supaya tidak tampak seperti iklan judi.",
+      "ciri": [
+        "Disebar lewat grup WhatsApp dan Telegram, media sosial, dan kolom komentar.",
+        "Disamarkan sebagai hiburan, meme, atau giveaway palsu.",
+        "Bahasanya membujuk: bonus besar dan \"peluang menang mudah\".",
+        "Tautannya menyerupai laman resmi. Kamu diajak mendaftar, lalu setor deposit.",
+        "Akun otomatis (bot) membanjiri kolom komentar dengan promosi. Kata kunci dan tagarnya sering diganti, dan ejaannya dibelokkan supaya lolos penyaringan."
+      ],
+      "yang_harus_dilakukan": [
+        "Jangan klik tautannya, jangan mendaftar, dan jangan setor deposit.",
+        "Jangan membalas atau meneruskan pesannya ke orang lain.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": [
+        {"nama": "Kemkomdigi (InfoPublik), 11 Nov 2024: blokir konten judol dan imbauan publik", "url": "https://infopublik.id/kategori/siaran-pers/884970/siaran-pers-tiga-hari-kemkomdigi-blokir-94720-konten-judol-publik-agar-hati-hati"},
+        {"nama": "InfoPublik, 11 Nov 2024: modus baru judi online di media sosial", "url": "https://infopublik.id/kategori/stop-judi-online/885010/hati-hati-modus-baru-judi-online-mengintai-pengguna-media-sosial"},
+        {"nama": "Kemkomdigi (InfoPublik), 29 Jun 2026: modus baru judi online di kolom komentar", "url": "https://infopublik.id/kategori/siaran-pers/976515/siaran-pers-kemkomdigi-bongkar-modus-baru-judi-online-jaringan-internasional-serbu-kolom-komentar-media-sosial"}
+      ]
+    }
+  },
+  {
+    "modus": "hadiah",
+    "judul": "Hadiah atau undian palsu",
+    "diterbitkan": true,
+    "isi": {
+      "ringkasan": "Pesan yang mengaku kamu menang hadiah atau undian, padahal kamu tidak pernah ikut. Tujuannya membuatmu mengklik tautan, memberikan data, atau mengirim uang.",
+      "ciri": [
+        "Kamu dikabari \"menang\" atau \"terpilih\" untuk sesuatu yang tidak pernah kamu ikuti.",
+        "Ada tautan atau nomor yang harus kamu hubungi untuk \"mengambil\" hadiahnya.",
+        "Nama bank, toko, atau instansi dicatut, tetapi nama situsnya tidak cocok dengan yang asli.",
+        "Pesannya mendesak dan menyuruh kamu bertindak sekarang juga.",
+        "Giveaway palsu juga dipakai untuk menyamarkan promosi judi online."
+      ],
+      "yang_harus_dilakukan": [
+        "Jangan klik tautan di pesan itu dan jangan hubungi nomor yang tercantum.",
+        "Jangan mengirim uang atau data pribadi untuk \"menebus\" hadiah.",
+        "Kalau menyebut nama bank atau perusahaan, cek langsung lewat aplikasi atau situs resminya, bukan lewat tautan di pesan.",
+        "Laporkan ke bank kamu atau ke IASC/OJK."
+      ],
+      "sumber": []
+    }
+  }
+]

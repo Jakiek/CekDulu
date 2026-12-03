@@ -202,7 +202,12 @@ def test_hash_sesi_sha256():
 @pytest.mark.parametrize(
     ("akhir", "terlarang", "diharapkan"),
     [
-        ("https://wa.me/6281234567890", "6281234567890", "https://wa.me/[angka]"),
+        ("https://wa.me/6281234567890", "6281234567890", "https://wa.me/[nomor HP]"),
+        (
+            "https://situs.co.id/halo dunia/6281234567890",
+            "6281234567890",
+            "https://situs.co.id/halo%20dunia/[nomor HP]",
+        ),
         ("https://situs.co.id/u/budi@mail.com", "budi@mail.com", "https://situs.co.id/u/[email]"),
         ("https://situs.co.id/u/budi%40mail.com", "budi", "https://situs.co.id/u/[email]"),
         ("https://bank.co.id/rekening/1234567890123", "1234567890123", None),

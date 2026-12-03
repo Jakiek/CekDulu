@@ -24,7 +24,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db import ambil_sesi
 from app.format_id import nama_algoritma, tanggal_indonesia
-from app.routes import DIR_APP, adalah_htmx, templates
+from app.ml.model import NAMA_BERKAS_METRICS, daftar_versi_disk, dir_versi
+from app.routes import adalah_htmx, templates
 from app.services.analisis_tautan import HasilAnalisisUrl
 from app.services.gambar_qr import TENGGAT_ANTRE_DETIK, GambarDitolak, PemeriksaanGambarPenuh
 from app.services.pemeriksaan import (
@@ -37,6 +38,12 @@ from app.services.pemeriksaan import (
 from app.services.pemeriksaan_qr import HasilGambarQr, periksa_gambar_qr
 from app.services.putusan import PENENANG, TINDAKAN
 from app.services.qris import HasilQris
+from app.services.versi_model import (
+    PenyediaModel,
+    catat_versi_pemeriksaan,
+    dir_versi_bawaan,
+    model_aktif,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -47,8 +54,6 @@ BYTE_TOKEN_SESI = 16
 # Keputusan desain: 5000 karakter x paling banyak 12 byte (emoji ter-URL-encode) = 60.000 < 64 KiB.
 BATAS_BODY_FORM = 64 * 1024
 BATAS_KOLOM_FORM = 20
-PATH_MODEL_BAWAAN = DIR_APP.parent / "ml" / "model" / "model.joblib"
-PATH_METRICS_BAWAAN = DIR_APP.parent / "ml" / "model" / "metrics.json"
 
 _POLA_TOKEN_SESI = re.compile(r"[A-Za-z0-9_-]{22}")
 _AWAL_PEMICU = "Kata yang memicu:"
@@ -148,7 +153,13 @@ def ambil_token_sesi(request: Request) -> tuple[str, str | None]:
 
 
 def _cookie_aman(request: Request) -> bool:
-    return request.url.scheme == "https" or os.environ.get("COOKIE_SECURE") == "1"
+    """Secure jika https, `COOKIE_SECURE=1`, atau `LINGKUNGAN=produksi` (uvicorn di belakang
+    Caddy hanya melihat http, jadi skema saja tidak cukup di produksi)."""
+    return (
+        request.url.scheme == "https"
+        or os.environ.get("COOKIE_SECURE") == "1"
+        or os.environ.get("LINGKUNGAN", "").lower() == "produksi"
+    )
 
 
 def _pasang_cookie(respons: Response, request: Request, token: str) -> None:
@@ -286,10 +297,12 @@ async def cek(request: Request, sesi: SesiDB) -> Response:
         pesan = f"Teks terlalu panjang. Maksimal {PANJANG_TEKS_MAKS} karakter."
         return _respons_cek(request, {"pesan": pesan}, "", 413, None)
 
+    model = await model_aktif(request)
     try:
-        hasil = await periksa_teks(sesi, teks, request.app.state.model, hash_sesi(token))
+        hasil = await periksa_teks(sesi, teks, model, hash_sesi(token))
     except TeksTidakValid as galat:
         return _respons_cek(request, {"pesan": str(galat)}, teks, 422, token_baru)
+    await catat_versi_pemeriksaan(sesi, hasil.pemeriksaan_id, model)
     return _respons_cek(request, konteks_hasil(hasil), teks, 200, token_baru)
 
 
@@ -409,8 +422,9 @@ async def cek_qr(request: Request, sesi: SesiDB) -> Response:
     if data is None:
         return _respons_qr(request, {"pesan": PESAN_QR_BELUM_DIPILIH}, 400, token_baru)
 
+    model = await model_aktif(request)
     try:
-        hasil = await periksa_gambar_qr(sesi, data, request.app.state.model, hash_sesi(token))
+        hasil = await periksa_gambar_qr(sesi, data, model, hash_sesi(token))
     except GambarDitolak as galat:
         return _respons_qr(request, {"pesan": galat.pesan}, 400, token_baru)
     except PemeriksaanGambarPenuh:
@@ -421,6 +435,8 @@ async def cek_qr(request: Request, sesi: SesiDB) -> Response:
         return _respons_qr(request, {"pesan": PESAN_QR_ISI_TIDAK_VALID}, 422, token_baru)
     if hasil.status == "tidak_terbaca":
         return _respons_qr(request, {"pesan": PESAN_QR_TIDAK_TERBACA}, 422, token_baru)
+    if hasil.status == "isi" and hasil.pemeriksaan_id is not None:
+        await catat_versi_pemeriksaan(sesi, hasil.pemeriksaan_id, model)
     return _respons_qr(request, konteks_gambar_qr(hasil), 200, token_baru)
 
 
@@ -549,10 +565,29 @@ def _ringkas_metrics(m: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+async def path_metrics_aktif(request: Request) -> Path | None:
+    """`metrics.json` model yang sedang dipakai.
+
+    Urutan: `METRICS_PATH` (override operator), versi aktif menurut `PenyediaModel`, lalu versi
+    terbaru di folder versi (aplikasi tanpa penyedia, mis. diuji tanpa lifespan atau DB).
+    """
+    dari_env = os.environ.get("METRICS_PATH")
+    if dari_env:
+        return Path(dari_env)
+    penyedia: PenyediaModel | None = getattr(request.app.state, "penyedia_model", None)
+    if penyedia is not None:
+        await penyedia.ambil()
+        if penyedia.path_metrics is not None:
+            return penyedia.path_metrics
+    dasar = dir_versi_bawaan()
+    terbaru = daftar_versi_disk(dasar)
+    return dir_versi(dasar, terbaru[0]) / NAMA_BERKAS_METRICS if terbaru else None
+
+
 @router.get("/tentang-model", response_class=HTMLResponse)
 async def tentang_model(request: Request) -> Response:
-    path = Path(os.environ.get("METRICS_PATH") or PATH_METRICS_BAWAAN)
-    metrics = muat_metrics(path)
+    path = await path_metrics_aktif(request)
+    metrics = muat_metrics(path) if path is not None else None
     return templates.TemplateResponse(
         request,
         "tentang_model.html",

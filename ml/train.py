@@ -15,7 +15,8 @@ Alur (urutan ini menjaga agar test set tidak bocor):
    Latih ulang pemenang pada seluruh data latih, dibungkus
    `CalibratedClassifierCV(method="sigmoid", cv=5)`.
 5. Evaluasi satu kali di test set terkunci, naikkan `jumlah_evaluasi_test`, simpan
-   `model.joblib` dan `metrics.json`. Dengan `--tanpa-test` langkah 5 dilewati sama sekali
+   `model.joblib` dan `metrics.json` di `ml/model/versi/<versi>/` (atau `--keluaran-model`).
+   Dengan `--tanpa-test` langkah 5 dilewati sama sekali
    (eksperimen: hanya CV, test set tidak disentuh, tidak ada model yang ditulis).
 6. Jika konfigurasi punya kunci `uji_terpisah`, setiap set terpisah (modus baru, dll.) diperiksa
    tumpang tindihnya dengan latih dan test set utama sebelum CV, lalu dievaluasi sekali setelah
@@ -57,14 +58,18 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 from sklearn.svm import LinearSVC
 
 from app.ml.model import (
+    NAMA_BERKAS_METRICS,
+    NAMA_BERKAS_MODEL,
     NAMA_FITUR_KARAKTER,
     NAMA_FITUR_KATA,
     NAMA_LANGKAH_FITUR,
     NAMA_LANGKAH_KLASIFIKASI,
+    NamaVersiTidakValid,
+    dir_versi,
 )
 from app.ml.praproses import VERSI_PRAPROSES, praproses
 from ml.dataset import (
-    DIR_MODEL,
+    DIR_VERSI_MODEL,
     LABEL_VALID,
     PATH_PEMBAGIAN_DEFAULT,
     RASIO_UJI_DEFAULT,
@@ -80,6 +85,7 @@ from ml.dataset import (
     perbarui_pembagian,
     ringkasan_hash,
     siapkan_pembagian,
+    simpan_pembagian,
     sumber_dari_args,
     tambah_argumen_data,
     uji_terpisah_dari_args,
@@ -273,12 +279,30 @@ def hitung_near_duplikat(
 
 
 def _baca_metrics_lama(path: Path) -> dict[str, Any] | None:
-    """`metrics.json` dari pelatihan sebelumnya (akan ditimpa); None jika belum ada atau rusak."""
+    """`metrics.json` dari pelatihan sebelumnya; None jika belum ada atau rusak."""
     try:
         isi = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
     return isi if isinstance(isi, dict) else None
+
+
+def _metrics_lama_gabungan(dir_tujuan: Path) -> dict[str, Any] | None:
+    """Hasil `uji_terpisah` yang pernah tercatat, dari `metrics.json` di `dir_tujuan` dan, bila
+    `dir_tujuan` berada di dalam sebuah folder bernama `versi`, dari semua versi saudaranya.
+
+    Dipakai `periksa_jejak_tidak_hilang`: penghitung evaluasi set uji terpisah tidak boleh mulai
+    dari 0 hanya karena versi baru ditulis ke folder yang kosong.
+    """
+    kandidat = [dir_tujuan / NAMA_BERKAS_METRICS]
+    if dir_tujuan.parent.name == DIR_VERSI_MODEL.name and dir_tujuan.parent.is_dir():
+        kandidat += sorted(dir_tujuan.parent.glob(f"*/{NAMA_BERKAS_METRICS}"))
+    tercatat: dict[str, Any] = {}
+    for path in kandidat:
+        isi = _baca_metrics_lama(path)
+        if isi and isinstance(isi.get("uji_terpisah"), dict):
+            tercatat.update(isi["uji_terpisah"])
+    return {"uji_terpisah": tercatat} if tercatat else None
 
 
 def _simpan_bundle(bundle: dict[str, Any], path: Path) -> None:
@@ -287,10 +311,35 @@ def _simpan_bundle(bundle: dict[str, Any], path: Path) -> None:
     os.replace(sementara, path)
 
 
+def _tentukan_tujuan(
+    versi: str, dir_model: Path | None, dir_versi_dasar: Path, tanpa_test: bool
+) -> Path:
+    """Folder keluaran: `dir_model` jika diberikan, selain itu `dir_versi_dasar / versi`.
+
+    Folder yang sudah berisi `model.joblib` atau `metrics.json` tidak pernah ditimpa, baik jalur
+    bawaan maupun `--keluaran-model` (versi yang sudah didaftarkan harus tetap sama dengan
+    artefaknya). Dicek sebelum CV dan sebelum test set disentuh.
+    """
+    try:
+        bawaan = dir_versi(dir_versi_dasar, versi)
+    except NamaVersiTidakValid as galat:
+        raise ErrorData(f"nama versi tidak valid: {versi!r} ({galat})") from galat
+    tujuan = dir_model if dir_model is not None else bawaan
+    if not tanpa_test and any(
+        os.path.lexists(tujuan / nama) for nama in (NAMA_BERKAS_MODEL, NAMA_BERKAS_METRICS)
+    ):
+        raise ErrorData(
+            f"versi {versi} sudah ada di {tujuan}; versi yang sudah dibuat tidak ditimpa. "
+            "Pakai --versi atau --keluaran-model lain, atau hapus folder itu secara sengaja."
+        )
+    return tujuan
+
+
 def jalankan_pelatihan(
     contoh_mentah: list[Contoh],
     *,
-    dir_model: Path,
+    dir_model: Path | None = None,
+    dir_versi_dasar: Path = DIR_VERSI_MODEL,
     path_pembagian: Path,
     seed: int = SEED_DEFAULT,
     rasio_uji: float = RASIO_UJI_DEFAULT,
@@ -303,6 +352,10 @@ def jalankan_pelatihan(
 ) -> dict[str, Any]:
     """Seluruh alur pelatihan. Mengembalikan isi `metrics.json`.
 
+    Keluaran ditulis ke `dir_model` bila diberikan; jika tidak, ke `dir_versi_dasar / <versi>`
+    (nama versi divalidasi `POLA_NAMA_VERSI`). Folder versi yang sudah berisi model tidak
+    ditimpa: versi yang sudah didaftarkan harus tetap sama dengan artefaknya.
+
     Dengan `tanpa_test=True` hanya CV yang dijalankan: test set tidak dievaluasi, model dan
     metrics tidak ditulis, dan `pembagian.json` tidak diubah (kecuali dibuat lewat
     `buat_pembagian`). Hasilnya berupa dict CV saja, dan `uji_terpisah` diabaikan.
@@ -313,6 +366,8 @@ def jalankan_pelatihan(
     """
     if tanpa_test and perluas_uji:
         raise ErrorData("--tanpa-test tidak bisa bersama --perluas-uji (test set tidak disentuh)")
+    # `tulis=False`: `pembagian.json` baru ditulis setelah pemeriksaan "versi sudah ada" lolos,
+    # supaya pelatihan yang ditolak karena itu tidak meninggalkan test set yang terkunci.
     siap = siapkan_pembagian(
         contoh_mentah,
         path_pembagian,
@@ -320,6 +375,7 @@ def jalankan_pelatihan(
         perluas=perluas_uji,
         rasio_uji=rasio_uji,
         seed=seed,
+        tulis=False,
     )
     if siap.konflik_dengan_uji:
         warnings.warn(
@@ -331,6 +387,11 @@ def jalankan_pelatihan(
     latih, uji, pembagian, dedup = siap.latih, siap.uji, siap.pembagian, siap.dedup
     pastikan_tidak_bocor(latih, uji)
     _pastikan_cukup_data(latih)
+    hash_dataset = ringkasan_hash([*latih, *uji])
+    versi = versi or f"{datetime.now(UTC):%Y%m%d}-{hash_dataset[:8]}"
+    tujuan = _tentukan_tujuan(versi, dir_model, dir_versi_dasar, tanpa_test)
+    if siap.baru_dibuat:  # sesudah "versi sudah ada" lolos, sebelum pemeriksaan set uji terpisah
+        simpan_pembagian(path_pembagian, siap.pembagian)
     set_terpisah = []
     jejak_lama = None
     if uji_terpisah and not tanpa_test:
@@ -349,7 +410,7 @@ def jalankan_pelatihan(
             [st.spec.nama for st in set_terpisah],
             jejak_lama,
             path_jejak_uji_terpisah,
-            _baca_metrics_lama(dir_model / "metrics.json"),
+            _metrics_lama_gabungan(tujuan),
         )
 
     teks_latih = [c.teks for c in latih]
@@ -386,8 +447,6 @@ def jalankan_pelatihan(
 
     sekarang = datetime.now(UTC)
     tanggal = sekarang.isoformat(timespec="seconds")
-    hash_dataset = ringkasan_hash([*latih, *uji])
-    versi = versi or f"{sekarang:%Y%m%d}-{hash_dataset[:8]}"
     kelas = [str(k) for k in pipeline.classes_]
     metrics = {
         "versi": versi,
@@ -430,9 +489,9 @@ def jalankan_pelatihan(
         "hash_latih": sorted(hash_teks(c.teks) for c in latih),
         "hash_test_set": pembagian_final.hash_test_set,
     }
-    dir_model.mkdir(parents=True, exist_ok=True)
-    _simpan_bundle(bundle, dir_model / "model.joblib")
-    (dir_model / "metrics.json").write_text(
+    tujuan.mkdir(parents=True, exist_ok=True)
+    _simpan_bundle(bundle, tujuan / NAMA_BERKAS_MODEL)
+    (tujuan / NAMA_BERKAS_METRICS).write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return metrics
@@ -441,7 +500,18 @@ def jalankan_pelatihan(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Latih model klasifikasi pesan CekDulu.")
     tambah_argumen_data(parser)
-    parser.add_argument("--keluaran-model", type=Path, default=DIR_MODEL)
+    parser.add_argument(
+        "--keluaran-model",
+        type=Path,
+        default=None,
+        help="folder keluaran (bawaan: ml/model/versi/<versi>/)",
+    )
+    parser.add_argument(
+        "--dir-versi",
+        type=Path,
+        default=DIR_VERSI_MODEL,
+        help="folder induk versi (bawaan: ml/model/versi); dipakai bila tanpa --keluaran-model",
+    )
     parser.add_argument("--pembagian", type=Path, default=PATH_PEMBAGIAN_DEFAULT)
     parser.add_argument("--seed", type=int, default=SEED_DEFAULT)
     parser.add_argument("--rasio-uji", type=float, default=RASIO_UJI_DEFAULT)
@@ -467,6 +537,7 @@ def main(argv: list[str] | None = None) -> int:
         metrics = jalankan_pelatihan(
             contoh,
             dir_model=args.keluaran_model,
+            dir_versi_dasar=args.dir_versi,
             path_pembagian=args.pembagian,
             seed=args.seed,
             rasio_uji=args.rasio_uji,
@@ -483,8 +554,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.tanpa_test:
         print(json.dumps(metrics, indent=2, ensure_ascii=False))
         return 0
-    print(f"Model {metrics['versi']} ({metrics['algoritma']}) disimpan di {args.keluaran_model}")
-    print(f"Metrik test set: lihat {args.keluaran_model / 'metrics.json'}")
+    lokasi = args.keluaran_model or args.dir_versi / metrics["versi"]
+    print(f"Model {metrics['versi']} ({metrics['algoritma']}) disimpan di {lokasi}")
+    print(f"Metrik test set: lihat {lokasi / NAMA_BERKAS_METRICS}")
     return 0
 
 

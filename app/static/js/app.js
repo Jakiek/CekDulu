@@ -144,3 +144,26 @@ document.addEventListener("htmx:afterSettle", function (e) {
     }).catch(function () {});
   });
 })();
+
+// Formulir "Laporkan": setelah dimuat lewat HTMX ke wadah #laporan, isi kotak teksnya dari kotak
+// pesan di beranda (selector di atribut data-isi-dari; hasil QR tidak memasangnya, jadi kosong),
+// lalu pindahkan fokus ke judul formulir atau ucapan terima kasih. Teks hanya disalin di browser;
+// tidak dikirim ke server sebelum pengguna mencentang persetujuan dan menekan "Kirim laporan".
+document.addEventListener("htmx:afterSettle", function (e) {
+  var wadah = e.detail && e.detail.target;
+  if (!wadah || wadah.id !== "laporan") return;
+  var isian = wadah.querySelector("textarea[name='teks']");
+  var selector = wadah.getAttribute("data-isi-dari");
+  if (isian && selector && !isian.value) {
+    var sumber = document.querySelector(selector);
+    if (sumber && sumber !== isian && sumber.value) {
+      var batas = parseInt(isian.getAttribute("maxlength"), 10);
+      isian.value = batas > 0 ? sumber.value.slice(0, batas) : sumber.value;
+    }
+  }
+  var judul = wadah.querySelector("#judul-laporan");
+  if (!judul) return;
+  var kurangiGerak = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  judul.focus({ preventScroll: true });
+  judul.scrollIntoView({ block: "start", behavior: kurangiGerak ? "auto" : "smooth" });
+});
