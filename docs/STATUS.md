@@ -78,7 +78,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 
 1. Repo publik https://github.com/Jakiek/CekDulu dibuat ulang 3 Des 2026 dengan riwayat bersih, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 47037186214 di repo baru: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
-3. Budget alert Azure **sebelum** resource lain apa pun (butuh `az login` ulang, langganan, dan nominal dari pemilik).
+3. Deploy Azure 1 VM: skrip di `infra/` siap, **apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
 4. Fase 1 dimulai dengan riset dataset (`peneliti`: lisensi dan jumlah per kelas).
 
 ## Menunggu pemilik
@@ -87,7 +87,6 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - Konfirmasi NIU `543697` untuk nama branch.
 - PR `543697` → `main` (menunggu persetujuan pemilik). Pages dari `/docs` juga akan menerbitkan `docs/STATUS.md` dan `docs/rancangan/`; putuskan apakah itu boleh publik.
 - Langganan Azure untuk pengembangan: `DTETI-LabIT` atau Azure for Students pribadi, beserta region dan resource group yang boleh dipakai.
-- Batas anggaran untuk budget alert (dan apakah akunmu berhak membuat budget di langganan departemen).
 - Konfirmasi departemen soal layanan Azure yang tersedia dan deploy akhir di akun departemen.
 - Nama pemegang hak cipta di `LICENSE` (sementara `Jakiek`).
 
@@ -97,6 +96,11 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 
 ## Keputusan yang sudah diambil
 
+- **3 Des 2026, keputusan pemilik (Azure):**
+  - Deploy diturunkan ke **1 VM** karena langganan lab hanya mengizinkan 1 VM. Multi-VM + LB menjadi rencana pengembangan (rancangan §3).
+  - Langganan `DTETI-LabIT`, RG bersama `Resource_Group_25-27` (japanwest), peran "Praktikan" (tidak boleh membuat/menghapus RG), VM `Standard_B2ls_v2`, prefiks `reguler-kelompok-27-CD`, tag `proyek=cekdulu`.
+  - **Budget alert opsional**, karena pengawasan biaya diurus asprak. Keputusan ini menggantikan aturan "budget alert sebelum resource pertama".
+  - Apply ke Azure ditunda sampai pemilik konfirmasi.
 - **1 Des 2026, arahan pemilik:** fokus ke kode aplikasi secara keseluruhan; **Azure ditunda** (budget alert dan resource menunggu arahan berikutnya). Centsible (`Senpro/Senior-Project_Centsible`, catatan di `catatan-pribadi/centsible_analysis.md`) dipakai sebagai pembanding: tiru lapisan service yang rapi, harness evaluasi model dengan hasil per versi, coverage gate, dan DB test yang ikut berjalan di CI; hindari lingkup berlebihan, issue ditutup tanpa bukti, dan klaim dataset/uji coba yang tidak dijalankan.
 - **Urutan kerja kode:** Fase 2 (analisis tautan, SSRF, APK) didahulukan karena tidak butuh data, berjalan paralel dengan riset dataset; lalu lapisan DB, Fase 1 (model), Fase 3 (halaman + Bagikan), Fase 5 (QR), Fase 6.
 - **Catatan untuk route/infra Fase 3–4 (dari peninjau):**

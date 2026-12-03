@@ -191,7 +191,7 @@ Jadi pindah ke multi-VM hanya mengubah infrastruktur, bukan kode.
 **Rencana IP dan subnetting:** tabel seperti latihan VLSM di `Modul 3` (alamat jaringan, broadcast, rentang host, jumlah host per subnet) untuk snet-app dan subnet rencana pengembangan. Azure mencadangkan 5 alamat per subnet.
 
 **Catatan biaya dan kebijakan:**
-- Budget alert dipasang **sebelum** resource lain.
+- Budget alert **opsional** (keputusan pemilik 3 Des 2026): pengawasan biaya langganan lab diurus asprak. Skrip `infra/00_budget.sh` tetap tersedia bila dibutuhkan.
 - Satu VM `Standard_B2ls_v2` di `japanwest`, di resource group bersama `Resource_Group_25-27` (peran "Praktikan": boleh membuat resource, tidak boleh membuat atau menghapus RG). Ukuran sama dengan VM kelompok lain di RG itu (dibaca lewat `az vm list`, 3 Des 2026). Nama resource berprefiks `reguler-kelompok-27-CD`, bertag `proyek=cekdulu`. [placeholder: harga per jam dari Azure Pricing Calculator]
 - VM di-*deallocate* saat tidak dipakai. Disk dan IP publik statis tetap ditagih (pelajaran dari Centsible).
 - Setelah responsi, hapus resource yang tidak dipakai lagi (`Modul 4 hlm. 12–13`, "LANGKAH PENUTUPAN (WAJIB)").
@@ -418,7 +418,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Fase 4: Docker dan deploy awal ke Azure (jangan ditunda ke akhir)
 - [ ] Dockerfile multi-stage (image kecil, non-root), docker-compose (app + db + caddy)
 - [ ] CI: build lalu push ke GHCR
-- [ ] Skrip `infra/` (Azure CLI): budget alert, VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
+- [ ] Skrip `infra/` (Azure CLI): budget alert (opsional), VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
 - [ ] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
 - [ ] Tabel rencana IP (subnetting) dan diagram topologi
 - [ ] Deploy container ke VM; DB hanya di jaringan Docker internal
