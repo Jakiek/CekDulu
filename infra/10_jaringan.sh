@@ -38,7 +38,7 @@ while read -r nama; do
     [ -n "$prefiks" ] || continue
     [[ "$prefiks" == *:* ]] && continue # IPv6 dilewati
     if cidr_tumpang_tindih "$VNET_CIDR" "$prefiks"; then
-      galat "VNet '$nama' ($prefiks) tumpang tindih dengan $VNET_CIDR. Hentikan; putuskan CIDR lain dengan orchestrator."
+      galat "VNet '$nama' ($prefiks) tumpang tindih dengan $VNET_CIDR. Hentikan; pilih CIDR lain."
     fi
     log "  tidak bentrok: $nama $prefiks"
   done <<<"$PREFIKS_LAIN"

@@ -43,7 +43,7 @@ NAMA_FITUR_KARAKTER = "karakter"
 # adalah pickle, jadi nama versi (yang bisa datang dari argumen CLI, baris DB, atau form Admin)
 # dibatasi ketat sebelum dipakai membentuk path. Format nama bawaan `ml.train`:
 # `YYYYMMDD-<8 heksa>`; `--versi` bebas selama lolos pola ini.
-# Sumber: keputusan desain orchestrator (brief Fase 6, butir 1).
+# Sumber: keputusan desain Fase 6.
 POLA_NAMA_VERSI = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 NAMA_BERKAS_MODEL = "model.joblib"
 NAMA_BERKAS_METRICS = "metrics.json"

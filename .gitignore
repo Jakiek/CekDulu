@@ -39,8 +39,6 @@ ml/data/laporan_disetujui.csv.tmp
 
 # Catatan pribadi (tidak dipublikasikan)
 catatan-pribadi/
-.claude/
-CLAUDE.md
 *.zip
 
 # Data mentah dataset publik (diunduh lewat ml/data/unduh.py; lihat ml/data/LISENSI.md).

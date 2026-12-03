@@ -71,7 +71,7 @@ BATAS_PIKSEL = 25_000_000
 # Sumber: brief ("sisi maksimal ~1600 px") untuk skala utama pembacaan.
 SISI_MAKS = 1600
 # [placeholder: 2400 = 1,5 x SISI_MAKS; skala kedua untuk foto besar agar QR kecil yang padat
-# (QRIS) masih terbaca. Semula 3200, diturunkan atas temuan peninjau: kerja detektor naik
+# (QRIS) masih terbaca. Semula 3200, diturunkan atas temuan tinjauan kode: kerja detektor naik
 # cepat dengan jumlah piksel. Ditetapkan eksekutor, perlu dikonfirmasi dengan foto HP nyata.]
 SISI_MAKS_ASLI = SISI_MAKS * 3 // 2
 # [placeholder: 5 = sisi panjang paling banyak 5x sisi pendek. Acuan: tangkapan layar HP ~1:2,2,
@@ -83,7 +83,7 @@ RASIO_SISI_MAKS = 5
 SISI_MIN = 21
 
 # Proses anak pembaca QR (lihat docstring modul dan ``pekerja_qr``).
-# Sumber: arahan peninjau (tenggat keras 4-5 detik). Dekode normal 4000x3000: <1 detik.
+# Sumber: arahan tinjauan kode (tenggat keras 4-5 detik). Dekode normal 4000x3000: <1 detik.
 TENGGAT_DEKODE_DETIK = 5.0
 # [placeholder: 15 detik; waktu menunggu anak selesai mengimpor OpenCV/Pillow. Ditetapkan
 # eksekutor; impor di mesin pengembangan ~0,4 detik, VM B1s lebih lambat.]
@@ -93,7 +93,7 @@ TENGGAT_MULAI_DETIK = 15.0
 # sampai >1 GB (72 s) sebelum diberi batas. Ditetapkan eksekutor.]
 BATAS_MEMORI_TAMBAHAN_BYTE = 512 * 1024 * 1024
 # [placeholder: pekerja didaur ulang setelah 50 permintaan (bersihkan fragmentasi memori native);
-# angka "misalnya 50" dari arahan peninjau.]
+# angka "misalnya 50" dari arahan tinjauan kode.]
 DAUR_ULANG_PERMINTAAN = 50
 # [placeholder: 2 pekerja bersamaan; membatasi memori dan CPU. Ditetapkan eksekutor.]
 MAKS_DEKODE_BERSAMAAN = 2

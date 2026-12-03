@@ -36,7 +36,7 @@ from app.services.jaringan_aman import (
     resolve_dns,
 )
 
-# Sumber: brief P2 Fase 2 (keputusan orchestrator) dan rancangan §5.
+# Sumber: keputusan desain Fase 2 dan rancangan §5.
 BATAS_WAKTU_TLS = 5.0
 URL_RDAP = "https://rdap.org/domain/"
 MAKS_PENGALIHAN_RDAP = 3

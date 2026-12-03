@@ -15,7 +15,7 @@ Folder ini tidak memuat berkas dataset. Repo hanya berisi skrip unduh dan catata
   berisi `dataset_sms_spam_v1.csv` (130.038 byte) dan `penjelasan.txt` (514 byte).
 - Format: ZIP berisi CSV `dataset_sms_spam_v1.csv`, kolom `Teks` dan `label`.
 - Ukuran: 1.143 pesan. Per kelas 569 normal, 335 penipuan, 239 promo. Angka ini tercantum di
-  `penjelasan.txt` dan cocok dengan hitungan orchestrator langsung dari CSV.
+  `penjelasan.txt` dan cocok dengan hitungan langsung dari CSV.
 - Versi: 1.0 (Agt 2018), menurut `penjelasan.txt`.
 - Sitasi yang diminta pemilik: Rahmi, F. dan Wibisono, Y. (2016). *Aplikasi SMS Spam Filtering pada
   Android menggunakan Naive Bayes*, naskah tidak diterbitkan.

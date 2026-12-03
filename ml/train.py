@@ -99,7 +99,7 @@ from ml.uji_terpisah import (
     simpan_jejak,
 )
 
-# Sumber konstanta: brief tugas Fase 1, rancangan §4 "Model", dan arahan orchestrator
+# Sumber konstanta: rancangan §4 "Model", dan keputusan desain
 # (min_df dan ambang near-duplicate).
 ALGORITMA = ("multinomial_nb", "logistic_regression", "linear_svc")
 N_LIPATAN = 5  # rancangan §4 butir 3: 5-fold cross-validation
@@ -108,8 +108,8 @@ NGRAM_KATA = (1, 2)  # rancangan §4 butir 2
 NGRAM_KARAKTER = (3, 5)  # rancangan §4 butir 2
 KELAS_PENTING = "penipuan"  # rancangan §4 butir 3: recall kelas penipuan
 LOGREG_MAX_ITER = 2000  # brief
-MIN_DF = 2  # arahan orchestrator: n-gram yang hanya muncul di satu pesan tidak masuk vocabulary
-AMBANG_NEAR_DUPLIKAT = 0.9  # arahan orchestrator: kosinus TF-IDF karakter, hanya dilaporkan
+MIN_DF = 2  # keputusan desain: n-gram yang hanya muncul di satu pesan tidak masuk vocabulary
+AMBANG_NEAR_DUPLIKAT = 0.9  # keputusan desain: kosinus TF-IDF karakter, hanya dilaporkan
 
 KRITERIA_PEMILIHAN = (
     f"F1 macro rata-rata {N_LIPATAN}-fold CV (hanya data latih) tertinggi; jika selisih terhadap "

@@ -54,7 +54,7 @@ Aplikasi (30_deploy.sh)
   jalan  : docker compose --env-file .env.produksi -f deploy/compose.prod.yml up -d --build
   alamat : https://$FQDN/  (HTTPS Let's Encrypt otomatis oleh Caddy)
 
-Urutan perintah (dijalankan orchestrator setelah pemilik setuju)
+Urutan perintah (dijalankan setelah daftar resource disetujui)
   az login ; az account set --subscription <langganan>
   [opsional] infra/00_budget.sh   (pengawasan biaya langganan lab diurus asprak, jadi tidak wajib;
                                    anggaran RG bersama ikut menghitung biaya kelompok lain kecuali

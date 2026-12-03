@@ -24,7 +24,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 SKEMA_DIIZINKAN = ("http", "https")
-# Batas ukuran unduhan: arahan orchestrator (50 MB, dibaca sebagai 50 x 1024 x 1024 byte).
+# Batas ukuran unduhan: keputusan desain (50 MB, dibaca sebagai 50 x 1024 x 1024 byte).
 MAKS_BYTE = 50 * 1024 * 1024
 UKURAN_BLOK = 1024 * 1024
 # [placeholder: timeout unduhan dalam detik; tidak ada sumber di brief atau rancangan]

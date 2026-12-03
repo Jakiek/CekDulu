@@ -526,7 +526,7 @@ def test_pengaman_tulis_disk_memang_bekerja(monkeypatch):
     assert catatan == ["tempfile.TemporaryFile"]
 
 
-# --- Gambar tipis (temuan peninjau: dulu 500 karena cv2.resize membulatkan lebar ke 0) ---------
+# --- Gambar tipis (temuan tinjauan kode: dulu 500 karena cv2.resize membulatkan lebar ke 0) ---
 
 
 @pytest.mark.parametrize(

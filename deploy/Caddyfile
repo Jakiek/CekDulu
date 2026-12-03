@@ -3,7 +3,7 @@
 # <label>.<region>.cloudapp.azure.com. Caddy mengurus sertifikat Let's Encrypt otomatis dan
 # mengalihkan HTTP ke HTTPS. DOMAIN=localhost memakai CA internal Caddy (uji lokal).
 
-# Filter log: path `/h/<token>` memuat token rahasia tautan Bagikan (catatan peninjau Fase 3).
+# Filter log: path `/h/<token>` memuat token rahasia tautan Bagikan (catatan tinjauan kode Fase 3).
 # Ganti jadi `/h/[disembunyikan]` (sama dengan filter uvicorn di app/keamanan_http.py), juga di
 # header Referer. Header Cookie/Authorization sudah di-REDACTED oleh Caddy secara bawaan.
 # Dipakai di log akses DAN log bawaan, karena log galat (mis. 502) juga memuat URI permintaan.

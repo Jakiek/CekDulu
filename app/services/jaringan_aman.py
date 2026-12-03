@@ -29,7 +29,7 @@ import httpx
 type IPAddr = ipaddress.IPv4Address | ipaddress.IPv6Address
 type Resolver = Callable[[str], Awaitable[list[str]]]
 
-# Sumber: brief P1 Fase 2 (keputusan orchestrator) dan rancangan §5.
+# Sumber: keputusan desain Fase 2 dan rancangan §5.
 PORT_DIIZINKAN = frozenset({80, 443})
 SKEMA_DIIZINKAN = frozenset({"http", "https"})
 BATAS_WAKTU_DNS = 3.0

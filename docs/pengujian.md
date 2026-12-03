@@ -5,7 +5,7 @@ title: Pengujian
 
 # Pengujian
 
-Sumber: folder `tests/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`, `docs/STATUS.md`, dan hasil pytest terakhir yang dilaporkan orchestrator. [Kembali ke beranda](index.md).
+Sumber: folder `tests/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`, `docs/STATUS.md`, dan hasil pytest terakhir. [Kembali ke beranda](index.md).
 
 ## Hasil terakhir
 

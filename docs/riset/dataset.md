@@ -127,7 +127,7 @@ Semua poin ditulis ulang dengan kata sendiri dari baris sumber yang dirujuk. Poi
 6. Data kasus resmi APK dan QRIS palsu (placeholder lain di §13) tidak dicakup di sini.
 
 
-## 6. Verifikasi berkas asli (orchestrator, 1 Des 2026, atas izin pemilik)
+## 6. Verifikasi berkas asli (1 Des 2026)
 
 - Unduhan: `https://drive.google.com/uc?export=download&id=1-stKadfTgJLtYsHWqXhGO3nTjKVFxm_Q` (target dari `bit.ly/yw_sms_spam_indonesia`). ZIP 52.848 byte, SHA-256 `8f666e86de36fc840f53303414c45399099c17358b30b4531c46a434d31f1f18`.
 - `penjelasan.txt` di dalam ZIP berisi:

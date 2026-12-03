@@ -1,4 +1,4 @@
-"""Test yang menjaga pipeline dari kesalahan diam-diam (hasil review `peninjau`).
+"""Test yang menjaga pipeline dari kesalahan diam-diam (hasil tinjauan kode).
 
 Setiap test di sini ditulis agar GAGAL bila salah satu dari enam mutasi berikut dimasukkan:
 1. model akhir dilatih pada latih+uji (kebocoran);

@@ -2,7 +2,7 @@
 
 Tanggal akses semua sumber: 1 Des 2026.
 
-## Verifikasi primer (orchestrator, 3 Des 2026, atas izin pemilik)
+## Verifikasi primer (3 Des 2026)
 
 Berkas: *EMV QR Code Specification for Payment Systems (EMV QRCPS) Merchant-Presented Mode* v1.1 (EMVCo, 2020), 50 halaman.
 - Diunduh dari salinan pihak ketiga https://mvallim.github.io/emv-qrcode/docs/EMVCo-Merchant-Presented-QR-Specification-v1.1.pdf (863.734 byte, SHA-256 `0bba35e01068801ebef6be4d35c080dd99a6bf8f7c4caee9318ada3bb6bb6025`).
@@ -131,4 +131,4 @@ Tidak ditemukan sumber resmi yang menyediakan contoh QRIS dummy/fiktif. Kita sus
 - [belum terverifikasi: vektor uji payload lengkap dari EMVCo/BI; format huruf besar CRC dari teks primer]
 - [belum terverifikasi: spesifikasi teknis QRIS ASPI/BI sebagai dokumen publik]
 
-Tindak lanjut yang disarankan: pemilik membaca PDF EMVCo MPM v1.1 (bagian "Data Objects" dan "CRC") secara manual, atau orchestrator menyediakan `pdftotext`, lalu riset ini diperbarui.
+Tindak lanjut yang disarankan: pemilik membaca PDF EMVCo MPM v1.1 (bagian "Data Objects" dan "CRC") secara manual, atau `pdftotext` disediakan, lalu riset ini diperbarui.

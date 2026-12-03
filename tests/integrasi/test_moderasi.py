@@ -542,7 +542,7 @@ async def test_log_tidak_memuat_teks_laporan(admin, fabrik, caplog):
     assert any("disetujui" in r.getMessage() for r in caplog.records)
 
 
-# ------------------------------------------------------------------ perbaikan temuan peninjau
+# ------------------------------------------------------------------ perbaikan temuan tinjauan kode
 
 RAHASIA = "RAHASIA-PARAM-SQL-0812-3456-7890"
 

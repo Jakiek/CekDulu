@@ -33,7 +33,7 @@ PEMENDEK_URL = frozenset(
     }
 )
 
-# [placeholder: sumber daftar TLD berisiko (mis. statistik penyalahgunaan TLD dari Spamhaus/Interisle), verifikasi oleh peneliti]  # noqa: E501
+# [placeholder: sumber daftar TLD berisiko (mis. statistik penyalahgunaan TLD dari Spamhaus/Interisle), perlu verifikasi sumber primer]  # noqa: E501
 TLD_BERISIKO = frozenset(
     {"xyz", "top", "icu", "cyou", "buzz", "click", "monster", "rest", "sbs", "cfd"}
     | {"tk", "ml", "ga", "cf", "gq"}

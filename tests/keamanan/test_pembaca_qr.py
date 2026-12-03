@@ -111,7 +111,7 @@ async def test_gambar_tipis_lewat_anak_ditolak_bukan_500(proses_dibuat):
 
 async def test_kisi_penanda_selesai_dalam_tenggat_dan_anak_mati(proses_dibuat):
     kisi = png_kisi_penanda(30)
-    assert len(kisi) < 20_000  # belasan KB, sesuai laporan peninjau
+    assert len(kisi) < 20_000  # belasan KB, sesuai laporan tinjauan kode
     mulai = time.monotonic()
     assert await periksa_gambar(kisi) == []
     lama = time.monotonic() - mulai
@@ -312,7 +312,7 @@ async def test_slot_dilepas_setelah_penuh_dan_setelah_galat(monkeypatch, pembaca
 
 
 async def test_antrean_tidak_menghabiskan_thread_bawaan(pembaca_lambat):
-    """Peninjau: dulu semaphore ditunggu di dalam thread sehingga `/cek` (to_thread) ikut macet."""
+    """Dulu semaphore ditunggu di dalam thread sehingga `/cek` (to_thread) ikut macet."""
     pembaca_lambat["durasi"] = 1.0
     tugas = [
         asyncio.create_task(periksa_gambar(PNG_QR))
@@ -343,7 +343,7 @@ async def test_pembatalan_klien_tidak_membocorkan_slot(pembaca_lambat):
     assert await asyncio.gather(*(periksa_gambar(PNG_QR) for _ in range(n))) == [["ok"]] * n
 
 
-# --- Temuan peninjau putaran 2: fd >= 1024, anak yatim, balasan basi, daur ulang --------------
+# --- temuan tinjauan kode putaran 2: fd >= 1024, anak yatim, balasan basi, daur ulang ---
 
 
 @pytest.fixture

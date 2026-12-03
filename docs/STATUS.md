@@ -1,6 +1,6 @@
 # Status CekDulu
 
-Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
+Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
@@ -9,7 +9,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 7 dari 25 pesan sah (5 normal, 2 promo; antara lain undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
   - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
   - **Model kedua dipakai (keputusan pemilik 3 Des 2026).** Ini pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk" (rancangan §4, P3). F1 test 2018 turun 0,013, tetapi penipuan yang tertangkap tetap 62/67, dan recall penipuan modus baru naik dari 0,356 ke 0,956.
-- **Fase 5 (cek gambar QR), 3 Des 2026: kode selesai dan ditinjau dua kali oleh `peninjau`.**
+- **Fase 5 (cek gambar QR), 3 Des 2026: kode selesai dan ditinjau dua kali (tinjauan kode).**
   - Bagian-bagiannya:
     - `/cek-qr` dengan tab Gambar QR;
     - validasi Pillow (PNG/JPEG/WEBP, 25 MP, rasio sisi maks 5);
@@ -25,7 +25,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
   - kerangka FastAPI (`/` Halo, `/healthz`), pytest (2 test), ruff, `.github/workflows/ci.yml`, Dockerfile awal (non-root), docker-compose (app + postgres:17, port hanya di 127.0.0.1), README awal, LICENSE MIT, `docs/index.md` untuk Pages;
-  - verifikasi orchestrator: ruff bersih, pytest 2 lulus (coverage 100%), `docker compose up` menampilkan "Halo" dan `/healthz` ok.
+  - verifikasi: ruff bersih, pytest 2 lulus (coverage 100%), `docker compose up` menampilkan "Halo" dan `/healthz` ok.
 - **Python 3.12 di Mac:** lewat container `python:3.12-slim` (perintah di README). Belum ada virtualenv 3.12 lokal; opsi berikutnya `brew install uv` lalu `uv venv --python 3.12` jika pemilik mau.
 - **Prioritas pemilik:** Junior Project (SiagaPanas, repo terpisah) dikerjakan lebih dulu. CekDulu berjalan sesuai arahan pemilik.
 
@@ -63,7 +63,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - Penyedia model menerima fungsi `pabrik_sesi` alih-alih sesi, sehingga versi aktif tidak pernah terbaca dari DB.
 - Login Admin 403 karena `Origin: null`.
 
-**Tinjauan:** `peninjau` 2 putaran, putusan akhir terima. Test: lihat commit terakhir (ruff + pytest hijau).
+**Tinjauan:** tinjauan kode 2 putaran, putusan akhir terima. Test: lihat commit terakhir (ruff + pytest hijau).
 
 **Tindak lanjut kecil:**
 - Nominal Rp <8 digit tidak disamarkan.
@@ -86,7 +86,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 
 1. Repo publik https://github.com/Jakiek/CekDulu dibuat ulang 3 Des 2026 dengan riwayat bersih, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 47037186214 di repo baru: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
-3. Deploy Azure 1 VM: skrip di `infra/` dan `deploy/` siap dan ditinjau `peninjau` (perbaikan masuk). **Apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
+3. Deploy Azure 1 VM: skrip di `infra/` dan `deploy/` siap dan ditinjau lewat tinjauan kode (perbaikan masuk). **Apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
    - Urutan: isi `infra/parameter.env` (IP pemilik, path kunci SSH) dan `.env.produksi`, lalu `rencana.sh` → `10_jaringan.sh` → `20_vm.sh` → `30_deploy.sh`.
    - Prasyarat `30_deploy.sh`: branch yang dipakai sudah di-push (default `main`; berkas `deploy/` baru ada di `543697`).
    - `Standard_B2ls_v2` tersedia di japanwest tanpa batasan (`az vm list-skus`, 3 Des 2026).
@@ -116,7 +116,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
   - Apply ke Azure ditunda sampai pemilik konfirmasi.
 - **1 Des 2026, arahan pemilik:** fokus ke kode aplikasi secara keseluruhan; **Azure ditunda** (budget alert dan resource menunggu arahan berikutnya). Centsible (`Senpro/Senior-Project_Centsible`, catatan di `catatan-pribadi/centsible_analysis.md`) dipakai sebagai pembanding: tiru lapisan service yang rapi, harness evaluasi model dengan hasil per versi, coverage gate, dan DB test yang ikut berjalan di CI; hindari lingkup berlebihan, issue ditutup tanpa bukti, dan klaim dataset/uji coba yang tidak dijalankan.
 - **Urutan kerja kode:** Fase 2 (analisis tautan, SSRF, APK) didahulukan karena tidak butuh data, berjalan paralel dengan riset dataset; lalu lapisan DB, Fase 1 (model), Fase 3 (halaman + Bagikan), Fase 5 (QR), Fase 6.
-- **Catatan untuk route/infra Fase 3–4 (dari peninjau):**
+- **Catatan untuk route/infra Fase 3–4 (dari tinjauan kode):**
   - `/h/<token>`: jangan catat path mentah di access log uvicorn/Caddy (filter `uri`); header `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, dan `X-Robots-Tag: noindex`;
   - rate limit untuk tombol Bagikan dan untuk `/h/<token>`;
   - `pemeriksaan_id` harus milik sesi pemanggil (cookie P8);
@@ -127,7 +127,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
   - HSTS di Caddy setelah HTTPS aktif;
   - `COOKIE_SECURE=1` di belakang Caddy;
   - uvicorn `--proxy-headers --forwarded-allow-ips=<IP Caddy>` dan Caddy menimpa `X-Forwarded-For`; tanpa ini, semua klien berbagi satu kuota rate limit.
-- **Tindak lanjut pipeline model (dari peninjau, kecil):**
+- **Tindak lanjut pipeline model (dari tinjauan kode, kecil):**
   - test snapshot keluaran `praproses` yang terikat `VERSI_PRAPROSES` (perubahan `fitur_url`/tldextract bisa mengubah hash);
   - `evaluate.py` jangan menulis `pembagian.json` secara default, dan izinkan evaluasi model lama pada `versi_kunci` baru jika irisan latih-uji kosong (dibutuhkan untuk perbandingan versi P3);
   - prosedur `--cabut-uji` untuk contoh uji yang harus dicabut;
@@ -137,13 +137,13 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - **Aturan `.apk` (disetujui pemilik 3 Des 2026, ditulis di §5 langkah 5):** pesan yang menyebut file `.apk` membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
 - **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
 - **Kata pemicu (3 Des 2026):** "Kata yang memicu" hanya ditampilkan jika model menebak penipuan. Jika tingkat naik karena aturan (APK/tautan) sementara model menebak normal/promo, kata itu menjelaskan tebakan model, bukan bahayanya, jadi tidak ditampilkan.
-- **Keputusan Fase 5 (3 Des 2026, orchestrator).**
+- **Keputusan Fase 5 (3 Des 2026).**
   - `/cek-qr` punya kuota rate limit sendiri dengan nilai yang sama seperti `/cek`.
   - Kartu QRIS netral (tidak dinilai). Gaya waspada dipakai hanya jika CRC salah atau payload rusak.
   - Isi yang hanya berupa tautan (tanpa kata) tidak dinilai model teks, baik di `/cek` maupun `/cek-qr`, sesuai tabel §6.
   - Foto dikecilkan di browser (sisi 2000 px, JPEG 0,9) sebelum diunggah.
 - **Spesifikasi QRIS** diverifikasi dari teks EMVCo MPM v1.1 (salinan pihak ketiga, SHA-256 dicatat) di `docs/riset/qris.md`: tag 59/60/63, CRC, dan panjang dalam karakter. Placeholder §6 rancangan sudah diisi atas persetujuan pemilik (3 Des 2026).
-- **Catatan untuk Fase 4 / hardening (dari `peninjau`):**
+- **Catatan untuk Fase 4 / hardening (dari tinjauan kode):**
   - Caddy `request_body max_size` harus `BATAS_BODY_BYTE` (2.113.536 byte), bukan 2 MB;
   - satu gambar jebakan menahan satu pekerja 5 detik, sehingga beberapa IP bisa membuat fitur QR 503 (risiko sisa yang diterima);
   - pekerja bukan sandbox (uid sama dengan induk);
@@ -155,7 +155,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
   - Sumber pola dari situs resmi (BI, OJK, Polri, Komdigi/InfoPublik, bank) ada di `docs/riset/dataset.md` §4 (S1–S27). Sumber paling lemah: judi online lewat SMS (hanya media) dan ciri pesan investasi.
   - Judi online dan investasi bodong diberi label `penipuan`.
   - Contoh latih dan set uji ditulis dua penulis terpisah. Ada 6 baris uji yang terlalu mirip dengan contoh latih (difflib ≥0,72); semuanya ditulis ulang sebelum evaluasi pertama.
-  - Pipeline: `ml/uji_terpisah.py` (isolasi, cek tumpang tindih, jejak `ml/data/uji_terpisah.json` dengan riwayat sha), sudah ditinjau `peninjau`.
+  - Pipeline: `ml/uji_terpisah.py` (isolasi, cek tumpang tindih, jejak `ml/data/uji_terpisah.json` dengan riwayat sha), sudah ditinjau lewat tinjauan kode.
   - Tindak lanjut kecil:
     - `ValueError` dari `hitung_near_duplikat` pada vocabulary kosong belum ditangkap;
     - pesan sah tentang undangan/lowongan masih sering ditebak penipuan, jadi perlu pembanding sah tambahan (latih) di putaran berikutnya.

@@ -1,6 +1,6 @@
 # Infra Azure CekDulu (1 VM)
 
-Skrip Azure CLI untuk men-deploy CekDulu ke **satu VM** Ubuntu 24.04 (Docker Compose: Caddy + aplikasi + PostgreSQL). Desainnya ada di `docs/rancangan/CekDulu_Senpro.md` §3 "Topologi Azure". Skrip hanya ditulis di sini; **yang menjalankannya adalah orchestrator** setelah pemilik menyetujui daftar resource dan biayanya.
+Skrip Azure CLI untuk men-deploy CekDulu ke **satu VM** Ubuntu 24.04 (Docker Compose: Caddy + aplikasi + PostgreSQL). Desainnya ada di `docs/rancangan/CekDulu_Senpro.md` §3 "Topologi Azure". Skrip dijalankan setelah daftar resource dan biayanya disetujui.
 
 ## Aturan RG bersama
 

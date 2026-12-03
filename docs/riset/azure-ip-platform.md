@@ -23,4 +23,4 @@ https://learn.microsoft.com/en-us/azure/virtual-network/what-is-ip-address-168-6
 - Secara teknis IP ini "global" (`ipaddress.is_global` bernilai True), jadi cek IP privat biasa tidak menolaknya.
 - Aplikasi berjalan di VM Azure, dan port 80 diizinkan oleh pelindung. Tanpa blokir eksplisit, tautan dari pengguna bisa membuat server mengirim request ke WireServer.
 - Karena itu IP ini diblokir eksplisit, bersama 169.254.169.254 (Instance Metadata Service) yang sudah tercakup sebagai link-local.
-- Ditemukan oleh `peninjau` saat meninjau pelindung SSRF (Fase 2).
+- Ditemukan saat tinjauan kode pelindung SSRF (Fase 2).

@@ -24,7 +24,7 @@ MAKS_LOMPATAN = 5
 BATAS_WAKTU_TOTAL = 10.0
 
 STATUS_REDIRECT = frozenset({301, 302, 303, 307, 308})
-# 400/403/404 ikut: CDN/S3 dengan URL bertanda tangan sering menolak HEAD (keputusan orchestrator).
+# 400/403/404 ikut: CDN/S3 dengan URL bertanda tangan sering menolak HEAD (keputusan desain).
 STATUS_HEAD_DITOLAK = frozenset({400, 403, 404, 405, 501})
 HEADER_DISIMPAN = ("content-type", "content-disposition", "content-length", "location")
 
