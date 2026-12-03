@@ -5,6 +5,22 @@
       "kolom_teks": "Teks",
       "kolom_label": "label",
       "peta_label": {"0": "normal", "1": "penipuan", "2": "promo"}
+    },
+    {
+      "path": "ml/data/contoh_tambahan.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"}
+    }
+  ],
+  "uji_terpisah": [
+    {
+      "nama": "modus_baru",
+      "path": "ml/data/uji_modus_baru.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "kolom_kelompok": "modus",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"}
     }
   ]
 }

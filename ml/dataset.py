@@ -15,6 +15,9 @@ Aturan penguncian:
   "versi praproses berubah", bukan "data berubah".
 - `jumlah_evaluasi_test` mencatat berapa kali test set dievaluasi.
 
+Set uji terpisah (kunci opsional `uji_terpisah` di konfigurasi) tidak menjadi bagian dari
+pembagian ini: lihat `ml/uji_terpisah.py`. Di sini hanya pembacaan konfigurasi dan CSV-nya.
+
 Peta label dataset (kode mentah -> `normal`/`penipuan`/`promo`) tidak ditulis di kode karena
 kode label dataset asli belum terverifikasi (docs/riset/dataset.md). Peta diberikan lewat
 argumen CLI atau `ml/data/konfigurasi.json`.
@@ -29,7 +32,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 import numpy as np
 from sklearn.model_selection import train_test_split
@@ -49,6 +52,8 @@ DIR_DATA = DIR_ML / "data"
 DIR_MODEL = DIR_ML / "model"
 PATH_PEMBAGIAN_DEFAULT = DIR_DATA / "pembagian.json"
 PATH_KONFIGURASI_DEFAULT = DIR_DATA / "konfigurasi.json"
+# Sumber: brief tugas "uji terpisah" (penghitung dan jejak di-commit seperti pembagian.json).
+PATH_JEJAK_UJI_TERPISAH_DEFAULT = DIR_DATA / "uji_terpisah.json"
 
 
 class ErrorData(ValueError):
@@ -126,6 +131,29 @@ class SumberData:
     peta_label: dict[str, str] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class SetUjiTerpisah:
+    """Set uji di luar test set utama (kunci `uji_terpisah` di konfigurasi).
+
+    Tidak pernah dipakai melatih, CV, fit TF-IDF, atau kalibrasi, dan tidak masuk
+    `pembagian.json`. Lihat `ml/uji_terpisah.py`.
+    """
+
+    nama: str
+    path: Path
+    kolom_teks: str
+    kolom_label: str
+    peta_label: dict[str, str]
+    kolom_kelompok: str | None = None
+
+
+@dataclass(frozen=True)
+class BarisCsv:
+    nomor: int  # nomor baris di berkas tempat rekaman dimulai (header = baris 1)
+    contoh: Contoh
+    kelompok: str | None  # nilai `kolom_kelompok`, None jika kolom itu tidak diminta
+
+
 def hash_teks(teks: str) -> str:
     """SHA-256 dari teks setelah `praproses`; identitas sebuah contoh untuk dedup dan split."""
     return hashlib.sha256(praproses(teks).encode("utf-8")).hexdigest()
@@ -160,6 +188,64 @@ def _periksa_peta(peta_label: dict[str, str]) -> None:
         )
 
 
+def urai_csv(
+    berkas: TextIO,
+    asal: str | Path,
+    kolom_teks: str,
+    kolom_label: str,
+    peta_label: dict[str, str],
+    kolom_kelompok: str | None = None,
+) -> list[BarisCsv]:
+    """Urai CSV (sudah terbuka dengan `newline=""`) menjadi `BarisCsv`.
+
+    Kolom lain di luar yang diminta diabaikan. Label mentah yang tidak ada di `peta_label`
+    menghentikan proses dengan `ErrorLabel` (semua label tak dikenal dilaporkan sekaligus).
+    Baris dengan teks kosong ditolak, bukan dibuang diam-diam. `nomor` adalah nomor baris
+    fisik tempat rekaman dimulai, sehingga cocok dengan editor walau ada baris kosong atau
+    teks multi-baris.
+    """
+    _periksa_peta(peta_label)
+    pembaca = csv.reader(berkas)
+    header = next(pembaca, None) or []
+    posisi = {nama: i for i, nama in enumerate(header)}
+    diminta = [kolom_teks, kolom_label] + ([kolom_kelompok] if kolom_kelompok else [])
+    for nama in diminta:
+        if nama not in posisi:
+            raise ErrorData(f"kolom '{nama}' tidak ada di {asal}; kolom tersedia: {header}")
+
+    def nilai(rekaman: list[str], nama: str) -> str:
+        i = posisi[nama]
+        return rekaman[i] if i < len(rekaman) else ""
+
+    hasil: list[BarisCsv] = []
+    label_asing: Counter[str] = Counter()
+    baris_kosong: list[int] = []
+    akhir_sebelumnya = pembaca.line_num
+    for rekaman in pembaca:
+        nomor = akhir_sebelumnya + 1
+        akhir_sebelumnya = pembaca.line_num
+        if not rekaman:  # baris kosong; tidak dianggap rekaman
+            continue
+        mentah = nilai(rekaman, kolom_label).strip()
+        teks = nilai(rekaman, kolom_teks)
+        if mentah not in peta_label:
+            label_asing[mentah] += 1
+            continue
+        if not praproses(teks):
+            baris_kosong.append(nomor)
+            continue
+        kelompok = nilai(rekaman, kolom_kelompok).strip() if kolom_kelompok else None
+        hasil.append(BarisCsv(nomor, Contoh(teks=teks, label=peta_label[mentah]), kelompok))
+    if label_asing:
+        raise ErrorLabel(
+            f"label mentah tidak ada di peta label ({asal}): "
+            f"{dict(label_asing)}; peta berisi {sorted(peta_label)}"
+        )
+    if baris_kosong:
+        raise ErrorData(f"teks kosong di {asal}, baris: {baris_kosong[:10]}")
+    return hasil
+
+
 def muat_csv(
     path: str | Path,
     kolom_teks: str,
@@ -167,40 +253,10 @@ def muat_csv(
     peta_label: dict[str, str],
     encoding: str = "utf-8-sig",
 ) -> list[Contoh]:
-    """Baca CSV menjadi daftar `Contoh`.
-
-    Label mentah yang tidak ada di `peta_label` menghentikan proses dengan `ErrorLabel`
-    (semua label tak dikenal dilaporkan sekaligus). Baris dengan teks kosong juga ditolak,
-    bukan dibuang diam-diam.
-    """
-    _periksa_peta(peta_label)
+    """Baca CSV menjadi daftar `Contoh`; kolom tambahan (mis. `modus`, `sumber`) diabaikan."""
     with open(path, newline="", encoding=encoding) as berkas:
-        pembaca = csv.DictReader(berkas)
-        kolom = pembaca.fieldnames or []
-        for nama in (kolom_teks, kolom_label):
-            if nama not in kolom:
-                raise ErrorData(f"kolom '{nama}' tidak ada di {path}; kolom tersedia: {kolom}")
-        hasil: list[Contoh] = []
-        label_asing: Counter[str] = Counter()
-        baris_kosong: list[int] = []
-        for nomor, baris in enumerate(pembaca, start=2):  # baris 1 adalah header
-            mentah = (baris[kolom_label] or "").strip()
-            teks = baris[kolom_teks] or ""
-            if mentah not in peta_label:
-                label_asing[mentah] += 1
-                continue
-            if not praproses(teks):
-                baris_kosong.append(nomor)
-                continue
-            hasil.append(Contoh(teks=teks, label=peta_label[mentah]))
-    if label_asing:
-        raise ErrorLabel(
-            f"label mentah tidak ada di peta label ({path}): "
-            f"{dict(label_asing)}; peta berisi {sorted(peta_label)}"
-        )
-    if baris_kosong:
-        raise ErrorData(f"teks kosong di {path}, baris: {baris_kosong[:10]}")
-    return hasil
+        baris = urai_csv(berkas, path, kolom_teks, kolom_label, peta_label)
+    return [b.contoh for b in baris]
 
 
 # --- Dedup ------------------------------------------------------------------------------
@@ -530,6 +586,47 @@ def muat_konfigurasi(path: str | Path) -> list[SumberData]:
         raise ErrorData(f"konfigurasi tidak valid: {path} ({galat!r})") from galat
 
 
+def muat_uji_terpisah_konfigurasi(path: str | Path) -> list[SetUjiTerpisah]:
+    """Baca kunci opsional `uji_terpisah` di `konfigurasi.json`; tanpa kunci: daftar kosong.
+
+    Bentuk: {"uji_terpisah": [{"nama", "path", "kolom_teks", "kolom_label", "peta_label",
+    "kolom_kelompok" (opsional)}]}. `nama` unik dan menjadi kunci di `metrics.json` serta
+    `uji_terpisah.json`.
+    """
+    path = Path(path)
+    if not path.is_file():
+        raise ErrorData(f"berkas konfigurasi tidak ditemukan: {path}")
+    try:
+        mentah = json.loads(path.read_text(encoding="utf-8"))
+        daftar = mentah.get("uji_terpisah", [])
+        if not isinstance(daftar, list):
+            raise TypeError("'uji_terpisah' harus berupa daftar")
+        hasil = []
+        for s in daftar:
+            nama = s["nama"]
+            if not isinstance(nama, str) or not nama.strip():
+                raise TypeError("'nama' set uji terpisah harus berupa teks tidak kosong")
+            peta = {str(k): str(v) for k, v in s["peta_label"].items()}
+            _periksa_peta(peta)
+            kelompok = s.get("kolom_kelompok")
+            hasil.append(
+                SetUjiTerpisah(
+                    nama=nama,
+                    path=Path(s["path"]),
+                    kolom_teks=s["kolom_teks"],
+                    kolom_label=s["kolom_label"],
+                    peta_label=peta,
+                    kolom_kelompok=str(kelompok) if kelompok else None,
+                )
+            )
+    except (KeyError, TypeError, AttributeError, json.JSONDecodeError) as galat:
+        raise ErrorData(f"konfigurasi uji_terpisah tidak valid: {path} ({galat!r})") from galat
+    kembar = sorted(n for n, jumlah in Counter(h.nama for h in hasil).items() if jumlah > 1)
+    if kembar:
+        raise ErrorData(f"nama set uji terpisah harus unik, ganda: {kembar} ({path})")
+    return hasil
+
+
 def muat_semua(sumber: list[SumberData]) -> list[Contoh]:
     if not sumber:
         raise ErrorData("tidak ada sumber data")
@@ -550,6 +647,13 @@ def tambah_argumen_data(parser: argparse.ArgumentParser) -> None:
         "--peta-label",
         help='JSON kode mentah -> kelas, mis. \'{"kode_a": "normal"}\' (dengan --csv)',
     )
+    kelompok.add_argument(
+        "--jejak-uji-terpisah",
+        type=Path,
+        default=PATH_JEJAK_UJI_TERPISAH_DEFAULT,
+        help="berkas penghitung dan riwayat evaluasi set uji terpisah (dipakai jika ada "
+        "kunci uji_terpisah di konfigurasi)",
+    )
 
 
 def sumber_dari_args(args: argparse.Namespace) -> list[SumberData]:
@@ -565,3 +669,10 @@ def sumber_dari_args(args: argparse.Namespace) -> list[SumberData]:
             raise ErrorData(f"--peta-label bukan JSON objek yang valid ({galat!r})") from galat
         return [SumberData(args.csv, args.kolom_teks, args.kolom_label, peta)]
     return muat_konfigurasi(args.konfigurasi or PATH_KONFIGURASI_DEFAULT)
+
+
+def uji_terpisah_dari_args(args: argparse.Namespace) -> list[SetUjiTerpisah]:
+    """Set uji terpisah dari konfigurasi. Mode `--csv` (satu berkas) tidak punya set terpisah."""
+    if args.csv is not None:
+        return []
+    return muat_uji_terpisah_konfigurasi(args.konfigurasi or PATH_KONFIGURASI_DEFAULT)

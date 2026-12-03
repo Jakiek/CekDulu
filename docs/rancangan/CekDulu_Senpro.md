@@ -377,7 +377,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** `docker compose up` menampilkan halaman "Halo" dan CI hijau
 
 ### Fase 1: Data dan model
-- [ ] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
+- [x] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
 - [ ] Notebook Colab: EDA, perbandingan 3 model, cross-validation, confusion matrix
 - [x] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
 - [x] Fungsi penjelasan (kata pemicu)

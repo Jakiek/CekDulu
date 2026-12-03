@@ -50,8 +50,8 @@ perlu dikonfirmasi pemilik repo atau dosen.]**
   `ml/data/unduh.py` + tautan di atas; periksa SHA-256 ZIP-nya. Alasannya: repo publik, dan dataset
   memuat nomor HP walaupun nama sudah disamarkan. Lisensi sebenarnya mengizinkan penyimpanan dengan atribusi.
 - Test dan CI memakai data sintetis tulisan sendiri; tidak ada unduhan di test.
-- Test set **belum dikunci**. Kunci (`--buat-pembagian`) dibuat setelah contoh tambahan selesai ditulis
-  dan setelah `praproses` memakai fungsi publik `cari_url` (lihat `docs/STATUS.md`).
+- Test set utama **dikunci 2 Des 2026** dari dataset asli saja (keputusan pemilik). Contoh tambahan masuk
+  latih; modus baru diukur dengan `uji_modus_baru.csv` yang dilaporkan terpisah.
 
 ## Contoh tambahan (modus baru)
 
@@ -61,7 +61,12 @@ pribadi. Disimpan di **berkas terpisah** (`ml/data/contoh_tambahan*.csv`) agar l
 lisensi data tidak tercampur. Jika digabung dengan dataset CC BY-SA lalu diterbitkan, data gabungan
 mengikuti CC BY-SA.
 
-Tidak ada berkas contoh tambahan yang dibuat dalam tugas ini.
+Berkas yang ada (3 Des 2026), keduanya ditulis sendiri dari sumber di `docs/riset/dataset.md` §4 (kolom `sumber` merujuk ID S1–S27):
+
+- `contoh_tambahan.csv`: 200 contoh **latih** (130 penipuan modus baru, 70 pembanding sah: 40 normal, 30 promo).
+- `uji_modus_baru.csv`: 70 contoh **set uji terpisah** (45 penipuan, 15 normal, 10 promo), ditulis oleh penulis lain tanpa melihat contoh latih. Tidak pernah dipakai melatih; dilaporkan terpisah di `metrics.json["uji_terpisah"]`.
+
+Domain di dalamnya fiktif (`*.example.*` atau rekaan), nomor HP berpola `08xx-0000-xxxx`, nama samaran. Judi online dan investasi bodong diberi label `penipuan`.
 
 ## Artefak model
 

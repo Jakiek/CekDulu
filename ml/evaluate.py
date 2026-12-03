@@ -11,6 +11,12 @@ Pemeriksaan, berurutan:
 4. `--min-f1` (opsional): kode 1 jika F1 macro di bawah ambang. Tanpa ambang secara default,
    karena target metrik belum ditetapkan (rancangan §4 dan §13).
 
+5. Set uji terpisah (kunci `uji_terpisah` di konfigurasi, jika ada): diperiksa tumpang tindihnya
+   dengan latih dan test set utama (error kode 2 bila bocor), dievaluasi dengan model ini, dan
+   penghitungnya naik di `uji_terpisah.json`. Hasilnya dibandingkan dengan
+   `metrics.json["uji_terpisah"]` (kecuali penghitung evaluasi); beda atau berkas CSV berubah sejak
+   pelatihan: kode 1. Set yang belum ada di `metrics.json` hanya dilaporkan.
+
 Kode keluar: 0 sukses, 1 metrik tidak cocok atau di bawah ambang, 2 masalah data atau berkas.
 """
 
@@ -32,9 +38,11 @@ from app.ml.model import ModelKlasifikasi, ModelTidakDitemukan, ModelTidakValid,
 from ml.dataset import (
     DIR_MODEL,
     LABEL_VALID,
+    PATH_JEJAK_UJI_TERPISAH_DEFAULT,
     PATH_PEMBAGIAN_DEFAULT,
     Contoh,
     ErrorData,
+    SetUjiTerpisah,
     catat_evaluasi,
     hash_teks,
     muat_semua,
@@ -42,6 +50,14 @@ from ml.dataset import (
     siapkan_pembagian,
     sumber_dari_args,
     tambah_argumen_data,
+    uji_terpisah_dari_args,
+)
+from ml.uji_terpisah import (
+    evaluasi_semua,
+    muat_jejak,
+    periksa_jejak_tidak_hilang,
+    siapkan_uji_terpisah,
+    simpan_jejak,
 )
 
 KELUAR_OK = 0
@@ -92,12 +108,51 @@ def _sama(a: Any, b: Any) -> bool:
     return a == b
 
 
+def _sama_aman(a: Any, b: Any) -> bool:
+    try:
+        return _sama(a, b)
+    except TypeError:  # tipe berbeda (mis. angka vs None) berarti tidak sama
+        return False
+
+
+def _bandingkan_terpisah(baru: dict[str, dict[str, Any]], metrics: dict[str, Any]) -> int:
+    """Cetak ringkasan tiap set terpisah dan bandingkan dengan `metrics.json` (tanpa penghitung)."""
+    kode = KELUAR_OK
+    tersimpan = metrics.get("uji_terpisah") or {}
+    for nama, hasil in baru.items():
+        recall = hasil["recall_penipuan"]
+        print(
+            f"Set uji terpisah '{nama}' (evaluasi ke-{hasil['jumlah_evaluasi']}): "
+            f"accuracy {hasil['accuracy']:.4f}; F1 macro {hasil['f1_macro']:.4f}; "
+            f"recall penipuan {'n/a' if recall is None else f'{recall:.4f}'}"
+        )
+        lama = tersimpan.get(nama)
+        if lama is None:
+            print(f"  '{nama}' belum ada di metrics.json (model lebih lama): hanya dilaporkan")
+            continue
+        if lama.get("sha256_berkas") != hasil["sha256_berkas"]:
+            print(f"GAGAL: berkas set uji terpisah '{nama}' berubah sejak model dilatih")
+            kode = KELUAR_METRIK
+            continue
+        penghitung = ("jumlah_evaluasi", "total_evaluasi_semua_versi")
+        tanpa_hitung = {k: v for k, v in hasil.items() if k not in penghitung}
+        lama_tanpa_hitung = {k: v for k, v in lama.items() if k not in penghitung}
+        if not _sama_aman(tanpa_hitung, lama_tanpa_hitung):
+            print(f"GAGAL: metrik set uji terpisah '{nama}' berbeda dari metrics.json")
+            kode = KELUAR_METRIK
+        else:
+            print(f"  metrik '{nama}' sama dengan metrics.json")
+    return kode
+
+
 def evaluasi(
     contoh_mentah: list[Contoh],
     path_model: Path,
     path_metrics: Path,
     path_pembagian: Path,
     min_f1: float | None = None,
+    uji_terpisah: list[SetUjiTerpisah] | None = None,
+    path_jejak_uji_terpisah: Path = PATH_JEJAK_UJI_TERPISAH_DEFAULT,
 ) -> int:
     """Jalankan semua pemeriksaan; kembalikan kode keluar."""
     siap = siapkan_pembagian(contoh_mentah, path_pembagian)
@@ -131,9 +186,32 @@ def evaluasi(
         print(f"GAGAL: {len(bocor)} contoh test set ada di data latih model (kebocoran data)")
         return KELUAR_DATA
 
+    set_terpisah = siapkan_uji_terpisah(
+        uji_terpisah or [],
+        contoh_mentah=contoh_mentah,
+        latih=siap.latih,
+        hash_latih_tercatat=pembagian.hash_latih,
+        hash_uji_utama=pembagian.uji,
+    )
+    jejak_lama = muat_jejak(path_jejak_uji_terpisah) if set_terpisah else None
+    if jejak_lama is not None:
+        periksa_jejak_tidak_hilang(
+            [st.spec.nama for st in set_terpisah], jejak_lama, path_jejak_uji_terpisah, metrics
+        )
+
     baru = hitung_metrik(model.pipeline, uji)
+    metrik_terpisah, jejak_baru = {}, None
+    if set_terpisah:
+        # Near-duplikat dihitung terhadap data yang benar-benar dipakai model ini.
+        dipakai = set(hash_latih)
+        latih_model = [c for c in siap.latih if hash_teks(c.teks) in dipakai]
+        metrik_terpisah, jejak_baru = evaluasi_semua(
+            set_terpisah, model.pipeline, latih_model, jejak_lama
+        )
     pembagian_baru = catat_evaluasi(siap.pembagian_disk)
     perbarui_pembagian(path_pembagian, siap.pembagian_disk, pembagian_baru)
+    if jejak_baru is not None:
+        simpan_jejak(path_jejak_uji_terpisah, jejak_lama, jejak_baru)
     print(f"Evaluasi test set ke-{pembagian_baru.jumlah_evaluasi_test}")
     kode = KELUAR_OK
     if not _sama(baru, metrics.get("test")):
@@ -144,6 +222,8 @@ def evaluasi(
     print(f"F1 macro test set: {baru['f1_macro']:.4f}; accuracy: {baru['accuracy']:.4f}")
     if min_f1 is not None and baru["f1_macro"] < min_f1:
         print(f"GAGAL: F1 macro {baru['f1_macro']:.4f} di bawah ambang {min_f1}")
+        kode = KELUAR_METRIK
+    if metrik_terpisah and _bandingkan_terpisah(metrik_terpisah, metrics) != KELUAR_OK:
         kode = KELUAR_METRIK
     return kode
 
@@ -158,7 +238,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         contoh = muat_semua(sumber_dari_args(args))
-        return evaluasi(contoh, args.model, args.metrics, args.pembagian, args.min_f1)
+        return evaluasi(
+            contoh,
+            args.model,
+            args.metrics,
+            args.pembagian,
+            args.min_f1,
+            uji_terpisah_dari_args(args),
+            args.jejak_uji_terpisah,
+        )
     except (ErrorData, ModelTidakDitemukan, ModelTidakValid, OSError, json.JSONDecodeError) as g:
         print(f"GAGAL: {g}", file=sys.stderr)
         return KELUAR_DATA

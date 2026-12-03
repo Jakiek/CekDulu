@@ -17,6 +17,11 @@ Alur (urutan ini menjaga agar test set tidak bocor):
 5. Evaluasi satu kali di test set terkunci, naikkan `jumlah_evaluasi_test`, simpan
    `model.joblib` dan `metrics.json`. Dengan `--tanpa-test` langkah 5 dilewati sama sekali
    (eksperimen: hanya CV, test set tidak disentuh, tidak ada model yang ditulis).
+6. Jika konfigurasi punya kunci `uji_terpisah`, setiap set terpisah (modus baru, dll.) diperiksa
+   tumpang tindihnya dengan latih dan test set utama sebelum CV, lalu dievaluasi sekali setelah
+   model akhir dilatih dan dilaporkan di `metrics["uji_terpisah"]` (lihat `ml/uji_terpisah.py`).
+   Set itu tidak pernah ikut latih, CV, TF-IDF, kalibrasi, atau `pembagian.json`. `--tanpa-test`
+   tidak memuat maupun mengevaluasinya.
 
 Nuansa kalibrasi (sengaja tidak diubah): fitur TF-IDF dilatih sekali pada seluruh data latih,
 baru kemudian `CalibratedClassifierCV` membagi data latih menjadi 5 lipatan. Akibatnya IDF dan
@@ -66,6 +71,7 @@ from ml.dataset import (
     SEED_DEFAULT,
     Contoh,
     ErrorData,
+    SetUjiTerpisah,
     catat_evaluasi,
     catat_latih_baru,
     hash_teks,
@@ -76,8 +82,16 @@ from ml.dataset import (
     siapkan_pembagian,
     sumber_dari_args,
     tambah_argumen_data,
+    uji_terpisah_dari_args,
 )
 from ml.evaluate import hitung_metrik
+from ml.uji_terpisah import (
+    evaluasi_semua,
+    muat_jejak,
+    periksa_jejak_tidak_hilang,
+    siapkan_uji_terpisah,
+    simpan_jejak,
+)
 
 # Sumber konstanta: brief tugas Fase 1, rancangan §4 "Model", dan arahan orchestrator
 # (min_df dan ambang near-duplicate).
@@ -258,6 +272,15 @@ def hitung_near_duplikat(
     }
 
 
+def _baca_metrics_lama(path: Path) -> dict[str, Any] | None:
+    """`metrics.json` dari pelatihan sebelumnya (akan ditimpa); None jika belum ada atau rusak."""
+    try:
+        isi = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return isi if isinstance(isi, dict) else None
+
+
 def _simpan_bundle(bundle: dict[str, Any], path: Path) -> None:
     sementara = path.with_name(path.name + ".tmp")
     joblib.dump(bundle, sementara)
@@ -275,12 +298,18 @@ def jalankan_pelatihan(
     buat_pembagian: bool = False,
     perluas_uji: bool = False,
     tanpa_test: bool = False,
+    uji_terpisah: list[SetUjiTerpisah] | None = None,
+    path_jejak_uji_terpisah: Path | None = None,
 ) -> dict[str, Any]:
     """Seluruh alur pelatihan. Mengembalikan isi `metrics.json`.
 
     Dengan `tanpa_test=True` hanya CV yang dijalankan: test set tidak dievaluasi, model dan
     metrics tidak ditulis, dan `pembagian.json` tidak diubah (kecuali dibuat lewat
-    `buat_pembagian`). Hasilnya berupa dict CV saja.
+    `buat_pembagian`). Hasilnya berupa dict CV saja, dan `uji_terpisah` diabaikan.
+
+    `uji_terpisah` (daftar `SetUjiTerpisah`) dievaluasi sekali setelah model akhir dilatih; hasilnya
+    di `metrics["uji_terpisah"]`, penghitungnya di `path_jejak_uji_terpisah`. Tanpa daftar itu
+    perilaku tidak berubah.
     """
     if tanpa_test and perluas_uji:
         raise ErrorData("--tanpa-test tidak bisa bersama --perluas-uji (test set tidak disentuh)")
@@ -302,6 +331,26 @@ def jalankan_pelatihan(
     latih, uji, pembagian, dedup = siap.latih, siap.uji, siap.pembagian, siap.dedup
     pastikan_tidak_bocor(latih, uji)
     _pastikan_cukup_data(latih)
+    set_terpisah = []
+    jejak_lama = None
+    if uji_terpisah and not tanpa_test:
+        if path_jejak_uji_terpisah is None:
+            raise ErrorData("uji_terpisah memerlukan path_jejak_uji_terpisah")
+        # Gagal lebih awal (sebelum CV) jika set bocor ke latih atau test set utama.
+        set_terpisah = siapkan_uji_terpisah(
+            uji_terpisah,
+            contoh_mentah=contoh_mentah,
+            latih=latih,
+            hash_latih_tercatat=pembagian.hash_latih,
+            hash_uji_utama=pembagian.uji,
+        )
+        jejak_lama = muat_jejak(path_jejak_uji_terpisah)
+        periksa_jejak_tidak_hilang(
+            [st.spec.nama for st in set_terpisah],
+            jejak_lama,
+            path_jejak_uji_terpisah,
+            _baca_metrics_lama(dir_model / "metrics.json"),
+        )
 
     teks_latih = [c.teks for c in latih]
     label_latih = [c.label for c in latih]
@@ -325,10 +374,15 @@ def jalankan_pelatihan(
     pipeline = latih_akhir(algoritma, teks_latih, label_latih, seed)
     metrik_test = hitung_metrik(pipeline, uji)  # satu-satunya evaluasi di test set
     near_duplikat = hitung_near_duplikat(latih, uji)
+    metrik_terpisah, jejak_baru = (
+        evaluasi_semua(set_terpisah, pipeline, latih, jejak_lama) if set_terpisah else ({}, None)
+    )
 
     # Catat evaluasi dan contoh latih segera, sebelum menulis model, agar penghitung tidak hilang.
     pembagian_final = catat_evaluasi(catat_latih_baru(pembagian, latih))
     perbarui_pembagian(path_pembagian, siap.pembagian_disk, pembagian_final)
+    if jejak_baru is not None:
+        simpan_jejak(path_jejak_uji_terpisah, jejak_lama, jejak_baru)
 
     sekarang = datetime.now(UTC)
     tanggal = sekarang.isoformat(timespec="seconds")
@@ -362,6 +416,8 @@ def jalankan_pelatihan(
         "hash_dataset": hash_dataset,
         "hash_test_set": pembagian_final.hash_test_set,
     }
+    if metrik_terpisah:  # kunci hanya ada jika konfigurasi punya uji_terpisah
+        metrics["uji_terpisah"] = metrik_terpisah
     bundle = {
         "versi": versi,
         "pipeline": pipeline,
@@ -418,6 +474,8 @@ def main(argv: list[str] | None = None) -> int:
             buat_pembagian=args.buat_pembagian,
             perluas_uji=args.perluas_uji,
             tanpa_test=args.tanpa_test,
+            uji_terpisah=uji_terpisah_dari_args(args),
+            path_jejak_uji_terpisah=args.jejak_uji_terpisah,
         )
     except (ErrorData, OSError, json.JSONDecodeError) as galat:
         print(f"GAGAL: {galat}", file=sys.stderr)

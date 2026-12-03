@@ -71,6 +71,100 @@ baru dibuang (contoh di test set menang), muncul peringatan, dan jumlahnya dicat
 - `metrics.json` dihasilkan apa adanya dari test set terkunci; satu kali evaluasi per pelatihan.
   Target metrik belum ditetapkan (rancangan §4 dan §13).
 
+## Set uji terpisah
+
+**Tujuan.** Test set utama dikunci dari dataset asli saja. Contoh tambahan yang ditulis sendiri
+(modus baru: APK, lowongan palsu, investasi, judi online, QRIS palsu) masuk **latih** lewat `sumber`.
+Kemampuan model pada modus itu diukur dengan set uji yang ditulis tersendiri dan dilaporkan
+**terpisah**; metrik test set utama tidak berubah karenanya.
+
+**Konfigurasi.** Kunci opsional `uji_terpisah` di `konfigurasi.json` (tanpa kunci, perilaku lama
+tidak berubah dan tidak ada berkas tambahan):
+
+```json
+{
+  "sumber": [ ... ],
+  "uji_terpisah": [
+    {
+      "nama": "modus_baru",
+      "path": "ml/data/uji_modus_baru.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "kolom_kelompok": "modus",
+      "peta_label": {"<kode mentah>": "normal", "<kode lain>": "penipuan"}
+    }
+  ]
+}
+```
+
+`kolom_kelompok` opsional (rincian per modus). Kolom CSV lain, termasuk di berkas `sumber`
+(mis. `modus`, `sumber`), diabaikan. `nama` harus unik; ia menjadi kunci di `metrics.json` dan
+`uji_terpisah.json`. Mode `--csv` tidak punya set terpisah.
+
+**Aturan isolasi.**
+
+- Isi set tidak pernah masuk latih, CV, fit TF-IDF, kalibrasi, maupun `pembagian.json`, dan tidak
+  terpengaruh `--buat-pembagian` atau `--perluas-uji`.
+- Dedup di dalam set memakai hash teks-praproses yang sama dengan pipeline: teks sama berlabel sama
+  dipertahankan sekali (jumlah dibuang di `duplikat_dibuang`); teks sama berlabel berbeda
+  menghentikan proses.
+- Contoh yang hash-nya sama dengan contoh latih, baris sumber (termasuk yang dibuang saat dedup), atau
+  test set utama menghentikan proses dengan error yang menyebut nama set, jumlah, dan nomor baris
+  CSV (nomor baris fisik; header = baris 1). Tidak ada yang dibuang diam-diam. Pemeriksaan ini jalan
+  sebelum CV.
+- **Pemulihan jika `--buat-pembagian` berhenti karena tumpang tindih.** `pembagian.json` sudah
+  terlanjur ditulis sebelum pemeriksaan (isinya hanya data utama dan tetap sah), dan tidak ada model
+  atau jejak yang ditulis. Perbaiki set (hapus atau tulis ulang contoh yang disebut di pesan error),
+  lalu jalankan ulang **tanpa** `--buat-pembagian`. Dengan `--buat-pembagian` lagi, ditolak karena
+  berkas sudah ada. Pesan error menyebut langkah ini.
+- `ml.train` mengevaluasi set sekali, setelah model akhir dilatih; `ml.evaluate` mengevaluasinya
+  juga. `--tanpa-test` tidak memuat dan tidak mengevaluasinya.
+
+**Membaca hasil.** `metrics.json["uji_terpisah"][nama]`:
+
+| Kunci | Isi |
+|---|---|
+| `jumlah_per_kelas` | jumlah contoh per kelas dan `total` (sesudah dedup) |
+| `accuracy`, `f1_macro`, `recall_penipuan` | metrik utama; `recall_penipuan` bernilai `null` bila set tanpa contoh penipuan |
+| `f1_macro_kelas_berdukungan`, `kelas_tanpa_dukungan` | `f1_macro` dihitung atas tiga kelas seperti `test`, jadi kelas yang tidak ada di set menurunkannya; angka ini hanya atas kelas yang punya contoh |
+| `per_kelas`, `confusion_matrix` | format sama dengan `test` |
+| `per_kelompok` | `{modus: {jumlah, benar, label_mayoritas, prediksi}}`; `label_mayoritas` = label benar terbanyak, `prediksi` = sebaran label prediksi (kosong jika tanpa `kolom_kelompok`) |
+| `near_duplikat_latih` | persentase contoh dengan kosinus TF-IDF karakter >= 0,9 ke contoh latih terdekat (`hitung_near_duplikat`) |
+| `sha256_berkas`, `jumlah_evaluasi`, `total_evaluasi_semua_versi`, `berkas` | identitas berkas, evaluasi untuk SHA aktif ini, dan jumlah evaluasi dari semua SHA (aktif + riwayat) |
+
+`ml.evaluate` membandingkan hasil hitung ulang dengan `metrics.json` (kecuali `jumlah_evaluasi`):
+beda, atau berkas CSV berubah sejak pelatihan, berarti kode keluar 1. Set yang belum ada di
+`metrics.json` hanya dilaporkan.
+
+**Penghitung dan jejak.** `ml/data/uji_terpisah.json` (di-commit, tanpa teks; path lain lewat
+`--jejak-uji-terpisah`) menyimpan per nama set: `sha256_berkas` aktif, `jumlah_evaluasi`, dan
+`riwayat` (SHA lama beserta jumlah evaluasinya), dan `total_evaluasi_semua_versi`. Setiap evaluasi
+menaikkan penghitung. Jika berkas CSV berubah (SHA beda), entri lama pindah ke `riwayat` dan
+penghitung mulai dari 0, sehingga mengubah set uji setelah hasilnya terlihat tetap tercatat. Jika
+SHA baru pernah ada di riwayat (A -> B -> A), hitungannya dilanjutkan dari angka lama, bukan dari 0.
+Berkas ini hanya boleh bertambah (`simpan_jejak` menolak pengurangan per SHA).
+
+- **SHA dihitung dari byte mentah.** Perubahan akhir baris (CRLF/LF) atau BOM dianggap perubahan
+  berkas: `ml.evaluate` gagal (kode 1) dan jejak mencatat SHA baru. Ini disengaja (gagal keras, aman);
+  jangan menyunting set dengan alat yang mengubah akhir baris.
+- **Jejak yang hilang tidak dibuat ulang.** Jika `uji_terpisah.json` tidak ada atau tidak memuat
+  `nama`, padahal `metrics.json` yang ada sudah memuat `uji_terpisah[nama]`, `ml.train` dan
+  `ml.evaluate` berhenti dengan error (kode 2). Pulihkan berkasnya dari git
+  (`git restore ml/data/uji_terpisah.json`). Membuatnya ulang dari nol akan mereset penghitung dan
+  menyembunyikan evaluasi sebelumnya. Pada evaluasi pertama sebuah set (belum ada di `metrics.json`),
+  berkas dibuat baru seperti biasa.
+
+**Keterbatasan.**
+
+- Set ini ditulis oleh pihak yang sama dengan contoh latih tambahan modus yang sama, dengan pola
+  bahasa yang mirip. Angkanya cenderung **optimistis** dan tidak mewakili pesan penipuan di dunia
+  nyata; baca bersama `near_duplikat_latih`.
+- Set kecil: satu contoh bisa menggeser persentase banyak. Jangan membandingkan dua model dengan
+  selisih kecil di set ini.
+- Penghitung dan riwayat hanya mencatat evaluasi lewat `ml.train` dan `ml.evaluate`; tidak ada yang
+  mencegah seseorang melihat hasil lalu menyunting set. Yang dijamin: suntingan itu terlihat di riwayat.
+- Tidak ada target metrik (rancangan §4 dan §13); angka dilaporkan apa adanya.
+
 ## Privasi vocabulary dan kalibrasi
 
 - TF-IDF kata dan karakter memakai `min_df=2`: n-gram yang hanya muncul di satu pesan tidak masuk
@@ -89,7 +183,8 @@ baru dibuang (contoh di test set menang), muncul peringatan, dan jumlahnya dicat
   berbeda dan memberi peringatan jika versi scikit-learn berbeda.
 - `ml/model/metrics.json`: versi, tanggal, algoritma, kriteria pemilihan, seed (`seed`, `seed_pembagian`),
   `versi_kunci`, rasio uji target dan aktual, versi Python/scikit-learn/numpy, jumlah data, hasil CV,
-  metrik test, near-duplicate, `jumlah_evaluasi_test`, hash.
+  metrik test, near-duplicate, `jumlah_evaluasi_test`, hash, dan `uji_terpisah` (hanya jika dikonfigurasi).
+- `ml/data/uji_terpisah.json`: penghitung dan riwayat SHA set uji terpisah (lihat bagian di atas).
 
 ## Kode di aplikasi
 

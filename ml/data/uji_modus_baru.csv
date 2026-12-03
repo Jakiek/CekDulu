@@ -1,0 +1,71 @@
+teks,label,modus,sumber
+Paket Anda tertahan di gudang karena alamat kurang lengkap. Lihat foto resi dan lengkapi data di sini: http://cek-resi-kirim.example.net/resi_foto.apk,penipuan,apk_kurir,S1;S4
+"Kak, saya kurir. Barang sudah di depan rumah tapi tidak ada yang buka. Tolong buka file terlampir untuk konfirmasi penerima ya.",penipuan,apk_kurir,S3;S6
+"Selamat siang, kiriman atas nama Anda gagal diantar 2x. Instal aplikasi pelacak dari link berikut agar paket tidak diretur: bit.example.id/lacak-paket",penipuan,apk_kurir,S1;S3
+INFO PENGIRIMAN: Resi 0813-0000-5521 menunggu verifikasi wajah penerima. Unduh formulir verifikasi: https://paket-aman.example.org/form.apk,penipuan,apk_kurir,S5;S6
+"Mohon maaf mengganggu, Bapak/Ibu. Pesanan Anda memerlukan tanda tangan digital. Silakan pasang dokumen tanda terima dari tautan ini, terima kasih.",penipuan,apk_kurir,S4;S6
+"Kurir hub kota: ongkir naik, ada selisih biaya. Rincian tagihan ada di berkas ini http://kirimcepat-id.example.com/rincian.apk, buka sekarang.",penipuan,apk_kurir,S2;S3
+"Paket COD kamu salah alamat, driver nunggu di lokasi. Klik dan install dulu supaya lokasi kamu terbaca: http://s.example.co/lokasi-driver",penipuan,apk_kurir,S3;S4
+"Dengan hormat, kami mengundang Anda pada acara akad nikah putri kami. Undangan digital bisa dilihat di http://undangan-bahagia.example.com/undangan.apk",penipuan,apk_undangan,S3;S7
+"Assalamualaikum, ini aku. Ganti nomor ya. Aku lagi bikin acara syukuran kecil, lihat undangannya di file ini, wajib install biar kebuka.",penipuan,apk_undangan,S7;S9
+"Mohon maaf lahir batin. Ada kartu ucapan Lebaran dan info zakat dari keluarga besar, silakan unduh aplikasinya: https://kartu-lebaran.example.net/ucapan",penipuan,apk_undangan,S9
+Undangan buka puasa bersama alumni angkatan 2012. Konfirmasi kehadiran lewat aplikasi di tautan ini ya: bukber.example.id/rsvp.apk,penipuan,apk_undangan,S9
+"Kami berbahagia menyampaikan, hari bahagia putra kami. Buka lampiran Undangan_Pernikahan.pdf lalu izinkan semua akses agar tampil lengkap.",penipuan,apk_undangan,S7;S14
+"Hai, aku kirim foto-foto reuni kemarin dalam satu album. Install pemutar albumnya dulu dari link ini ya http://album-kita.example.org/pemutar",penipuan,apk_undangan,S3;S7
+SURAT KONFIRMASI ETLE: kendaraan Anda terekam melanggar. Lihat bukti dan bayar denda lewat berkas ini sebelum 24 jam: http://etle-konfirmasi.example.net/tilang.apk,penipuan,apk_tagihan,S6;S11
+"Peserta yth, terdapat tunggakan iuran jaminan kesehatan atas nama Anda sebesar Rp 412.000. Rincian tagihan lengkap hanya ada di aplikasi: bpjs-tagihan.example.com/unduh",penipuan,apk_tagihan,S6;S12
+"Tagihan listrik bulan ini lebih bayar, ada pengembalian dana. Klaim lewat aplikasi pelanggan terbaru, install sekarang: https://pln-refund.example.id/app",penipuan,apk_tagihan,S6;S13
+NPWP atas nama Anda akan diblokir otomatis karena SPT tahunan dianggap tidak lengkap. Hindari pemblokiran dengan memasang aplikasi pelaporan di http://lapor-spt.example.net/coretax.apk,penipuan,apk_tagihan,S5;S6
+"Kepada pemilik kendaraan, panggilan sidang tilang elektronik sudah dikirim. Buka file terlampir untuk membaca surat, jangan abaikan.",penipuan,apk_tagihan,S10;S11
+Info BPJS: nama Anda masuk daftar nonaktif karena iuran belum dibayar. Pasang aplikasi cek status dari link ini dan masukkan kode OTP yang dikirim.,penipuan,apk_tagihan,S12
+"Sore, foto produk yang saya maksud sudah saya kumpulkan dalam satu berkas katalog supaya gampang dilihat. Silakan dibuka, kalau diminta izin pasang, setujui saja.",penipuan,apk_lain,S14
+"Terima kasih sudah membalas. Bukti transfer dan data pembeli ada di file ini, kalau tidak terbuka coba izinkan instalasi dari sumber lain.",penipuan,apk_lain,S14;S17
+"DICARI admin online paruh waktu, kerja dari HP, gaji Rp 500rb per hari, tanpa pengalaman. Hubungi HRD 0813-0000-3345 via chat sekarang.",penipuan,lowongan,S21;S23
+"Kami dari tim rekrutmen mitra platform video. Tugas Anda cuma menyukai dan subscribe kanal, komisi langsung cair tiap misi. Gabung grup Telegram ya.",penipuan,lowongan,S21;S22
+"Selamat, CV Anda lolos seleksi tahap awal! Untuk proses akhir, mohon kirim nomor rekening, kode OTP, dan foto kartu ATM sebagai data penggajian.",penipuan,lowongan,S20
+"Lowongan staf gudang, lolos otomatis. Biaya seragam dan pelatihan Rp 350 ribu ditransfer dulu ke rekening pribadi koordinator, nanti dikembalikan.",penipuan,lowongan,S20;S23
+"Misi ke-3 terbuka! Top up 1,2 juta untuk membuka tugas berikutnya, saldo dan komisi dikembalikan hari ini juga. Ajak teman untuk bonus tambahan.",penipuan,lowongan,S23
+"Dengan hormat, kami menawarkan posisi customer service remote di perusahaan periklanan luar negeri. Unduh aplikasi kerja kami: kerja-mudah.example.net/app",penipuan,lowongan,S22;S23
+"Butuh 20 orang freelancer rating produk. Kerja 30 menit sehari, pendapatan harian pasti. Daftar via WA 0896-0000-7812, kuota terbatas.",penipuan,lowongan,S21;S23
+"Pelamar yth., untuk penerbitan kartu karyawan mohon verifikasi akun m-banking Anda dengan mengisi kata sandi pada formulir berikut: http://hrd-karir.example.org/form",penipuan,lowongan,S20
+"Modal 500 ribu jadi 5 juta dalam 7 hari, profit pasti tanpa risiko. Transfer ke rekening admin dan kirim bukti. Slot tinggal 3.",penipuan,investasi,S24
+"Join komunitas trading emas resmi, sinyal akurat 98 persen. Daftar lewat aplikasi kami dan ajak 5 teman untuk bonus member.",penipuan,investasi,S23;S24
+"Terima kasih telah berminat. Platform kami terdaftar dan diawasi, imbal hasil tetap 3% per minggu. Setor minimal Rp 1 juta ke rekening perusahaan atas nama pribadi.",penipuan,investasi,S22;S24
+"Testimoni member bulan ini: Ibu Sari sudah tarik Rp 18 juta! Ikut program kripto cepat kaya di sini, deposit hari ini dapat bonus 50%: invest-cuan.example.com",penipuan,investasi,S24
+"Info peluang usaha ternak digital, dana dikelola ahli, bagi hasil harian masuk rekening. Daftar dulu sebelum ditutup: http://ternak-untung.example.id",penipuan,investasi,S23;S24
+"Kami menggunakan teknologi AI untuk trading otomatis, keuntungan dijamin besar dalam waktu singkat. Hubungi 0813-0000-9021 untuk pendampingan.",penipuan,investasi,S22;S24
+"Giveaway spesial akhir pekan! Klaim saldo gratis 100k, tinggal daftar di situs kami dan main sedikit: gacor-menang.example.net",penipuan,judol,S25;S25b
+"Bonus new member 200% hari ini, peluang menang gampang banget. Daftar dan deposit pertama di s1ot-hoki.example.com, jangan sampai kelewat.",penipuan,judol,S25b;S26
+"Mau game seru yang bayar beneran? Main tap-tap koin, tarik saldo kapan saja ke dompet digital. Link: http://koin-ria.example.id",penipuan,judol,S25;S25b
+"Malam ini big match! Tebak skor, menang x50 lipat. Daftar via 0896-0000-4410 atau link bio, bonus sambutan menanti.",penipuan,judol,S26;S27
+Kamu terpilih dalam undian hadiah cashback tanpa batas. Cukup verifikasi akun game di situs berikut lalu isi saldo awal: hadiah-jp.example.org,penipuan,judol,S25;S25b
+"Kak, ikut grup VIP kami, bocoran pola maxwin tiap jam dan bonus harian untuk member aktif. Gabung sekarang: t.example.me/grup-pola",penipuan,judol,S25b;S26
+"Donasi pembangunan musala: scan QRIS di gambar ini, nama merchant akan muncul setelah transfer. Mohon segera ya, sudah mau ditutup.",penipuan,qris,S16;S19
+Promo cashback 80% khusus hari ini. Pindai QR ini dengan kamera biasa lalu masukkan PIN dan data kartu pada halaman yang terbuka.,penipuan,qris,S18;S19
+"Pembayaran sudah saya kirim, ini bukti transfernya. Mohon barang dikirim sekarang, nanti saldo masuk sendiri kok, tidak perlu dicek mutasi.",penipuan,qris,S17
+"Kode QRIS toko kami diperbarui, yang lama jangan dipakai. Bayar ke kode baru ini dan konfirmasi lewat link: bayar-toko.example.net/qr",penipuan,qris,S16;S18
+Pesanan Anda sedang dalam perjalanan dan diperkirakan tiba besok. Pantau status di aplikasi atau situs resmi ekspedisi menggunakan nomor resi.,normal,sah_kurir,-
+"Halo, saya kurir yang membawa paket Anda. Saya sudah di depan pagar, boleh tolong keluar sebentar? Terima kasih.",normal,sah_kurir,-
+Kurir kami sudah menitipkan kiriman Anda ke pos satpam perumahan. Foto serah terima bisa dilihat dengan nomor resi di situs resmi ekspedisi.,normal,sah_kurir,-
+"Eh, minggu depan aku nikahan lho. Undangan lengkapnya ada di situs kami, lihat aja di www.pernikahan-rina-dan-bagas.example.com ya.",normal,sah_undangan,-
+"Teman-teman, bukber alumni Sabtu jam 5 sore di rumah makan dekat kampus. Kabari ya kalau bisa datang, tidak perlu bawa apa-apa.",normal,sah_undangan,-
+"Undangan ulang tahun si kecil Minggu ini jam 10 pagi. Aku kirim fotonya langsung lewat chat ya, tinggal dilihat saja.",normal,sah_undangan,-
+"Info PDAM: tagihan air periode ini Rp 87.500, bayar sebelum tanggal 15. Pembayaran hanya lewat loket PDAM, bank mitra, atau aplikasi resmi PDAM.",normal,sah_tagihan,-
+Iuran JKN Anda bulan ini belum tercatat. Silakan cek lewat aplikasi Mobile JKN atau hubungi 165. Abaikan jika sudah membayar.,normal,sah_tagihan,S12
+"Bank kami tidak pernah meminta OTP atau kata sandi. Tagihan kartu kredit Anda tersedia di aplikasi m-banking, jatuh tempo tanggal 25.",normal,sah_tagihan,-
+"Info rekrutmen: posisi staf gudang cabang Bekasi masih tersedia. Seleksi gratis, pendaftaran lewat laman karir perusahaan, dan seluruh jadwal tes diumumkan di sana.",normal,sah_lowongan,S20
+"Dear pelamar, jadwal wawancara Anda Senin pukul 09.00 di kantor kami lantai 3. Mohon membawa KTP dan ijazah asli.",normal,sah_lowongan,S20
+"Kak, pesanannya sudah saya cek, uangnya sudah masuk ke mutasi rekening toko ya. Barang saya kemas dan dikirim sore ini.",normal,sah_qris,S16;S17
+"Kak, kalau bayar pakai QRIS bisa scan yang di meja kasir ya, nanti nama tokonya muncul di aplikasi. Kalau beda, tanya dulu.",normal,sah_qris,S16;S18
+"Aku telat sedikit ya, macet banget di jalan. Kamu duluan pesan aja, nanti aku nyusul.",normal,sah_umum,-
+"Untuk tugas kelompok besok, tolong unduh aplikasi catatan dari Play Store, nanti kita bagi bab di situ. Jangan lupa bawa laptop.",normal,sah_umum,-
+Diskon 30% semua menu akhir pekan di kedai kopi kami. Tunjukkan SMS ini ke kasir. Berlaku sampai Minggu.,promo,sah_umum,-
+"Nikmati cicilan 0% 6 bulan untuk belanja elektronik di toko kami. Info lengkap di gerai terdekat, S&K berlaku.",promo,sah_umum,-
+"Nasabah terpilih, ajukan kartu kredit dan dapatkan voucher belanja. Syarat dan ketentuan berlaku, daftar lewat aplikasi resmi bank.",promo,sah_keuangan,-
+Tabungan berjangka dengan bunga kompetitif sesuai ketentuan. Terdaftar dan diawasi OJK. Hubungi cabang untuk informasi.,promo,sah_keuangan,-
+Gratis ongkir untuk pembelian di atas Rp 100.000 selama tiga hari. Belanja lewat aplikasi toko kami di Play Store.,promo,sah_kurir,-
+Portal karir kami punya 200 lowongan baru minggu ini. Buat profil gratis dan lamar langsung dari situs www.karir-nusa.example.com,promo,sah_lowongan,-
+"Job fair online akhir bulan, gratis dan terbuka untuk umum. Daftar di situs penyelenggara, tanpa biaya pendaftaran.",promo,sah_lowongan,-
+Bayar dengan QRIS di gerai kami dan dapatkan potongan Rp 5.000 untuk transaksi pertama. Promo sampai akhir bulan.,promo,sah_qris,-
+"Undangan pembukaan cabang baru kami hari Sabtu, ada hadiah door prize dan diskon khusus tamu. Gratis, silakan datang.",promo,sah_undangan,-
+"Tagihan internet rumah Anda bisa dicicil, ada promo bayar tepat waktu dapat kuota tambahan 10 GB. Cek di aplikasi pelanggan.",promo,sah_tagihan,-
