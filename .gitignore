@@ -16,6 +16,8 @@ build/
 .env
 .env.*
 !.env.example
+!.env.produksi.example
+.env.produksi
 local.settings.json
 
 # Azure Functions
@@ -49,3 +51,7 @@ ml/data/*.csv
 
 # Catatan serah terima antarsesi (lokal)
 handoff/
+
+# Infra Azure: parameter pribadi (IP, email, langganan) dan penanda budget yang sudah dipasang.
+infra/parameter.env
+infra/.budget_ok

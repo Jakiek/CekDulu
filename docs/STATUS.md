@@ -78,7 +78,12 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 
 1. Repo publik https://github.com/Jakiek/CekDulu dibuat ulang 3 Des 2026 dengan riwayat bersih, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 47037186214 di repo baru: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
-3. Deploy Azure 1 VM: skrip di `infra/` siap, **apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
+3. Deploy Azure 1 VM: skrip di `infra/` dan `deploy/` siap dan ditinjau `peninjau` (perbaikan masuk). **Apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
+   - Urutan: isi `infra/parameter.env` (IP pemilik, path kunci SSH) dan `.env.produksi`, lalu `rencana.sh` → `10_jaringan.sh` → `20_vm.sh` → `30_deploy.sh`.
+   - Prasyarat `30_deploy.sh`: branch yang dipakai sudah di-push (default `main`; berkas `deploy/` baru ada di `543697`).
+   - `Standard_B2ls_v2` tersedia di japanwest tanpa batasan (`az vm list-skus`, 3 Des 2026).
+   - Belum diuji di VM sungguhan: cloud-init, aturan `DOCKER-USER` (blokir 169.254.169.254 dan 168.63.129.16), HTTPS Let's Encrypt untuk `*.japanwest.cloudapp.azure.com`.
+   - `[placeholder]` sidik jari GPG Docker di cloud-init: dokumentasi Docker tidak mencantumkannya. Cocokkan dengan `gpg --show-keys` pada kunci resmi sebelum deploy pertama; jika salah, cloud-init berhenti dengan galat (gagal aman).
 4. Fase 1 dimulai dengan riset dataset (`peneliti`: lisensi dan jumlah per kelas).
 
 ## Menunggu pemilik

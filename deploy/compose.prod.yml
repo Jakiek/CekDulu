@@ -1,0 +1,132 @@
+# Compose produksi untuk 1 VM (rancangan §3 "Topologi Azure"): caddy + app + db.
+#
+# Semua nilai rahasia dan nama situs datang dari satu berkas, .env.produksi, yang dilewatkan
+# lewat --env-file (jalankan dari akar repo):
+#   docker compose --env-file .env.produksi -f deploy/compose.prod.yml up -d --build
+# Tanpa --env-file, variabel wajib kosong dan compose berhenti dengan pesan galat.
+#
+# Hanya `caddy` yang mem-publish port. `app` dan `db` hanya terjangkau di jaringan Docker.
+# Catatan: Docker menulis aturan iptables sendiri, jadi port yang di-publish tetap terbuka
+# walau firewall host (ufw) menutupnya. Karena itu jaminannya adalah tidak ada `ports:` di
+# app dan db (dijaga tests/unit/test_infra.py), ditambah NSG Azure.
+
+name: cekdulu-prod
+
+x-logging: &logging
+  # Disk VM kecil: batasi log container supaya tidak memenuhi disk.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?isi DOMAIN di .env.produksi, mis. cekdulu-xxx.southeastasia.cloudapp.azure.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Sertifikat Let's Encrypt dan kunci akun. Jangan hapus (`down -v`): penerbitan ulang
+      # kena batas laju Let's Encrypt.
+      - caddy_data:/data
+      - caddy_config:/config
+    # Caddy hanya perlu mengikat port <1024.
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      web:
+        # IP tetap supaya uvicorn bisa memercayai X-Forwarded-For dari Caddy saja.
+        ipv4_address: 172.28.0.10
+    depends_on:
+      app:
+        condition: service_healthy
+    logging: *logging
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: cekdulu-app:prod
+    restart: unless-stopped
+    # Tanpa `ports:`; Caddy menjangkau app:8000 lewat jaringan `web`.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # Dipasang tetap: cookie sesi wajib Secure di belakang Caddy, dan tautan Bagikan tidak
+      # boleh memakai header Host (app/routes/bersama.py).
+      LINGKUNGAN: produksi
+      BASE_URL_PUBLIK: ${BASE_URL_PUBLIK:?isi BASE_URL_PUBLIK di .env.produksi, mis. https://DOMAIN}
+      KUNCI_SESI_ADMIN: ${KUNCI_SESI_ADMIN:?isi KUNCI_SESI_ADMIN di .env.produksi}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env.produksi}@db:5432/${POSTGRES_DB:?}
+      # Hanya Caddy yang boleh menentukan IP klien (X-Forwarded-For). Harus sama dengan
+      # ipv4_address caddy di atas; dibaca docker/entrypoint.sh.
+      FORWARDED_ALLOW_IPS: 172.28.0.10
+    healthcheck:
+      # Image python:3.12-slim tidak punya curl.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      # Migrasi Alembic dan pendaftaran model berjalan sebelum uvicorn menyala.
+      start_period: 90s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - web
+      - data
+    logging: *logging
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    # Tanpa `ports:`. Hanya ada di jaringan `data` (internal, tanpa jalan keluar).
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - data
+    logging: *logging
+
+networks:
+  web:
+    # Caddy + app. Bukan `internal`: app perlu keluar ke Internet untuk analisis tautan
+    # (lewat pelindung SSRF), dan Caddy perlu keluar untuk ACME.
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+  data:
+    # app + db. `internal`: db tidak bisa keluar ke Internet dan tidak bisa dijangkau dari luar.
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.1.0/24
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

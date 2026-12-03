@@ -150,10 +150,10 @@ CekDulu/
 
 ```
 Internet
-   │  HTTP/HTTPS ke IP publik VM (statis)
+   │  HTTP/HTTPS ke IP publik VM (statis, DNS <label>.japanwest.cloudapp.azure.com)
    ▼
-VNet cekdulu-vnet 10.20.0.0/16
-└── snet-app 10.20.1.0/24 ── NSG nsg-app
+VNet <prefiks>-vnet 10.20.0.0/16
+└── snet-app 10.20.1.0/24 ── NSG <prefiks>-nsg (juga di NIC)
     └── vm-cekdulu (Ubuntu LTS, Docker Compose)
         ├── caddy     :80/:443  reverse proxy, batas body, header X-Forwarded-For ditimpa
         ├── app       :8000     FastAPI + model (hanya di jaringan Docker internal)
@@ -168,7 +168,7 @@ VNet cekdulu-vnet 10.20.0.0/16
 
 | NSG | Izinkan | Tolak |
 |---|---|---|
-| nsg-app | 80/443 dari Internet; 22 hanya dari [placeholder: IP publik pemilik]/32 | Semua lainnya (aturan bawaan DenyAllInbound) |
+| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya dari IP publik pemilik/32 (parameter `IP_PEMILIK`) | Semua lainnya (aturan bawaan DenyAllInbound) |
 
 **Rencana pengembangan (multi-VM, belum di-deploy):**
 

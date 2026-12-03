@@ -9,3 +9,8 @@ __pycache__
 .ruff_cache
 .claude
 ml/data/raw
+
+# Konfigurasi deploy dan rahasia produksi tidak ikut konteks build image.
+.env.*
+infra
+deploy
