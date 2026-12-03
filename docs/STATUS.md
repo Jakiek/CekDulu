@@ -65,6 +65,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - `jumlah_evaluasi_test`: `pembagian.json` = 3, `metrics.json` 20261203 = 2 (evaluasi ulang setelah latih). Jangan salah kutip.
 
 **Menunggu keputusan pemilik:**
+- **Recall modus baru `20261202` tampil "-" di `/admin/model`.** Angka 0,356 hanya tercatat di dokumen, tidak di berkas yang bisa dibaca mesin (`uji_terpisah.json` hanya menyimpan sha dan jumlah evaluasi). Untuk mengisinya, model lama harus dievaluasi ulang pada set modus baru, dan itu menambah hitungan evaluasi set tersebut (2 → 3). Pilihannya: evaluasi ulang lalu simpan hasil per versi (misalnya `ml/data/uji_terpisah_hasil.json`, dan `Dockerfile` perlu menyalinnya), atau biarkan "-" lalu sebutkan angkanya secara lisan saat demo.
 - **Privasi artefak model berbasis laporan.** Kosakata TF-IDF dan `hash_latih` membawa teks pengguna, padahal model di-commit ke repo publik (Dockerfile menyalin `ml/model/`). Putuskan sebelum versi pertama berbasis laporan di-commit: saring kosakata, atau jangan commit model itu.
 - **§8 rancangan:** cantumkan UNIQUE `versi_model.nama` (migrasi 0004) dan `artikel_edukasi.modus` (migrasi 0003).
 - **Kanal pelaporan:** isi placeholder §9 disclaimer dan §13 dari `docs/riset/kanal-pelaporan.md`. Usulan footer: "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157."
