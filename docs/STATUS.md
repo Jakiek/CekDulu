@@ -80,7 +80,7 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
   - Kartu QRIS netral (tidak dinilai). Gaya waspada dipakai hanya jika CRC salah atau payload rusak.
   - Isi yang hanya berupa tautan (tanpa kata) tidak dinilai model teks, baik di `/cek` maupun `/cek-qr`, sesuai tabel §6.
   - Foto dikecilkan di browser (sisi 2000 px, JPEG 0,9) sebelum diunggah.
-- **Spesifikasi QRIS** diverifikasi dari teks EMVCo MPM v1.1 (salinan pihak ketiga, SHA-256 dicatat) di `docs/riset/qris.md`: tag 59/60/63, CRC, dan panjang dalam karakter. **Menunggu pemilik:** setujui pengisian placeholder §6 rancangan dari riset ini.
+- **Spesifikasi QRIS** diverifikasi dari teks EMVCo MPM v1.1 (salinan pihak ketiga, SHA-256 dicatat) di `docs/riset/qris.md`: tag 59/60/63, CRC, dan panjang dalam karakter. Placeholder §6 rancangan sudah diisi atas persetujuan pemilik (3 Des 2026).
 - **Catatan untuk Fase 4 / hardening (dari `peninjau`):**
   - Caddy `request_body max_size` harus `BATAS_BODY_BYTE` (2.113.536 byte), bukan 2 MB;
   - satu gambar jebakan menahan satu pekerja 5 detik, sehingga beberapa IP bisa membuat fitur QR 503 (risiko sisa yang diterima);
@@ -120,4 +120,4 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 Daftar lengkap ada di §13 rancangan. Yang sudah terjawab dicatat di sini beserta file di `docs/riset/`:
 - Lisensi dan jumlah per kelas dataset: CC BY-SA 4.0, label 0/1/2 = normal/penipuan/promo, 569/335/239. Diverifikasi dari berkas asli (`docs/riset/dataset.md` §6, `ml/data/LISENSI.md`). Dataset diunduh 1 Des 2026 atas izin pemilik ke `ml/data/raw/` (tidak di-commit).
 - IP platform Azure 168.63.129.16 (`docs/riset/azure-ip-platform.md`).
-- Spesifikasi QRIS: sebagian (CRC terverifikasi; tag 59/60/63 baru dari sumber sekunder, `docs/riset/qris.md`).
+- Spesifikasi QRIS: tag 59/60/63, CRC, dan format TLV terverifikasi dari teks EMVCo MPM v1.1 (3 Des 2026); rincian khusus QRIS Indonesia masih sekunder (`docs/riset/qris.md`).

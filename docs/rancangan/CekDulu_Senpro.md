@@ -258,7 +258,7 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | Teks biasa | Masuk ke model teks (W1) |
 | Tidak ada QR terbaca | "QR tidak terbaca. Coba foto lebih dekat dan terang." |
 
-[placeholder: spesifikasi QRIS dari Bank Indonesia / EMVCo Merchant-Presented Mode: nomor tag untuk nama merchant, kota, dan CRC (dugaan saya tag 59, 60, dan 63 dengan CRC-16/CCITT-FALSE), verifikasi sebelum menulis parser]
+**Spesifikasi (terverifikasi 3 Des 2026, disetujui pemilik):** menurut EMVCo MPM v1.1, data disusun sebagai ID 2 digit + panjang 2 digit (jumlah karakter) + nilai. Nama merchant adalah tag **59** (maks 25), kota tag **60** (maks 15), dan CRC tag **63**, yang selalu menjadi objek terakhir. CRC memakai ISO/IEC 13239, polinomial 1021, nilai awal FFFF (CRC-16/CCITT-FALSE). CRC dihitung atas seluruh payload sampai dan termasuk `6304`, lalu ditulis sebagai 4 karakter heksa huruf besar. Rincian dan sumbernya ada di `docs/riset/qris.md`. Yang khusus QRIS Indonesia (tag 51 `ID.CO.QRIS.WWW`, letak NMID) masih bersumber sekunder.
 
 **Keamanan unggahan:**
 - Batas ukuran **2 MB** di Caddy (`request_body max_size`) dan di aplikasi.
@@ -504,7 +504,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [placeholder: lisensi dan jumlah per kelas dataset; sumber pola modus baru]
 - [placeholder: data modus terbanyak dari rilis resmi IASC; data kasus APK dan QRIS palsu]
 - [placeholder: ketersediaan RDAP untuk domain .id; syarat API key Google Safe Browsing]
-- [placeholder: spesifikasi QRIS (tag merchant, kota, CRC) dari BI/EMVCo]
+- ~~Spesifikasi QRIS (tag merchant, kota, CRC)~~: terjawab 3 Des 2026 dari EMVCo MPM v1.1 (`docs/riset/qris.md`); rincian khusus QRIS Indonesia masih sekunder
 - [placeholder: endpoint demo APK yang aman]
 - [placeholder: format `wa.me/?text=` dan pratinjau Open Graph di WA]
 - [placeholder: akurasi baca QR dari foto HP nyata]
