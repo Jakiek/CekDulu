@@ -16,6 +16,8 @@ build/
 .env
 .env.*
 !.env.example
+!.env.produksi.example
+.env.produksi
 local.settings.json
 
 # Azure Functions
@@ -26,6 +28,10 @@ functions/.venv/
 ml/data/raw/
 *.joblib.tmp
 
+# Teks pengguna yang sudah disamarkan (hasil `python -m ml.ekspor_laporan`); jangan pernah di-commit.
+ml/data/laporan_disetujui.csv
+ml/data/laporan_disetujui.csv.tmp
+
 # Editor dan OS
 .vscode/
 .idea/
@@ -33,5 +39,17 @@ ml/data/raw/
 
 # Catatan pribadi (tidak dipublikasikan)
 catatan-pribadi/
-.claude/settings.local.json
 *.zip
+
+# Data mentah dataset publik (diunduh lewat ml/data/unduh.py; lihat ml/data/LISENSI.md).
+# Contoh tambahan dan set uji modus baru tulisan sendiri boleh di-commit.
+ml/data/*.csv
+!ml/data/contoh_tambahan*.csv
+!ml/data/uji_modus_baru.csv
+
+# Catatan serah terima antarsesi (lokal)
+handoff/
+
+# Infra Azure: parameter pribadi (IP, email, langganan) dan penanda budget yang sudah dipasang.
+infra/parameter.env
+infra/.budget_ok

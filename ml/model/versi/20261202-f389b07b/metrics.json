@@ -1,0 +1,125 @@
+{
+  "versi": "20261202-f389b07b",
+  "tanggal": "2026-12-02T15:34:41+00:00",
+  "algoritma": "linear_svc",
+  "kriteria_pemilihan": "F1 macro rata-rata 5-fold CV (hanya data latih) tertinggi; jika selisih terhadap yang tertinggi <= 0.01, pilih recall kelas 'penipuan' rata-rata tertinggi di antara kandidat tersebut; jika masih sama, F1 macro lebih tinggi.",
+  "seed": 42,
+  "seed_pembagian": 42,
+  "versi_kunci": 1,
+  "versi_praproses": 1,
+  "rasio_uji": 0.2,
+  "rasio_uji_aktual": 0.20017559262510976,
+  "jumlah_evaluasi_test": 1,
+  "versi_python": "3.12.16",
+  "versi_sklearn": "1.9.1",
+  "versi_numpy": "2.5.5",
+  "kelas": [
+    "normal",
+    "penipuan",
+    "promo"
+  ],
+  "jumlah_data": {
+    "latih": {
+      "normal": 454,
+      "penipuan": 266,
+      "promo": 191,
+      "total": 911
+    },
+    "uji": {
+      "normal": 114,
+      "penipuan": 67,
+      "promo": 47,
+      "total": 228
+    }
+  },
+  "uji_ditambahkan_run_ini": 0,
+  "duplikat_dibuang": 4,
+  "konflik_dibuang": {
+    "teks": 0,
+    "baris": 0
+  },
+  "konflik_dengan_uji_dibuang": 0,
+  "cv": {
+    "n_lipatan": 5,
+    "hanya_data_latih": true,
+    "hasil": {
+      "multinomial_nb": {
+        "f1_macro_mean": 0.9435265923433385,
+        "f1_macro_std": 0.017467277199261246,
+        "recall_penipuan_mean": 0.9510831586303283,
+        "recall_penipuan_std": 0.025656966807387577
+      },
+      "logistic_regression": {
+        "f1_macro_mean": 0.9418887520766832,
+        "f1_macro_std": 0.022724426722671907,
+        "recall_penipuan_mean": 0.9396925227113908,
+        "recall_penipuan_std": 0.03255114094439788
+      },
+      "linear_svc": {
+        "f1_macro_mean": 0.949442585591336,
+        "f1_macro_std": 0.018881669389422026,
+        "recall_penipuan_mean": 0.9547868623340321,
+        "recall_penipuan_std": 0.028304561131853114
+      }
+    }
+  },
+  "test": {
+    "accuracy": 0.9473684210526315,
+    "f1_macro": 0.9353792428943136,
+    "per_kelas": {
+      "normal": {
+        "presisi": 0.9823008849557522,
+        "recall": 0.9736842105263158,
+        "f1": 0.9779735682819384,
+        "dukungan": 114
+      },
+      "penipuan": {
+        "presisi": 0.9393939393939394,
+        "recall": 0.9253731343283582,
+        "f1": 0.9323308270676691,
+        "dukungan": 67
+      },
+      "promo": {
+        "presisi": 0.8775510204081632,
+        "recall": 0.9148936170212766,
+        "f1": 0.8958333333333334,
+        "dukungan": 47
+      }
+    },
+    "confusion_matrix": {
+      "urutan_label": [
+        "normal",
+        "penipuan",
+        "promo"
+      ],
+      "baris": "label benar",
+      "kolom": "label prediksi",
+      "matriks": [
+        [
+          111,
+          1,
+          2
+        ],
+        [
+          1,
+          62,
+          4
+        ],
+        [
+          1,
+          3,
+          43
+        ]
+      ]
+    }
+  },
+  "near_duplikat_uji": {
+    "ambang": 0.9,
+    "jumlah": 10,
+    "jumlah_uji": 228,
+    "persen": 4.385964912280702,
+    "ukuran": "kosinus TF-IDF karakter (char_wb 3-5, fit pada data latih) ke contoh latih terdekat"
+  },
+  "hash_dataset": "f389b07b829f18f9ba1ca6285affd34f6f3c9b866dceecfb94723a37af375776",
+  "hash_test_set": "3e8c24a34d7fb226f11a11273228b0210e21725c4d9dd6081df516b641495fb4"
+}

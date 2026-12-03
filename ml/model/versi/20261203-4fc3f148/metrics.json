@@ -1,0 +1,332 @@
+{
+  "versi": "20261203-4fc3f148",
+  "tanggal": "2026-12-03T01:10:43+00:00",
+  "algoritma": "linear_svc",
+  "kriteria_pemilihan": "F1 macro rata-rata 5-fold CV (hanya data latih) tertinggi; jika selisih terhadap yang tertinggi <= 0.01, pilih recall kelas 'penipuan' rata-rata tertinggi di antara kandidat tersebut; jika masih sama, F1 macro lebih tinggi.",
+  "seed": 42,
+  "seed_pembagian": 42,
+  "versi_kunci": 1,
+  "versi_praproses": 1,
+  "rasio_uji": 0.2,
+  "rasio_uji_aktual": 0.17027632561613143,
+  "jumlah_evaluasi_test": 2,
+  "versi_python": "3.12.16",
+  "versi_sklearn": "1.9.1",
+  "versi_numpy": "2.5.5",
+  "kelas": [
+    "normal",
+    "penipuan",
+    "promo"
+  ],
+  "jumlah_data": {
+    "latih": {
+      "normal": 494,
+      "penipuan": 396,
+      "promo": 221,
+      "total": 1111
+    },
+    "uji": {
+      "normal": 114,
+      "penipuan": 67,
+      "promo": 47,
+      "total": 228
+    }
+  },
+  "uji_ditambahkan_run_ini": 0,
+  "duplikat_dibuang": 4,
+  "konflik_dibuang": {
+    "teks": 0,
+    "baris": 0
+  },
+  "konflik_dengan_uji_dibuang": 0,
+  "cv": {
+    "n_lipatan": 5,
+    "hanya_data_latih": true,
+    "hasil": {
+      "multinomial_nb": {
+        "f1_macro_mean": 0.9069148808693803,
+        "f1_macro_std": 0.013619707254782185,
+        "recall_penipuan_mean": 0.9445253164556963,
+        "recall_penipuan_std": 0.025787469646530083
+      },
+      "logistic_regression": {
+        "f1_macro_mean": 0.9251647874874243,
+        "f1_macro_std": 0.01728208791691358,
+        "recall_penipuan_mean": 0.9394303797468355,
+        "recall_penipuan_std": 0.014570164623775377
+      },
+      "linear_svc": {
+        "f1_macro_mean": 0.9447840874999311,
+        "f1_macro_std": 0.020986760539190144,
+        "recall_penipuan_mean": 0.9621202531645568,
+        "recall_penipuan_std": 0.0080080175334808
+      }
+    }
+  },
+  "test": {
+    "accuracy": 0.9385964912280702,
+    "f1_macro": 0.9221681991157129,
+    "per_kelas": {
+      "normal": {
+        "presisi": 0.9823008849557522,
+        "recall": 0.9736842105263158,
+        "f1": 0.9779735682819384,
+        "dukungan": 114
+      },
+      "penipuan": {
+        "presisi": 0.9253731343283582,
+        "recall": 0.9253731343283582,
+        "f1": 0.9253731343283582,
+        "dukungan": 67
+      },
+      "promo": {
+        "presisi": 0.8541666666666666,
+        "recall": 0.8723404255319149,
+        "f1": 0.8631578947368421,
+        "dukungan": 47
+      }
+    },
+    "confusion_matrix": {
+      "urutan_label": [
+        "normal",
+        "penipuan",
+        "promo"
+      ],
+      "baris": "label benar",
+      "kolom": "label prediksi",
+      "matriks": [
+        [
+          111,
+          0,
+          3
+        ],
+        [
+          1,
+          62,
+          4
+        ],
+        [
+          1,
+          5,
+          41
+        ]
+      ]
+    }
+  },
+  "near_duplikat_uji": {
+    "ambang": 0.9,
+    "jumlah": 9,
+    "jumlah_uji": 228,
+    "persen": 3.9473684210526314,
+    "ukuran": "kosinus TF-IDF karakter (char_wb 3-5, fit pada data latih) ke contoh latih terdekat"
+  },
+  "hash_dataset": "4fc3f14893260080fce412f722d99b8f88dded2ef6ae2570e57cc02fdd1ec869",
+  "hash_test_set": "3e8c24a34d7fb226f11a11273228b0210e21725c4d9dd6081df516b641495fb4",
+  "uji_terpisah": {
+    "modus_baru": {
+      "berkas": "ml/data/uji_modus_baru.csv",
+      "sha256_berkas": "409ba440853782212e107f3036f6c17f27fc06fb15a7f8f6bbd88e7cacc8488a",
+      "jumlah_evaluasi": 1,
+      "total_evaluasi_semua_versi": 1,
+      "jumlah_per_kelas": {
+        "normal": 15,
+        "penipuan": 45,
+        "promo": 10,
+        "total": 70
+      },
+      "duplikat_dibuang": 0,
+      "accuracy": 0.8714285714285714,
+      "f1_macro": 0.8388663967611336,
+      "f1_macro_kelas_berdukungan": 0.8388663967611336,
+      "kelas_tanpa_dukungan": [],
+      "recall_penipuan": 0.9555555555555556,
+      "per_kelas": {
+        "normal": {
+          "presisi": 0.9090909090909091,
+          "recall": 0.6666666666666666,
+          "f1": 0.7692307692307693,
+          "dukungan": 15
+        },
+        "penipuan": {
+          "presisi": 0.86,
+          "recall": 0.9555555555555556,
+          "f1": 0.9052631578947369,
+          "dukungan": 45
+        },
+        "promo": {
+          "presisi": 0.8888888888888888,
+          "recall": 0.8,
+          "f1": 0.8421052631578947,
+          "dukungan": 10
+        }
+      },
+      "confusion_matrix": {
+        "urutan_label": [
+          "normal",
+          "penipuan",
+          "promo"
+        ],
+        "baris": "label benar",
+        "kolom": "label prediksi",
+        "matriks": [
+          [
+            10,
+            5,
+            0
+          ],
+          [
+            1,
+            43,
+            1
+          ],
+          [
+            0,
+            2,
+            8
+          ]
+        ]
+      },
+      "per_kelompok": {
+        "apk_kurir": {
+          "jumlah": 7,
+          "benar": 7,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 7
+          }
+        },
+        "apk_lain": {
+          "jumlah": 2,
+          "benar": 1,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "normal": 1,
+            "penipuan": 1
+          }
+        },
+        "apk_tagihan": {
+          "jumlah": 6,
+          "benar": 6,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 6
+          }
+        },
+        "apk_undangan": {
+          "jumlah": 6,
+          "benar": 6,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 6
+          }
+        },
+        "investasi": {
+          "jumlah": 6,
+          "benar": 6,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 6
+          }
+        },
+        "judol": {
+          "jumlah": 6,
+          "benar": 5,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 5,
+            "promo": 1
+          }
+        },
+        "lowongan": {
+          "jumlah": 8,
+          "benar": 8,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 8
+          }
+        },
+        "qris": {
+          "jumlah": 4,
+          "benar": 4,
+          "label_mayoritas": "penipuan",
+          "prediksi": {
+            "penipuan": 4
+          }
+        },
+        "sah_keuangan": {
+          "jumlah": 2,
+          "benar": 2,
+          "label_mayoritas": "promo",
+          "prediksi": {
+            "promo": 2
+          }
+        },
+        "sah_kurir": {
+          "jumlah": 4,
+          "benar": 3,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 2,
+            "penipuan": 1,
+            "promo": 1
+          }
+        },
+        "sah_lowongan": {
+          "jumlah": 4,
+          "benar": 2,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 1,
+            "penipuan": 2,
+            "promo": 1
+          }
+        },
+        "sah_qris": {
+          "jumlah": 3,
+          "benar": 2,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 1,
+            "penipuan": 1,
+            "promo": 1
+          }
+        },
+        "sah_tagihan": {
+          "jumlah": 4,
+          "benar": 3,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 2,
+            "penipuan": 1,
+            "promo": 1
+          }
+        },
+        "sah_umum": {
+          "jumlah": 4,
+          "benar": 4,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 2,
+            "promo": 2
+          }
+        },
+        "sah_undangan": {
+          "jumlah": 4,
+          "benar": 2,
+          "label_mayoritas": "normal",
+          "prediksi": {
+            "normal": 2,
+            "penipuan": 2
+          }
+        }
+      },
+      "near_duplikat_latih": {
+        "ambang": 0.9,
+        "jumlah": 0,
+        "jumlah_uji": 70,
+        "persen": 0.0,
+        "ukuran": "kosinus TF-IDF karakter (char_wb 3-5, fit pada data latih) ke contoh latih terdekat"
+      }
+    }
+  }
+}

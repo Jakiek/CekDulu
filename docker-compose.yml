@@ -4,8 +4,15 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     env_file: .env
+    # Aplikasi memproses unggahan dari orang asing: tidak perlu hak istimewa apa pun.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Kosong = fitur Admin mati (404). Isi di .env; lihat .env.example.
+      KUNCI_SESI_ADMIN: ${KUNCI_SESI_ADMIN:-}
     depends_on:
       db:
         condition: service_healthy

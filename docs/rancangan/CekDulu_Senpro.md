@@ -16,7 +16,7 @@
 - **QR:** gambar QR dibaca di server. Jika isinya tautan, tautan itu masuk ke analisis yang sama. Jika isinya QRIS, nama merchant ditampilkan agar pengguna bisa mencocokkannya.
 - **Bagikan:** hasil cek bisa dibagikan lewat tautan singkat yang aman, misalnya anak mengecek pesan lalu mengirim putusannya ke orang tua lewat WA.
 - **Komunitas:** pengguna bisa melaporkan pesan. Laporan yang lolos moderasi menjadi data latih versi model berikutnya.
-- **Cloud:** semuanya berjalan di Azure dengan VNet bersubnet, load balancer, jump host, Azure Function, dan Cosmos DB.
+- **Cloud:** berjalan di Azure pada satu VM (batas langganan lab) di dalam VNet + NSG, dengan Docker Compose (Caddy, aplikasi, PostgreSQL). Load balancer dengan dua VM, jump host, Azure Function, dan Cosmos DB menjadi rencana pengembangan.
 
 Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputasi awan, dan kecerdasan buatan**. Ketiganya dipakai sebagai bagian inti produk, bukan tempelan. Temanya (keamanan digital) berbeda dari Junpro (iklim).
 
@@ -26,9 +26,9 @@ Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputa
 |---|---|---|
 | Fitur | 17 FR, termasuk akun pengguna, PWA offline, suara | ±13 fitur (W1–W6, P1–P10); tanpa akun pengguna umum, offline, atau suara |
 | AI | Prompting LLM + eval 99 kalimat; **tanpa model yang dilatih** | Model scikit-learn dilatih sendiri, metrik pada test set, siklus latih ulang |
-| Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | VNet 3 subnet, LB Standard, 3–4 VM, Function, Cosmos DB; **di-deploy sejak awal** |
-| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, NSG per subnet, health probe LB, analisis tautan, pelindung SSRF |
-| Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test 1 vs 2 VM |
+| Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | 1 VM (batas langganan lab) dalam VNet + NSG, Docker Compose + Caddy; multi-VM + LB, Function, Cosmos DB sebagai rencana |
+| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
+| Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test |
 | Dokumentasi | Pages, ADR, arsitektur, panduan | Pages, README dengan panduan demo, diagram jaringan, metrik model |
 
 Kesimpulan: **infra CekDulu lebih berat**, sedangkan **aplikasinya lebih ringan** daripada Centsible. Tiga tambahan v2 sengaja dipilih yang kecil dan memakai ulang analisis tautan. Pelajaran terpenting dari Centsible: Azure baru hidup di minggu terakhir, jadi di rencana ini deploy dilakukan lebih awal (Fase 4).
@@ -91,7 +91,7 @@ Rubrik di `Modul 1 hlm. 2–3`:
 | P3 | Siklus umpan balik: laporan yang disetujui masuk dataset, model dilatih ulang, versi baru diaktifkan | Menunjukkan pemahaman siklus hidup ML |
 | P4 | Halaman edukasi modus penipuan, termasuk APK dan QRIS palsu | Manfaat sosial; mudah dipahami penguji |
 | P5 | Docker + docker-compose | Dipakai untuk deploy; image di GHCR |
-| P6 | Load test dan health check LB dengan dua VM | Bukti load balancing berfungsi (`Modul 6`) |
+| P6 | Load test dan health check (1 VM; LB dua VM menjadi rencana pengembangan, lihat §3 Topologi) | Bukti kinerja dan ketahanan (`Modul 6`) |
 | P7 | Deteksi indikasi promosi judi online pada tautan (kata kunci dan pola domain) | Isu trending; logikanya cukup berbasis aturan |
 | P8 | Riwayat cek per browser (cookie sesi, tanpa akun) | Kenyamanan pengguna tanpa menyimpan identitas |
 | **P9 (baru)** | **Cek gambar QR**: unggah foto/tangkapan QR → isi QR dibaca → tautan dianalisis (W2) atau data QRIS ditampilkan | Modus QR/QRIS palsu sedang ramai; memakai ulang W2; tanpa biaya cloud tambahan |
@@ -144,39 +144,56 @@ CekDulu/
 
 ### Topologi Azure (bahan jaringan 20 + cloud 20)
 
+**Perubahan 3 Des 2026 (disetujui pemilik):** langganan lab hanya mengizinkan **1 VM** (info dari sesama mahasiswa, [placeholder: konfirmasi asprak]). Resource provider Azure Database for PostgreSQL juga belum terdaftar. Karena itu deploy diturunkan ke satu VM. Topologi multi-VM di bawah tetap menjadi **rencana pengembangan**, disajikan sebagai diagram saat presentasi.
+
+**Yang di-deploy (1 VM):**
+
 ```
 Internet
-   │  (HTTP/HTTPS, IP publik Load Balancer Standard)
+   │  HTTP/HTTPS ke IP publik VM (statis, DNS <label>.japanwest.cloudapp.azure.com)
    ▼
-[Azure Load Balancer Standard] ── health probe /healthz
-   │
-VNet cekdulu-vnet 10.20.0.0/16
-├── snet-web   10.20.1.0/24  → vm-web-1, vm-web-2 (Docker: Caddy + FastAPI + model)
-├── snet-data  10.20.2.0/24  → vm-data (Docker: PostgreSQL), tanpa IP publik
-├── snet-mgmt  10.20.3.0/24  → vm-jump (SSH key), satu-satunya pintu SSH
-└── (keluar)   Azure Function (Consumption) → Cosmos DB (free tier)
+VNet <prefiks>-vnet 10.20.0.0/16
+└── snet-app 10.20.1.0/24 ── NSG <prefiks>-nsg (juga di NIC)
+    └── vm-cekdulu (Ubuntu LTS, Docker Compose)
+        ├── caddy     :80/:443  reverse proxy, batas body, header X-Forwarded-For ditimpa
+        ├── app       :8000     FastAPI + model (hanya di jaringan Docker internal)
+        └── db        :5432     PostgreSQL 17 (hanya di jaringan Docker internal, volume persisten)
 ```
 
-Hasil cek, laporan, dan **hasil bersama (P10)** disimpan di PostgreSQL, bukan di memori VM. Alasannya: request berikutnya bisa dilayani VM web yang lain. Inilah yang membuat tautan bagikan tetap terbuka walaupun vm-web-1 dimatikan saat demo.
+- Port yang terbuka ke Internet hanya 80/443 (Caddy). PostgreSQL dan uvicorn tidak dipublikasikan ke host, jadi tidak bisa dijangkau dari luar VM.
+- SSH (22) hanya dari IP publik pemilik, dengan kunci SSH dan tanpa password.
+- uvicorn berjalan dengan `--proxy-headers --forwarded-allow-ips=<IP Caddy di jaringan Docker>`, supaya rate limit membaca IP klien yang asli.
 
-**NSG (contoh aturan):**
+**NSG:**
 
 | NSG | Izinkan | Tolak |
 |---|---|---|
-| nsg-web | 80/443 dari Internet/LB; 22 hanya dari 10.20.3.0/24 | Lainnya |
-| nsg-data | 5432 hanya dari 10.20.1.0/24; 22 hanya dari 10.20.3.0/24 | Semua dari Internet |
-| nsg-mgmt | 22 hanya dari [placeholder: IP publik kamu] | Lainnya |
+| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya dari IP publik pemilik/32 (parameter `IP_PEMILIK`) | Semua lainnya (aturan bawaan DenyAllInbound) |
 
-**Rencana IP dan subnetting:** buat tabel seperti latihan VLSM di `Modul 3` (alamat jaringan, broadcast, rentang host, jumlah host per subnet). Ingat Azure mencadangkan 5 alamat per subnet.
+**Rencana pengembangan (multi-VM, belum di-deploy):**
 
-**Catatan biaya dan kebijakan (penting):**
-- Load Balancer **SKU Basic** yang dipakai `Modul 6` sudah pensiun. Pakai **Standard**, yang berbayar per jam dan per aturan. [placeholder: hitung di Azure Pricing Calculator]
-- 4 VM kecil ditambah LB bisa menghabiskan kredit Azure for Students. Strateginya:
-  - topologi lengkap hanya dinyalakan saat pengembangan infra, uji, dan demo; selebihnya VM di-*deallocate* (disk dan IP publik tetap ditagih, pelajaran dari Centsible);
-  - pengembangan harian di lokal (docker-compose);
-  - pasang **budget alert sejak hari pertama**.
-- Ukuran VM: B1s untuk web, data, dan jump. [placeholder: kuota dan region yang diizinkan untuk resource group-mu]
-- Deploy akhir ke akun Azure departemen (`Modul 1 hlm. 1`). [placeholder: konfirmasi departemen soal layanan yang tersedia]
+```
+Internet → [Load Balancer Standard, probe /healthz]
+VNet cekdulu-vnet 10.20.0.0/16
+├── snet-web   10.20.1.0/24  → vm-web-1, vm-web-2 (Caddy + FastAPI + model)
+├── snet-data  10.20.2.0/24  → vm-data (PostgreSQL), tanpa IP publik
+├── snet-mgmt  10.20.3.0/24  → vm-jump, satu-satunya pintu SSH
+└── (keluar)   Azure Function → Cosmos DB
+```
+
+Kode aplikasi sudah siap untuk multi-VM:
+- semua status (hasil bersama, sesi Admin, versi model aktif) ada di PostgreSQL, bukan di memori VM;
+- migrasi, pendaftaran model, dan aktivasi versi memakai *advisory lock*;
+- versi model aktif diikuti setiap VM dalam 15 detik.
+
+Jadi pindah ke multi-VM hanya mengubah infrastruktur, bukan kode.
+
+**Rencana IP dan subnetting:** tabel seperti latihan VLSM di `Modul 3` (alamat jaringan, broadcast, rentang host, jumlah host per subnet) untuk snet-app dan subnet rencana pengembangan. Azure mencadangkan 5 alamat per subnet.
+
+**Catatan biaya dan kebijakan:**
+- Budget alert **opsional** (keputusan pemilik 3 Des 2026): pengawasan biaya langganan lab diurus asprak. Skrip `infra/00_budget.sh` tetap tersedia bila dibutuhkan.
+- Satu VM `Standard_B2ls_v2` di `japanwest`, di resource group bersama `Resource_Group_25-27` (peran "Praktikan": boleh membuat resource, tidak boleh membuat atau menghapus RG). Ukuran sama dengan VM kelompok lain di RG itu (dibaca lewat `az vm list`, 3 Des 2026). Nama resource berprefiks `reguler-kelompok-27-CD`, bertag `proyek=cekdulu`. [placeholder: harga per jam dari Azure Pricing Calculator]
+- VM di-*deallocate* saat tidak dipakai. Disk dan IP publik statis tetap ditagih (pelajaran dari Centsible).
 - Setelah responsi, hapus resource yang tidak dipakai lagi (`Modul 4 hlm. 12–13`, "LANGKAH PENUTUPAN (WAJIB)").
 
 ---
@@ -231,7 +248,7 @@ Modus "undangan pernikahan", "foto paket kurir", dan "tagihan" mengirim tautan y
    - `Content-Disposition` berisi nama file `.apk` / `.xapk`;
    - path URL akhir berakhiran `.apk` / `.xapk`.
 4. Jika APK terdeteksi, putusan **langsung "Bahaya"** apa pun hasil model teks, dengan pesan: "Tautan ini mengunduh aplikasi Android (APK). Jangan dipasang. Bank dan kurir resmi tidak mengirim aplikasi lewat chat."
-5. Aturan teks pendamping: pesan yang menyebut file `.apk` menaikkan skor walaupun tautannya sudah mati.
+5. Aturan teks pendamping: pesan yang menyebut file `.apk` membuat putusan **minimal "Bahaya"**, walaupun tautannya sudah mati atau tidak ada tautan sama sekali. (Diubah 3 Des 2026 dari "menaikkan skor": uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.)
 
 **Keterbatasan (tulis jujur di README):** server penipu bisa menyamarkan `Content-Type`, atau memberi respons berbeda untuk bot dan untuk HP (*cloaking*). Karena itu "tidak terdeteksi APK" **tidak sama dengan aman**.
 
@@ -258,7 +275,7 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | Teks biasa | Masuk ke model teks (W1) |
 | Tidak ada QR terbaca | "QR tidak terbaca. Coba foto lebih dekat dan terang." |
 
-[placeholder: spesifikasi QRIS dari Bank Indonesia / EMVCo Merchant-Presented Mode: nomor tag untuk nama merchant, kota, dan CRC (dugaan saya tag 59, 60, dan 63 dengan CRC-16/CCITT-FALSE), verifikasi sebelum menulis parser]
+**Spesifikasi (terverifikasi 3 Des 2026, disetujui pemilik):** menurut EMVCo MPM v1.1, data disusun sebagai ID 2 digit + panjang 2 digit (jumlah karakter) + nilai. Nama merchant adalah tag **59** (maks 25), kota tag **60** (maks 15), dan CRC tag **63**, yang selalu menjadi objek terakhir. CRC memakai ISO/IEC 13239, polinomial 1021, nilai awal FFFF (CRC-16/CCITT-FALSE). CRC dihitung atas seluruh payload sampai dan termasuk `6304`, lalu ditulis sebagai 4 karakter heksa huruf besar. Rincian dan sumbernya ada di `docs/riset/qris.md`. Yang khusus QRIS Indonesia (tag 51 `ID.CO.QRIS.WWW`, letak NMID) masih bersumber sekunder.
 
 **Keamanan unggahan:**
 - Batas ukuran **2 MB** di Caddy (`request_body max_size`) dan di aplikasi.
@@ -288,7 +305,7 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 - Yang disimpan di DB hanya **hash SHA-256 token**. Jika DB bocor, tautannya tetap tidak bisa dibuat ulang.
 - Tidak ada data pribadi di URL.
 
-**Kenapa disimpan di PostgreSQL?** Ada dua VM web di belakang load balancer. Jika hasil disimpan di memori satu VM, tautan bisa gagal dibuka ketika request jatuh ke VM yang lain atau VM itu mati.
+**Kenapa disimpan di PostgreSQL?** Data di memori aplikasi hilang saat container di-restart. Selain itu, pada rencana multi-VM (dua VM web di belakang load balancer), tautan bisa gagal dibuka ketika request jatuh ke VM lain.
 
 [placeholder: pastikan format `wa.me/?text=` masih berlaku dan pratinjau Open Graph tampil di WA]
 
@@ -308,7 +325,7 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | Tabel | Kolom utama |
 |---|---|
 | `admin` | `id`, `username` UNIQUE, `password_hash` (argon2/bcrypt), `dibuat_pada` |
-| `pemeriksaan` | `id` UUID, `waktu`, `jenis` ('pesan','tautan','gambar_qr'), `label`, `skor`, `versi_model_id` FK, `jumlah_url`, `ada_apk` bool, `sesi_hash` (untuk riwayat P8) |
+| `pemeriksaan` | `id` UUID, `waktu`, `jenis` ('pesan','tautan','gambar_qr'), `label`, `skor`, `versi_model_id` FK, `jumlah_url`, `ada_apk` bool, `sesi_hash` (untuk riwayat P8), `ringkasan` jsonb (ringkasan aman: tingkat, judul, alasan generik, saran, domain tersamar, `ada_apk`; tanpa teks pesan; sumber tombol Bagikan dan Riwayat P8; disetujui 3 Des 2026) |
 | `hasil_url` | `id`, `pemeriksaan_id` FK CASCADE, `domain`, `url_akhir`, `jumlah_redirect`, `dns_ok`, `umur_domain_hari`, `tls_valid`, `tls_issuer`, `content_type_akhir`, `unduhan_apk` bool, `skor_url`, `alasan` jsonb |
 | `hasil_qr` (baru) | `id`, `pemeriksaan_id` FK CASCADE, `jenis_isi` ('url','qris','teks'), `qris_merchant`, `qris_kota`, `qris_crc_valid` bool |
 | `hasil_bersama` (baru) | `id`, `token_hash` UNIQUE, `pemeriksaan_id` FK CASCADE, `ringkasan` jsonb, `dibuat_pada`, `kedaluwarsa_pada`, `jumlah_dibuka` |
@@ -377,51 +394,53 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** `docker compose up` menampilkan halaman "Halo" dan CI hijau
 
 ### Fase 1: Data dan model
-- [ ] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
+- [x] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
 - [ ] Notebook Colab: EDA, perbandingan 3 model, cross-validation, confusion matrix
-- [ ] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
-- [ ] Fungsi penjelasan (kata pemicu)
+- [x] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
+- [x] Fungsi penjelasan (kata pemicu)
 - **DoD:** metrik pada test set tercatat; model termuat di FastAPI
 
 ### Fase 2: Analisis tautan
-- [ ] Ekstraksi URL dan fitur struktur
-- [ ] DNS, redirect manual, TLS, RDAP
-- [ ] **Pelindung SSRF** dan test-nya (IP privat, 169.254.169.254, redirect ke IP lokal)
-- [ ] **Deteksi APK**: HEAD/GET stream di ujung rantai, cek `Content-Type`/`Content-Disposition`/path, aturan teks `.apk`; test dengan respx (rantai redirect ke APK, server menolak HEAD, APK tanpa ekstensi)
-- [ ] Penggabungan skor URL dan skor teks menjadi putusan beserta alasan (APK = langsung Bahaya)
+- [x] Ekstraksi URL dan fitur struktur
+- [x] DNS, redirect manual, TLS, RDAP
+- [x] **Pelindung SSRF** dan test-nya (IP privat, 169.254.169.254, redirect ke IP lokal)
+- [x] **Deteksi APK**: HEAD/GET stream di ujung rantai, cek `Content-Type`/`Content-Disposition`/path, aturan teks `.apk`; test dengan respx (rantai redirect ke APK, server menolak HEAD, APK tanpa ekstensi)
+- [x] Penggabungan skor URL dan skor teks menjadi putusan beserta alasan (APK = langsung Bahaya)
 - **DoD:** semua test keamanan dan APK lulus
 
 ### Fase 3: Aplikasi web inti
-- [ ] Halaman Cek (tab Teks/Tautan), Hasil, Tentang Model
-- [ ] **Bagikan ke keluarga**: tabel `hasil_bersama`, token + hash, halaman `/h/<token>`, kedaluwarsa, tombol WA, Open Graph, perintah `bersihkan`
-- [ ] Rate limit dan header keamanan
-- [ ] Tampilan nyaman di HP
+- [x] Halaman Cek (tab Teks/Tautan), Hasil, Tentang Model
+- [x] **Bagikan ke keluarga**: tabel `hasil_bersama`, token + hash, halaman `/h/<token>`, kedaluwarsa, tombol WA, Open Graph, perintah `bersihkan`
+- [x] Rate limit dan header keamanan
+- [x] Tampilan nyaman di HP
 - **DoD:** alur cek → hasil → bagikan → buka di HP berjalan di lokal
 
 ### Fase 4: Docker dan deploy awal ke Azure (jangan ditunda ke akhir)
 - [ ] Dockerfile multi-stage (image kecil, non-root), docker-compose (app + db + caddy)
 - [ ] CI: build lalu push ke GHCR
-- [ ] Skrip `infra/` (Azure CLI/Bicep): VNet, 3 subnet, NSG, vm-jump, vm-data, vm-web-1/2, LB Standard dengan probe `/healthz`
+- [ ] Skrip `infra/` (Azure CLI): budget alert (opsional), VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
+- [ ] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
 - [ ] Tabel rencana IP (subnetting) dan diagram topologi
-- [ ] Deploy container ke VM web; DB di vm-data tanpa IP publik
+- [ ] Deploy container ke VM; DB hanya di jaringan Docker internal
 - [ ] [placeholder: domain dan HTTPS (Caddy); jika tanpa domain, jelaskan keterbatasannya]
-- **DoD:** aplikasi bisa diakses lewat IP publik LB; mematikan satu VM web tidak menghentikan layanan; tautan bagikan tetap terbuka
+- **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 (dan 22 dari IP pemilik) tertutup; data bertahan setelah VM di-restart
 
 ### Fase 5: Cek gambar QR
-- [ ] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
-- [ ] Baca QR dengan OpenCV; arahkan URL ke analisis tautan, teks ke model
-- [ ] Parser QRIS (merchant, kota, cek CRC) setelah spesifikasi diverifikasi; tabel `hasil_qr`
+- [x] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
+- [x] Baca QR dengan OpenCV; arahkan URL ke analisis tautan, teks ke model
+- [x] Parser QRIS (merchant, kota, cek CRC) setelah spesifikasi diverifikasi; tabel `hasil_qr`
 - [ ] Test dengan fixture `qrcode` dan foto nyata dari HP
 - **DoD:** foto QR berisi tautan APK dari HP menghasilkan putusan Bahaya; QRIS dummy menampilkan nama merchant
 
 ### Fase 6: Laporan, Admin, dan siklus umpan balik
-- [ ] Laporan dengan persetujuan dan penyamaran data
-- [ ] Login Admin, Moderasi, Versi Model
-- [ ] Laporan yang disetujui masuk `data_latih_tambahan`, dilatih ulang, dibandingkan, lalu diaktifkan (P3)
-- [ ] Halaman Riwayat (P8) dan Edukasi (P4)
+- [x] Laporan dengan persetujuan dan penyamaran data
+- [x] Login Admin, Moderasi, Versi Model
+- [x] Laporan yang disetujui masuk `data_latih_tambahan`, dilatih ulang, dibandingkan, lalu diaktifkan (P3). Alurnya diuji ujung ke ujung di test integrasi; belum ada pelatihan ulang dengan laporan sungguhan
+- [x] Halaman Riwayat (P8) dan Edukasi (P4)
 - **DoD:** demo dua versi model di halaman Admin
 
 ### Fase 7: Function, Cosmos DB, dan Statistik
+- [ ] [placeholder: apakah langganan lab mengizinkan Azure Function dan Cosmos DB]
 - [ ] Function `event_ingest` (HTTP) menulis ke Cosmos `events`
 - [ ] Function `agregasi_harian` (timer atau Cosmos trigger) menulis ke `statistik`
 - [ ] Halaman Statistik membaca `statistik` (per label, domain, jumlah APK)
@@ -429,7 +448,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 
 ### Fase 8: Pengujian dan ketahanan
 - [ ] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)
-- [ ] Load test lewat LB: 1 VM vs 2 VM (latensi p95, throughput)
+- [ ] Load test ke VM (latensi p95, throughput), termasuk efek rate limit
 - [ ] Uji manual alur UI dengan screenshot, termasuk dari HP
 - [ ] Rangkum hasilnya di Pages, dikelompokkan per kualitas: *functional suitability*, *performance efficiency*, *security* (ISO/IEC 25010)
 - **DoD:** hasil uji nyata tercatat di Pages dan CI hijau
@@ -455,7 +474,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ## 12. Mekanisme demo & pertanyaan penguji
 
 ### Persiapan H-1
-- Nyalakan semua VM, cek probe LB, jalankan satu cek dari HP.
+- Nyalakan VM, cek `/healthz`, jalankan satu cek dari HP.
 - Siapkan: SMS hadiah palsu, pesan normal, pesan "undangan pernikahan" dengan tautan demo APK, **QR cetak** berisi tautan demo APK, dan QR QRIS dummy.
 - **Tautan demo APK** harus milikmu sendiri dan tidak berbahaya: endpoint publik yang hanya mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong. Jangan pernah memakai APK sungguhan. [placeholder: tempatnya, mis. route khusus yang aktif hanya saat `DEMO_MODE=1`, atau layanan uji header publik]
 
@@ -467,7 +486,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 5. Tempel pesan normal → putusan Normal.
 6. Laporkan pesan, lalu moderasi oleh Admin.
 7. Statistik bertambah.
-8. Di portal Azure: topologi, NSG, LB. Matikan vm-web-1 → aplikasi tetap hidup, **dan tautan bagikan dari langkah 4 tetap terbuka**.
+8. Di portal Azure: VNet, subnet, NSG (hanya 80/443 terbuka; 22 dari IP pemilik). Tunjukkan port 5432 tidak bisa dijangkau dari luar. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap.
 9. Halaman Tentang Model.
 
 ### Rencana cadangan
@@ -490,7 +509,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 11. Data pribadi pengguna disimpan atau tidak? Gambar QR disimpan atau tidak?
 12. Kamu memakai AI; bagian mana yang kamu pahami dan verifikasi sendiri?
 13. **(baru)** Bagaimana tahu sebuah tautan mengunduh APK tanpa mengunduh filenya? (header `Content-Type`/`Content-Disposition`, HEAD vs GET stream) Apa keterbatasannya? (cloaking)
-14. **(baru)** Kenapa hasil bersama disimpan di PostgreSQL, bukan di memori aplikasi? (dua VM di belakang LB)
+14. **(baru)** Kenapa hasil bersama disimpan di PostgreSQL, bukan di memori aplikasi? (bertahan saat container restart, dan siap untuk dua VM di belakang LB)
 15. **(baru)** Kenapa yang disimpan hash token, bukan tokennya?
 16. **(baru)** Apa risiko menerima unggahan gambar, dan bagaimana kamu membatasinya?
 17. **(baru)** Bisakah aplikasimu memastikan QRIS itu asli? (Tidak. Aplikasi hanya menampilkan nama merchant dan memeriksa CRC.)
@@ -504,7 +523,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [placeholder: lisensi dan jumlah per kelas dataset; sumber pola modus baru]
 - [placeholder: data modus terbanyak dari rilis resmi IASC; data kasus APK dan QRIS palsu]
 - [placeholder: ketersediaan RDAP untuk domain .id; syarat API key Google Safe Browsing]
-- [placeholder: spesifikasi QRIS (tag merchant, kota, CRC) dari BI/EMVCo]
+- ~~Spesifikasi QRIS (tag merchant, kota, CRC)~~: terjawab 3 Des 2026 dari EMVCo MPM v1.1 (`docs/riset/qris.md`); rincian khusus QRIS Indonesia masih sekunder
 - [placeholder: endpoint demo APK yang aman]
 - [placeholder: format `wa.me/?text=` dan pratinjau Open Graph di WA]
 - [placeholder: akurasi baca QR dari foto HP nyata]

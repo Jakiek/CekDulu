@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{% block judul %}{{ judul }} | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>{{ judul }}</h1>
+{% include "_galat.html" %}
+<p><a class="tombol tautan-lain" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Kembali ke halaman Cek</a></p>
+{% endblock %}

@@ -1,11 +1,39 @@
+{#
+  htmx 2.0.4, diunduh dari https://unpkg.com/htmx.org@2.0.4/dist/htmx.min.js
+  SHA-256 app/static/js/htmx.min.js: e209dda5c8235479f3166defc7750e1dbcd5a5c1808b7792fc2e6733768fb447
+  CSP 'self': tanpa skrip atau gaya inline. Konfigurasi htmx lewat meta di bawah.
+#}
 <!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "responseHandling": [{"code": ".*", "swap": true}]}'>
   <title>{% block judul %}CekDulu{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+  {% block kepala %}{% endblock %}
 </head>
-<body>
-  {% block isi %}{% endblock %}
+<body class="{% block kelas_body %}{% endblock %}">
+  {% block kepala_halaman %}
+  <header class="atas">
+    <a class="merek" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#perisai"></use></svg>CekDulu</a>
+    <nav aria-label="Menu utama">
+      <a href="/">Cek</a>
+      <a href="/riwayat">Riwayat</a>
+      <a href="/edukasi">Edukasi</a>
+      <a href="/tentang-model">Tentang Model</a>
+    </nav>
+  </header>
+  {% endblock %}
+  <main class="isi">
+    {% block isi %}{% endblock %}
+  </main>
+  {% block kaki %}
+  <footer class="kaki">
+    <p>Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK.</p>
+  </footer>
+  {% endblock %}
+  <script src="/static/js/htmx.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
 </body>
 </html>

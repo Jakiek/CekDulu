@@ -7,5 +7,9 @@ tests
 __pycache__
 .pytest_cache
 .ruff_cache
-.claude
 ml/data/raw
+
+# Konfigurasi deploy dan rahasia produksi tidak ikut konteks build image.
+.env.*
+infra
+deploy

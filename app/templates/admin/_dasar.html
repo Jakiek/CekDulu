@@ -1,0 +1,37 @@
+{#
+  Kerangka halaman Admin. Extends base.html tanpa mengubahnya: hanya mengisi block.
+  Variabel konteks: `admin` (objek Admin, kosong di halaman masuk) dan `csrf` (token).
+  Elemen HTMX di dalam block `isi_admin` mewarisi header X-CSRF-Token dari pembungkus di bawah;
+  formulir biasa menyertakan {% include "admin/_csrf.html" %}.
+#}
+{% extends "base.html" %}
+
+{% block judul %}{% block judul_admin %}Admin{% endblock %} | Admin CekDulu{% endblock %}
+
+{% block kepala %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block kepala_halaman %}
+<header class="atas atas-admin">
+  <a class="merek" href="/admin"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#perisai"></use></svg>CekDulu <span class="lencana-admin">Admin</span></a>
+  {% block nav_admin %}
+  {% if admin %}
+  <nav aria-label="Menu admin">
+    <a href="/admin/moderasi">Moderasi</a>
+    <a href="/admin/model">Versi Model</a>
+    <form class="form-keluar" method="post" action="/admin/keluar">
+      {% include "admin/_csrf.html" %}
+      <button type="submit" class="tombol-nav">Keluar</button>
+    </form>
+  </nav>
+  {% endif %}
+  {% endblock %}
+</header>
+{% endblock %}
+
+{% block isi %}
+<div{% if csrf %} hx-headers='{{ {"X-CSRF-Token": csrf} | tojson }}'{% endif %}>
+{% block isi_admin %}{% endblock %}
+</div>
+{% endblock %}
+
+{% block kaki %}{% endblock %}

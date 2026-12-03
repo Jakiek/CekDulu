@@ -1,0 +1,11 @@
+{
+  "versi_skema": 1,
+  "set": {
+    "modus_baru": {
+      "sha256_berkas": "409ba440853782212e107f3036f6c17f27fc06fb15a7f8f6bbd88e7cacc8488a",
+      "jumlah_evaluasi": 2,
+      "total_evaluasi_semua_versi": 2,
+      "riwayat": []
+    }
+  }
+}

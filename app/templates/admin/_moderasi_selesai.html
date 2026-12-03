@@ -1,0 +1,5 @@
+<article class="baris-moderasi" id="laporan-{{ laporan_id }}" role="status">
+  <p><strong>Laporan #{{ laporan_id }}</strong></p>
+  <div class="kotak{% if kode == 'sudah' %} waspada{% elif kode == 'gagal' %} galat{% endif %}"><p>{{ pesan }}</p></div>
+</article>
+{% if jumlah %}{% set oob = True %}{% include "admin/_moderasi_ringkasan.html" %}{% endif %}

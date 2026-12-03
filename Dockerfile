@@ -7,12 +7,19 @@ WORKDIR /srv
 
 COPY pyproject.toml ./
 COPY app/ ./app/
+COPY alembic.ini ./
+COPY docker/ ./docker/
 
 RUN pip install --no-cache-dir . \
+    && chmod +x docker/entrypoint.sh \
     && useradd --create-home --uid 10001 cekdulu
+
+# Semua versi model teks hasil `ml/train.py`: ml/model/versi/<versi>/{model.joblib,metrics.json}.
+# Disalin setelah pip install supaya pergantian model tidak membuat ulang lapisan dependensi.
+COPY ml/model/ ./ml/model/
 
 USER cekdulu
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["/srv/docker/entrypoint.sh"]

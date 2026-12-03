@@ -1,0 +1,142 @@
+---
+layout: default
+title: Panduan Demo
+---
+
+# Panduan demo
+
+Untuk presentasi Senior Project. Sumber: `docs/rancangan/CekDulu_Senpro.md` §12 (skenario, versi yang sudah diperbarui), `README.md`, `.env.example`, `docker-compose.yml`, `app/tugas/buat_admin.py`, dan `docs/STATUS.md`. [Kembali ke beranda](index.md).
+
+Panduan ini **tidak memuat password atau kunci apa pun**. Nilai rahasia dibuat sendiri di mesin lokal dan tidak boleh di-commit.
+
+## Status bahan demo
+
+| Bahan | Status |
+|---|---|
+| Aplikasi lokal (docker-compose) | Siap |
+| Aplikasi di Azure | **Sedang dikerjakan.** [placeholder: URL aplikasi di Azure] |
+| Tautan demo APK (milik sendiri, hanya mengirim header) | **Belum ada.** [placeholder: tautan demo APK] |
+| QR cetak | Belum dicetak |
+| Video cadangan | Belum direkam |
+| Halaman Statistik | Belum ada (Fase 7), jadi tidak ikut didemokan |
+
+Catatan tautan demo APK: pelindung SSRF menolak alamat lokal, jadi aplikasi **tidak bisa** memeriksa server di `localhost` atau jaringan privat. Tautan demo harus berupa alamat publik. Endpoint itu hanya boleh mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong; jangan pernah memakai APK sungguhan.
+
+## Menjalankan di lokal
+
+Prasyarat: Docker Desktop. Jalankan dari akar repo.
+
+1. Siapkan konfigurasi:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Lalu edit `.env`:
+   - isi `POSTGRES_PASSWORD` dengan nilai lokal buatan sendiri;
+   - isi `KUNCI_SESI_ADMIN` dengan nilai acak minimal 32 byte, misalnya hasil perintah ini:
+
+     ```bash
+     python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+     ```
+
+     Tanpa `KUNCI_SESI_ADMIN` (kosong atau kurang dari 32 byte), semua halaman `/admin/*` mati (404).
+   - jangan mengisi `COOKIE_SECURE` saat demo lewat `http://localhost`, karena browser tidak mengirim ulang cookie Secure lewat http.
+
+2. Jalankan aplikasi dan database (migrasi, artikel edukasi, dan pendaftaran versi model berjalan otomatis saat container menyala):
+
+   ```bash
+   docker compose up -d --build app
+   ```
+
+3. Cek kesehatan: buka <http://localhost:8000/healthz>, lalu <http://localhost:8000>.
+
+4. Buat akun Admin. Password ditanyakan secara interaktif (minimal 12 karakter) dan tidak pernah lewat argumen:
+
+   ```bash
+   docker compose exec app python -m app.tugas.buat_admin --username demo
+   ```
+
+   Masuk di <http://localhost:8000/admin/masuk>. Simpan password di pengelola password, bukan di repo atau slide.
+
+5. Setelah demo selesai:
+
+   ```bash
+   docker compose down
+   ```
+
+   Lalu tutup Docker Desktop bila tidak dipakai. Data PostgreSQL tetap ada di volume `pgdata`.
+
+Model yang aktif saat pertama kali menyala: versi dengan tanggal latih terbaru (`20261203-4fc3f148`) jika belum ada versi aktif di database.
+
+## Bahan demo
+
+### Contoh pesan
+
+Semua pesan ditulis sendiri berdasarkan pola umum, **bukan** chat orang sungguhan. Nomor HP dan domain fiktif. Hasil yang tertulis di kolom "Yang diharapkan" adalah harapan dari rancangan; **coba semuanya di H-1** dan sesuaikan kalimat bila hasil model berbeda, jangan menjanjikan hasil yang belum dilihat.
+
+| # | Pesan | Yang diharapkan |
+|---|---|---|
+| A | `Selamat! Nomor Anda terpilih mendapat hadiah Rp50.000.000 dari program undian. Segera transfer biaya admin Rp500.000 ke rekening 1234567890 lalu hubungi 0812-0000-1111.` | Penipuan; kata pemicu seperti hadiah dan transfer |
+| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di [placeholder: tautan demo APK] (file undangan.apk)` | Bahaya; tautan berakhir di unduhan APK |
+| C | `Paket kamu tertahan. Pasang aplikasi kurir.apk dari link yang kami kirim untuk melihat foto paket.` | Bahaya lewat aturan teks: pesan yang menyebut file `.apk` minimal Bahaya, bahkan tanpa tautan |
+| D | `Besok rapat kelompok jam 10 di perpustakaan ya. Jangan lupa bawa laptop.` | Normal / Aman |
+| E | `Diskon 30% semua menu akhir pekan ini di kafe kami. Tunjukkan pesan ini ke kasir.` | Promo |
+
+Pesan B bergantung pada tautan demo APK yang **belum ada**. Selama tautan itu belum ada, pakai pesan C untuk skenario APK.
+
+### Gambar QR
+
+Gambar QR dibuat sebelum demo (dan dicetak untuk diperagakan). Jalankan dari folder di luar repo (misalnya `~/Desktop`) supaya gambar tidak ikut ter-commit. Tidak ada yang perlu dipasang di Mac:
+
+```bash
+# QRIS dummy (CRC benar)
+docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "qrcode[pil]" && python -c "import qrcode; qrcode.make(\"00020101021126370014ID.CO.QRIS.WWW0115ID12345678901235204581253033605802ID5920Warung Contoh Fiktif6010Yogyakarta6304AFE1\").save(\"qr-qris.png\")"'
+
+# QR tautan demo APK (isi alamat setelah tautan demo ada)
+docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "qrcode[pil]" && python -c "import qrcode; qrcode.make(\"ALAMAT-DEMO-APK\").save(\"qr-apk.png\")"'
+```
+
+- `qr-qris.png`: QRIS **dummy** dengan CRC yang benar. Payload-nya:
+
+  `00020101021126370014ID.CO.QRIS.WWW0115ID12345678901235204581253033605802ID5920Warung Contoh Fiktif6010Yogyakarta6304AFE1`
+
+  Parser aplikasi (`app/services/qris.py`) sudah dicoba pada payload ini: merchant "Warung Contoh Fiktif", kota "Yogyakarta", CRC valid. Semua datanya fiktif.
+- `qr-apk.png`: ganti `ALAMAT-DEMO-APK` dengan alamat publik demo APK. Selama alamat itu [placeholder: tautan demo APK] belum ada, QR ini tidak bisa didemokan.
+
+Foto QR cetak dari HP **belum pernah diuji** dengan foto nyata. Uji di H-1 pada cahaya ruangan presentasi, dan siapkan gambar QR dari berkas sebagai cadangan.
+
+## Skenario (sekitar 8 sampai 10 menit)
+
+Urutannya mengikuti rancangan §12, disesuaikan dengan fitur yang sudah ada.
+
+1. **Pesan hadiah palsu.** Tempel pesan A di tab Pesan/Tautan, tekan "Cek sekarang". Tunjukkan urutan hasil: kartu putusan, apa yang sebaiknya dilakukan, alasan, kata yang memicu. Buka "Detail teknis tautan" bila ada tautan.
+2. **Pesan dengan `.apk` menjadi Bahaya.** Tempel pesan C (atau B bila tautan demo sudah ada). Jelaskan dua lapis: aturan teks (menyebut `.apk` minimal Bahaya) dan deteksi di jaringan (HEAD/GET stream, hanya header, file tidak diunduh). Sebutkan keterbatasannya: server penipu bisa menyamarkan header (*cloaking*), jadi "tidak terdeteksi" tidak sama dengan aman.
+3. **Cek QR.** Buka tab Gambar QR, unggah `qr-apk.png` (bila sudah ada): tautan terbaca lalu masuk analisis yang sama. Lalu unggah `qr-qris.png`: nama merchant dan kota tampil dengan pesan agar pengguna mencocokkannya. Jelaskan bahwa aplikasi **tidak bisa memastikan merchant asli**, hanya menampilkan nama dan memeriksa CRC.
+4. **Bagikan ke keluarga.** Tekan "Bagikan ke keluarga" di halaman hasil, lalu buka tautan `/h/<token>` di HP kedua atau tab baru. Tunjukkan bahwa teks pesan tidak ikut dibagikan. Jelaskan: token acak 128 bit, yang disimpan hash-nya, berlaku 7 hari, disimpan di PostgreSQL. (Demo lokal memakai alamat `localhost`, jadi HP kedua tidak bisa membukanya; gunakan tab baru, atau tunggu deploy Azure.)
+5. **Pesan normal.** Tempel pesan D, putusan Aman.
+6. **Laporkan.** Dari hasil, tekan "Laporkan", tempel ulang pesan, pilih jenis, centang persetujuan. Tunjukkan teks yang tersimpan sudah disamarkan (nomor HP, angka).
+7. **Moderasi.** Masuk di `/admin/masuk`, buka `/admin/moderasi`, setujui laporan dengan label akhir. Jelaskan bahwa laporan yang disetujui masuk `data_latih_tambahan` untuk melatih versi berikutnya.
+8. **Ganti versi model.** Buka `/admin/model`. Tunjukkan dua versi dan perbandingannya (F1 macro 0,935 dan 0,922 pada test set yang sama, penipuan tertangkap 62 dari 67 di keduanya). Aktifkan versi pertama, lalu buka Tentang Model: versi berganti dalam sekitar 15 detik tanpa restart. Mengaktifkan versi yang lebih buruk butuh centang konfirmasi. **Kembalikan versi aktif ke `20261203-4fc3f148` sebelum selesai.**
+9. **Tentang Model.** Tunjukkan metrik, confusion matrix, hasil set modus baru (recall penipuan 0,956; model pertama 0,356), dan keterbatasannya: 7 dari 25 pesan sah keliru dianggap penipuan.
+10. **Azure** ([placeholder: status deploy Azure, diisi pemilik]). Jika sudah di-deploy: tunjukkan VNet `10.20.0.0/16`, subnet `snet-app` `10.20.1.0/24`, dan NSG (80/443 terbuka, 22 hanya dari IP pemilik), dan tunjukkan port 5432 tidak terjangkau dari luar VM. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap. Jika belum, tampilkan diagram dari [Arsitektur](arsitektur.md) dan katakan terus terang bahwa deploy masih dikerjakan.
+
+Halaman Statistik tidak ada dalam skenario karena belum dibuat.
+
+## Rencana cadangan
+
+| Masalah | Cadangan | Status |
+|---|---|---|
+| Azure atau internet bermasalah | Jalankan docker-compose lokal di laptop (langkah di atas). Pemeriksaan tautan membutuhkan internet; tanpa internet, andalkan pesan C (aturan `.apk`) dan QRIS dummy | Siap |
+| Demo langsung gagal | Putar video demo lengkap | **Belum direkam** |
+| Layar tidak terbaca | Tampilkan screenshot setiap langkah | **Belum diambil** |
+| QR dari HP tidak terbaca | Unggah gambar QR dari berkas | Siap setelah gambar dibuat |
+| Admin tidak bisa masuk | Cek `KUNCI_SESI_ADMIN` terisi (minimal 32 byte) di `.env`, lalu `docker compose up -d --build app` lagi; buat ulang akun dengan perintah `buat_admin` | Siap |
+
+## Persiapan H-1
+
+- Jalankan seluruh skenario sekali dari awal sampai akhir dan catat hasil tiap pesan.
+- Cek `/healthz` dan satu cek dari HP.
+- Siapkan: pesan A, C, D, E, gambar QRIS dummy, QR APK (bila tautan demo sudah ada), dan akun Admin.
+- Buat video dan screenshot cadangan.
+- Pastikan versi model aktif adalah `20261203-4fc3f148`.

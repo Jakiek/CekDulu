@@ -4,3 +4,6 @@
 *.jpg binary
 *.joblib binary
 *.pdf binary
+# CSV data ditulis modul csv Python (CRLF); sha256 set uji dihitung dari byte mentah,
+# jadi git tidak boleh mengubah akhir barisnya.
+ml/data/*.csv -text

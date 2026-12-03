@@ -1,0 +1,79 @@
+{% set ikon_perisai = {'aman': 'perisai-centang', 'waspada': 'perisai-tanda-seru', 'bahaya': 'perisai-x'} %}
+<article class="hasil" aria-labelledby="judul-hasil">
+  {% if isi_qr is defined %}{% include "_isi_qr.html" %}{% endif %}
+  <section class="putusan putusan-{{ kelas }}">
+    <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[kelas] }}"></use></svg>
+    <p class="lencana">{{ nama_tingkat|upper }}</p>
+    <h2 id="judul-hasil" tabindex="-1">{{ p.judul }}</h2>
+    <p class="penenang">{{ penenang }}</p>
+  </section>
+
+  <section class="blok">
+    <h3>Yang sebaiknya kamu lakukan</h3>
+    <ul class="tindakan">
+      {% for ikon_id, teks in tindakan %}
+      <li><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_id }}"></use></svg><span>{{ teks }}</span></li>
+      {% endfor %}
+    </ul>
+    {% if kelas != 'aman' and p.ada_apk %}
+    <p class="pelajari"><a href="/edukasi/apk">Pelajari modus APK</a></p>
+    {% endif %}
+  </section>
+
+  <section class="blok">
+    <h3>{% if kelas == 'aman' %}Yang kami periksa{% else %}Kenapa kami curiga{% endif %}</h3>
+    <ul class="alasan">
+      {% for a in alasan %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+    {% if pemicu %}
+    <p class="pemicu">Kata yang memicu:
+      {% for k in pemicu %}<span class="chip">{{ k }}</span>{% endfor %}
+    </p>
+    {% endif %}
+    {% if persen is not none %}
+    <p class="keyakinan">Model menilai pesan ini: {{ nama_label }} ({{ persen }}%)</p>
+    {% endif %}
+  </section>
+
+  {% if kartu %}
+  <details class="detail-teknis">
+    <summary>Detail teknis tautan</summary>
+    {% for k in kartu %}
+    <div class="kartu-tautan kartu-{{ k.kelas }}">
+      <p class="kartu-judul"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ ikon_perisai[k.kelas] }}"></use></svg> <strong>{{ k.domain }}</strong> <span class="lencana-kecil">{{ k.nama_tingkat }}</span></p>
+      <p class="url-asal">{{ k.url }}</p>
+      <dl>
+        <dt>Pengalihan</dt><dd>{{ k.pengalihan }} kali</dd>
+        <dt>DNS</dt><dd>{{ k.dns }}</dd>
+        <dt>HTTPS/TLS</dt><dd>{{ k.tls }}</dd>
+        <dt>Umur domain</dt><dd>{{ k.umur }}</dd>
+        <dt>Aplikasi (.apk)</dt><dd>{% if k.apk %}<strong>Tautan ini mengunduh aplikasi Android</strong>{% else %}Tidak terdeteksi{% endif %}</dd>
+      </dl>
+      {% if k.alasan %}
+      <ul class="alasan-kartu">{% for a in k.alasan %}<li>{{ a }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+
+  {% if p.catatan %}
+  <section class="catatan">
+    <h3>Catatan</h3>
+    <ul>{% for c in p.catatan %}<li>{{ c }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+
+  <div class="aksi">
+    <form method="post" action="/bagikan" hx-post="/bagikan" hx-target="#bagikan" hx-swap="innerHTML">
+      <input type="hidden" name="pemeriksaan_id" value="{{ pemeriksaan_id }}">
+      <button type="submit" class="tombol utama"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#orang"></use></svg>Bagikan ke keluarga</button>
+    </form>
+    <a class="tombol" href="/laporan/form" hx-get="/laporan/form" hx-target="#laporan" hx-swap="innerHTML"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg>Laporkan</a>
+    <a class="tombol tautan-lain tutup-baris" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#panah-kiri"></use></svg>Cek pesan lain</a>
+  </div>
+  <div id="bagikan" aria-live="polite"></div>
+  <div id="laporan" aria-live="polite"{% if isi_qr is not defined %} data-isi-dari="#teks"{% endif %}></div>
+
+  <p class="disclaimer">{{ p.disclaimer }}</p>
+</article>

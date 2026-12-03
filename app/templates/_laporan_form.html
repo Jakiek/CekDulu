@@ -1,0 +1,32 @@
+<section class="kartu-form laporan" aria-labelledby="judul-laporan">
+  <h2 id="judul-laporan" tabindex="-1">Laporkan pesan ini</h2>
+  <p class="bantuan">Laporanmu membantu CekDulu belajar mengenali modus baru. Pesan yang kamu kirim di sini diperiksa Admin dulu sebelum dipakai.</p>
+  {% if galat %}
+  <div class="kotak galat" role="alert"><p>{{ galat }}</p></div>
+  {% endif %}
+  <form method="post" action="/laporan" class="form-laporan"
+        hx-post="/laporan" hx-target="#laporan" hx-swap="innerHTML"
+        hx-disabled-elt="find button[type=submit]">
+    <label for="laporan-teks">Isi pesan</label>
+    <textarea id="laporan-teks" name="teks" rows="6" maxlength="{{ batas_teks }}" required
+              aria-describedby="bantuan-laporan-teks">{{ teks }}</textarea>
+    <p class="bantuan" id="bantuan-laporan-teks">Maksimal {{ batas_teks }} karakter. Pesanmu tidak disimpan sampai kamu menekan "Kirim laporan".</p>
+
+    <fieldset class="pilihan">
+      <legend>Menurutmu, pesan ini apa?</legend>
+      {% for nilai, nama in pilihan_label.items() %}
+      <label class="pilihan-baris" for="label-{{ nilai }}">
+        <input type="radio" id="label-{{ nilai }}" name="label_usulan" value="{{ nilai }}"{% if nilai == label_usulan %} checked{% endif %}>
+        <span>{{ nama }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+
+    <label class="pilihan-baris persetujuan" for="laporan-setuju">
+      <input type="checkbox" id="laporan-setuju" name="persetujuan" value="ya" required>
+      <span>Saya setuju pesan ini disimpan dan dipakai untuk melatih model CekDulu. Nomor HP, rekening, dan email disamarkan otomatis. Jangan sertakan nama orang.</span>
+    </label>
+
+    <button type="submit" class="tombol utama lebar"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#pesan"></use></svg>Kirim laporan</button>
+  </form>
+</section>

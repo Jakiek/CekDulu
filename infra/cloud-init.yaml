@@ -1,0 +1,126 @@
+#cloud-config
+# Dijalankan sekali pada boot pertama VM (az vm create --custom-data). Pengguna admin `deploy`
+# dibuat oleh Azure dari kunci SSH (infra/_umum.sh: USER_VM); jangan diganti tanpa mengubah keduanya.
+# Log: /var/log/cloud-init-output.log di VM. Selesai jika `cloud-init status` = done.
+
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - git
+  # Dipakai memeriksa sidik jari kunci GPG Docker.
+  - gnupg
+  # NTP: jam yang benar dibutuhkan TLS/ACME, kedaluwarsa token Bagikan, dan sesi Admin.
+  - chrony
+  # Tambalan keamanan otomatis untuk paket OS (bukan image container).
+  - unattended-upgrades
+
+# Swap 2 GB di disk OS: VM kecil (RAM 4 GB atau kurang) harus memuat scikit-learn, OpenCV,
+# PostgreSQL, dan membangun image. Ukuran 2 GB dari brief Fase 4.
+swap:
+  filename: /swapfile
+  size: 2G
+  maxsize: 2G
+
+write_files:
+  # Aktifkan pembaruan keamanan harian. Tanpa reboot otomatis: reboot dijadwalkan manual agar
+  # tidak memutus layanan saat demo (container pulih sendiri lewat restart: unless-stopped).
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    permissions: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+  # Swap dipakai hanya saat RAM menipis, supaya PostgreSQL/aplikasi tidak lambat tanpa perlu.
+  - path: /etc/sysctl.d/90-cekdulu.conf
+    permissions: "0644"
+    content: |
+      vm.swappiness=10
+
+  # Pemasangan Docker Engine + compose plugin dari repo apt resmi Docker
+  # (docs.docker.com/engine/install/ubuntu). Berhenti (exit 1) jika sidik jari kunci GPG tidak cocok.
+  # Sumber sidik jari: dokumentasi resmi Docker, https://docs.docker.com/engine/install/ubuntu/
+  # ("Verify that you now have the key with the fingerprint 9DC8 5822 9FC7 DD38 854A E2D8 8D81
+  # 803C 0EBF CD88"). [placeholder: cocokkan ulang dengan halaman itu sebelum deploy pertama.]
+  - path: /usr/local/sbin/pasang-docker.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      SIDIK_JARI_DOCKER="9DC858229FC7DD38854AE2D88D81803C0EBFCD88"
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      chmod a+r /etc/apt/keyrings/docker.asc
+      ditemukan="$(gpg --show-keys --with-colons /etc/apt/keyrings/docker.asc | awk -F: '$1 == "fpr" { print $10; exit }')"
+      if [ "$ditemukan" != "$SIDIK_JARI_DOCKER" ]; then
+        echo "GALAT: sidik jari kunci Docker tidak cocok (dapat: $ditemukan). Pemasangan dihentikan." >&2
+        rm -f /etc/apt/keyrings/docker.asc
+        exit 1
+      fi
+      . /etc/os-release
+      cat > /etc/apt/sources.list.d/docker.sources <<EOF
+      Types: deb
+      URIs: https://download.docker.com/linux/ubuntu
+      Suites: ${UBUNTU_CODENAME:-$VERSION_CODENAME}
+      Components: stable
+      Signed-By: /etc/apt/keyrings/docker.asc
+      EOF
+      apt-get update
+      DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+      systemctl enable --now docker
+      # Pengguna deploy boleh menjalankan docker tanpa sudo. Anggota grup docker setara root di VM
+      # ini; aksesnya dibatasi kunci SSH dan NSG (22 hanya dari IP pemilik).
+      usermod -aG docker deploy
+
+  # Blokir akses CONTAINER ke endpoint metadata Azure (169.254.169.254) dan WireServer
+  # (168.63.129.16). Aplikasi mengambil URL dari pengguna (analisis tautan). Pelindung SSRF di
+  # aplikasi sudah menolak keduanya (app/services/jaringan_aman.py, diuji tests/keamanan/test_ssrf.py);
+  # aturan jaringan ini lapis kedua jika ada celah di aplikasi. Lalu lintas VM itu sendiri
+  # (waagent) tidak lewat rantai DOCKER-USER. VM dibuat tanpa managed identity.
+  - path: /usr/local/sbin/blok-metadata-container.sh
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      set -eu
+      # Rantai DOCKER-USER dibuat Docker saat daemon menyala; tunggu sampai ada.
+      i=0
+      until iptables -n -L DOCKER-USER >/dev/null 2>&1; do
+        i=$((i + 1))
+        [ "$i" -le 30 ] || { echo "GALAT: rantai DOCKER-USER tidak ada" >&2; exit 1; }
+        sleep 1
+      done
+      for alamat in 169.254.169.254 168.63.129.16; do
+        iptables -C DOCKER-USER -d "$alamat" -j DROP 2>/dev/null || iptables -I DOCKER-USER -d "$alamat" -j DROP
+      done
+  - path: /etc/systemd/system/cekdulu-blok-metadata.service
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Blokir akses container ke metadata Azure
+      After=docker.service
+      Requires=docker.service
+      PartOf=docker.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/local/sbin/blok-metadata-container.sh
+
+      [Install]
+      WantedBy=multi-user.target
+
+# Firewall host (ufw) SENGAJA tidak dipasang. Pertama, NSG Azure sudah menutup semua port
+# kecuali 80/443 (semua orang) dan 22 (IP pemilik), di subnet dan NIC. Kedua, Docker menulis
+# aturan iptables-nya sendiri sebelum ufw, jadi ufw tidak melindungi port container yang
+# di-publish dan hanya memberi rasa aman palsu. Perlindungan sebenarnya: hanya Caddy yang
+# mem-publish port (deploy/compose.prod.yml); PostgreSQL dan uvicorn hanya di jaringan Docker.
+runcmd:
+  - sysctl --system
+  - systemctl enable --now chrony
+  - /usr/local/sbin/pasang-docker.sh
+  - systemctl daemon-reload
+  - systemctl enable --now cekdulu-blok-metadata.service
+  - systemctl enable --now unattended-upgrades
+
+final_message: "cloud-init CekDulu selesai setelah $UPTIME detik"

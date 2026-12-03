@@ -1,0 +1,35 @@
+{
+  "sumber": [
+    {
+      "path": "ml/data/raw/dataset_sms_spam_v1.csv",
+      "kolom_teks": "Teks",
+      "kolom_label": "label",
+      "peta_label": {"0": "normal", "1": "penipuan", "2": "promo"}
+    },
+    {
+      "path": "ml/data/contoh_tambahan.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"},
+      "hanya_latih": true
+    },
+    {
+      "path": "ml/data/laporan_disetujui.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"},
+      "opsional": true,
+      "hanya_latih": true
+    }
+  ],
+  "uji_terpisah": [
+    {
+      "nama": "modus_baru",
+      "path": "ml/data/uji_modus_baru.csv",
+      "kolom_teks": "teks",
+      "kolom_label": "label",
+      "kolom_kelompok": "modus",
+      "peta_label": {"normal": "normal", "penipuan": "penipuan", "promo": "promo"}
+    }
+  ]
+}

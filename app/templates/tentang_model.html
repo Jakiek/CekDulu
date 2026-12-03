@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block judul %}Tentang Model | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Tentang Model</h1>
+
+{% if m is none %}
+<div class="kotak">
+  <p><strong>Model belum dilatih.</strong></p>
+  <p>Belum ada metrik untuk ditampilkan. Selama model belum ada, CekDulu hanya memakai pemeriksaan tautan.</p>
+</div>
+{% else %}
+<section class="blok">
+  <h2>Model yang dipakai</h2>
+  <dl class="ringkas">
+    <dt>Versi</dt><dd>{{ m.versi if m.versi is not none else "-" }}</dd>
+    <dt>Algoritma</dt><dd>{{ m.algoritma }}</dd>
+    <dt>Tanggal latih</dt><dd>{{ m.tanggal }}</dd>
+    {% if m.cara_memilih %}<dt>Cara memilih</dt><dd>{{ m.cara_memilih }}</dd>{% endif %}
+  </dl>
+</section>
+
+<section class="blok">
+  <h2>Jumlah data</h2>
+  <table>
+    <thead><tr><th scope="col">Bagian</th><th scope="col">Per kelas</th></tr></thead>
+    <tbody>
+      {% for nama, data in (("Data latih", m.latih), ("Test set (dikunci)", m.uji)) %}
+      <tr><th scope="row">{{ nama }}</th>
+        <td>{% if data %}{% for k, n in data.items() %}{{ m.nama_label.get(k, k) }}: {{ n }}{% if not loop.last %}; {% endif %}{% endfor %}{% else %}-{% endif %}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="blok">
+  <h2>Hasil pada test set</h2>
+  <dl class="ringkas">
+    <dt>F1 macro</dt><dd>{{ "%.3f"|format(m.f1_macro) if m.f1_macro is number else "-" }}</dd>
+    <dt>Recall kelas penipuan</dt><dd>{{ "%.3f"|format(m.recall_penipuan) if m.recall_penipuan is number else "-" }}</dd>
+    <dt>Akurasi</dt><dd>{{ "%.3f"|format(m.accuracy) if m.accuracy is number else "-" }}</dd>
+  </dl>
+  {% if m.per_kelas %}
+  <div class="gulir">
+  <table>
+    <caption>Metrik per kelas</caption>
+    <thead><tr><th scope="col">Kelas</th><th scope="col">Presisi</th><th scope="col">Recall</th><th scope="col">F1</th><th scope="col">Jumlah</th></tr></thead>
+    <tbody>
+      {% for kelas, v in m.per_kelas.items() %}
+      <tr><th scope="row">{{ m.nama_label.get(kelas, kelas) }}</th>
+        <td>{{ "%.3f"|format(v.presisi) if v.presisi is number else "-" }}</td>
+        <td>{{ "%.3f"|format(v.recall) if v.recall is number else "-" }}</td>
+        <td>{{ "%.3f"|format(v.f1) if v.f1 is number else "-" }}</td>
+        <td>{{ v.dukungan if v.dukungan is not none else "-" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if m.matriks %}
+  <div class="gulir">
+  <table>
+    <caption>Confusion matrix (baris: label benar, kolom: label prediksi)</caption>
+    <thead><tr><th scope="col"></th>{% for l in m.label_cm %}<th scope="col">{{ m.nama_label.get(l, l) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+      {% for baris in m.matriks %}
+      <tr><th scope="row">{{ m.nama_label.get(m.label_cm[loop.index0], m.label_cm[loop.index0]) if loop.index0 < m.label_cm|length else "" }}</th>{% for n in baris %}<td>{{ n }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</section>
+
+{% if m.modus_baru %}
+{% set u = m.modus_baru %}
+<section class="blok">
+  <h2>Uji modus penipuan baru</h2>
+  <p>Set ini berisi pesan modus baru (APK, lowongan palsu, investasi, judi online, QRIS palsu) yang tidak pernah dipakai melatih model, dan dilaporkan terpisah dari test set utama.</p>
+  <dl class="ringkas">
+    <dt>Jumlah pesan</dt><dd>{{ u.total if u.total is not none else "-" }}</dd>
+    <dt>Recall penipuan</dt><dd>{% if u.dikenali is not none and u.total_penipuan %}{{ u.dikenali }} dari {{ u.total_penipuan }} pesan penipuan dikenali{% else %}-{% endif %}</dd>
+    <dt>Akurasi</dt><dd>{{ "%.3f"|format(u.accuracy) if u.accuracy is number else "-" }}</dd>
+  </dl>
+  {% if u.modus %}
+  <div class="gulir">
+  <table>
+    <caption>Hasil per modus penipuan</caption>
+    <thead><tr><th scope="col">Modus</th><th scope="col">Jumlah</th><th scope="col">Benar</th></tr></thead>
+    <tbody>
+      {% for r in u.modus %}
+      <tr><th scope="row">{{ r.nama }}</th><td>{{ r.jumlah if r.jumlah is not none else "-" }}</td><td>{{ r.benar if r.benar is not none else "-" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if u.sah %}
+  <h3>Pesan sah pembanding</h3>
+  <div class="gulir">
+  <table>
+    <caption>Pesan sah yang dipakai sebagai pembanding</caption>
+    <thead><tr><th scope="col">Jenis pesan</th><th scope="col">Jumlah</th><th scope="col">Benar</th></tr></thead>
+    <tbody>
+      {% for r in u.sah %}
+      <tr><th scope="row">{{ r.nama }}</th><td>{{ r.jumlah if r.jumlah is not none else "-" }}</td><td>{{ r.benar if r.benar is not none else "-" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if u.sah_total is not none %}
+  <p class="sorot"><strong>{{ u.sah_keliru }} dari {{ u.sah_total }} pesan sah keliru dianggap penipuan.</strong></p>
+  {% endif %}
+  <p class="bantuan">Set ini ditulis oleh tim yang sama dengan contoh latih tambahan, jadi angkanya mungkin terlalu optimistis.{% if u.near_duplikat_persen is not none %} Pesan yang sangat mirip dengan data latih: {{ u.near_duplikat_persen }}%.{% endif %}</p>
+</section>
+{% endif %}
+{% endif %}
+
+<section class="blok">
+  <h2>Keterbatasan</h2>
+  <ul>{% for k in keterbatasan %}<li>{{ k }}</li>{% endfor %}</ul>
+</section>
+
+<p class="disclaimer">Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK.</p>
+{% endblock %}

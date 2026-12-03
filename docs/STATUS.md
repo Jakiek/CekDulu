@@ -1,22 +1,97 @@
 # Status CekDulu
 
-Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
+Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
-- **Fase aktif:** Fase 0, Persiapan.
+- **Fase 6 selesai (3 Des 2026)**; berikutnya Fase 7 (Function, Cosmos DB, Statistik) yang butuh Azure, atau Fase 8 (pengujian). **Riwayat model (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
+  - Test set terkunci (228 pesan, dataset 2018): akurasi 0,939, F1 macro 0,922, recall penipuan 62/67. Model pertama (`20261202-f389b07b`): 0,947, 0,935, 62/67. Selisihnya dari promo yang ditebak penipuan (3 → 5) dan normal yang ditebak promo (2 → 3).
+  - Set uji modus baru terpisah (70 pesan, `ml/data/uji_modus_baru.csv`): recall penipuan 0,956 (43/45), akurasi 0,871. Model pertama di set yang sama: recall 0,356, akurasi 0,457. Kelemahannya: 7 dari 25 pesan sah (5 normal, 2 promo; antara lain undangan, lowongan, kurir, QRIS, tagihan) ditebak penipuan. Near-duplikat ke data latih 0%.
+  - Jejak evaluasi: test set utama sudah dievaluasi 3 kali, set modus baru 2 kali (satu untuk model lama sebagai pembanding).
+  - **Model kedua dipakai (keputusan pemilik 3 Des 2026).** Ini pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk" (rancangan §4, P3). F1 test 2018 turun 0,013, tetapi penipuan yang tertangkap tetap 62/67, dan recall penipuan modus baru naik dari 0,356 ke 0,956.
+- **Fase 5 (cek gambar QR), 3 Des 2026: kode selesai dan ditinjau dua kali (tinjauan kode).**
+  - Bagian-bagiannya:
+    - `/cek-qr` dengan tab Gambar QR;
+    - validasi Pillow (PNG/JPEG/WEBP, 25 MP, rasio sisi maks 5);
+    - batas body 2 MiB + 16 KiB di ASGI;
+    - dekode OpenCV di proses pekerja (tenggat 5 detik, `RLIMIT_AS`, daur ulang 50 permintaan, antrean 4, lalu 503);
+    - parser QRIS (`app/services/qris.py`);
+    - tabel `hasil_qr`.
+  - QR atau QRIS yang memuat tautan selalu lewat analisis tautan, jadi tautan APK menghasilkan Bahaya.
+  - Sudah dicek di browser dengan gambar QR buatan generator.
+  - Belum: uji 10–20 **foto QR nyata dari HP** (butuh pemilik; DoD "foto dari HP").
+  - Berikutnya: Fase 6 (laporan/Admin).
+- **Riwayat fase:** Fase 0, Persiapan.
 - **Selesai di lokal (branch `543697`, belum di-push):**
   - repo git `main` + branch kerja `543697` (NIU disimpulkan dari nama berkas laporan pemilik; ganti nama branch jika salah);
   - kerangka FastAPI (`/` Halo, `/healthz`), pytest (2 test), ruff, `.github/workflows/ci.yml`, Dockerfile awal (non-root), docker-compose (app + postgres:17, port hanya di 127.0.0.1), README awal, LICENSE MIT, `docs/index.md` untuk Pages;
-  - verifikasi orchestrator: ruff bersih, pytest 2 lulus (coverage 100%), `docker compose up` menampilkan "Halo" dan `/healthz` ok.
+  - verifikasi: ruff bersih, pytest 2 lulus (coverage 100%), `docker compose up` menampilkan "Halo" dan `/healthz` ok.
 - **Python 3.12 di Mac:** lewat container `python:3.12-slim` (perintah di README). Belum ada virtualenv 3.12 lokal; opsi berikutnya `brew install uv` lalu `uv venv --python 3.12` jika pemilik mau.
 - **Prioritas pemilik:** Junior Project (SiagaPanas, repo terpisah) dikerjakan lebih dulu. CekDulu berjalan sesuai arahan pemilik.
 
+## Persiapan responsi (4 Des 2026)
+
+- **Panduan deploy** `docs/panduan-deploy.md` (juga di Pages): skenario A Azure 1 VM dari nol (langkah 0–9, verifikasi, masalah umum) dan skenario B cadangan Vercel + Neon. Perintah inisialisasi DB skenario B sudah dicoba ke DB lokal (migrasi, 6 artikel, 2 versi model).
+- **Riset Vercel** `docs/riset/vercel.md`: bundle Python 500 MB, lifespan didukung, body 4,5 MB, Hobby 300 dtk / 2 GB, region `iad1`. `multiprocessing` tidak disebut di dokumentasi, jadi cek gambar QR di Vercel belum pasti jalan. Jalur Vercel belum pernah dicoba.
+- **Sidik jari GPG Docker** dihitung sendiri dari `https://download.docker.com/linux/ubuntu/gpg` (SHA-256 berkas `1500c1f5…a570`): kunci primer `9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF CD88`, sama dengan nilai di `infra/cloud-init.yaml`. Placeholder di cloud-init menunggu persetujuan pemilik untuk dihapus.
+- **PPT responsi** dua varian di `presentasi/` (tidak di-commit): `CekDulu_Responsi_A_Azure.pptx` dan `CekDulu_Responsi_B_Vercel.pptx`, memakai template UGM dari PPT Junpro. Slide 11 varian A menampilkan daftar verifikasi tanpa centang sampai langkah 8 panduan deploy benar-benar dijalankan; setelah itu deck dibuat ulang dengan centang.
+- Pages `index.md` kini mencantumkan nama dan NIM pemilik (dari PPT Junpro pemilik).
+
+## Fase 6 (Laporan, Admin, siklus umpan balik): selesai 3 Des 2026
+
+DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langkahnya:
+- `20261202` diaktifkan, lalu halaman Tentang Model dan `pemeriksaan.versi_model_id` ikut berganti dalam <20 detik tanpa restart.
+- Mengaktifkan `20261203` tanpa centang "lebih buruk" ditolak (400). Dengan centang berhasil dan tercatat di log.
+- Versi aktif dikembalikan ke `20261203-4fc3f148` sesuai keputusan pemilik.
+
+**Isi fase:**
+- Login Admin: argon2id, cookie HMAC, CSRF + Origin. Halaman `/admin*` memakai `Referrer-Policy: same-origin`, karena `no-referrer` membuat browser mengirim `Origin: null` sehingga login mustahil.
+- Riwayat (P8) dan Edukasi (P4).
+- Laporan dengan persetujuan dan penyamaran:
+  - `privasi.py` menangkap ≥8 digit Unicode dengan pemisah 1–3 karakter, telepon rumah, dan penanda `[nomor HP]`;
+  - `ke_teks_model` memetakan penanda ke token model;
+  - persetujuan tanpa duplikat (kunci advisory per teks; label bentrok ditolak).
+- Versi model:
+  - artefak per versi di `ml/model/versi/<versi>/`;
+  - registri `daftarkan_model` (aman dua VM);
+  - penyedia model membaca baris `aktif` dengan TTL 15 detik;
+  - `/admin/model` dengan perbandingan dan konfirmasi;
+  - kunci advisory di migrasi Alembic.
+- Siklus P3: `ml.ekspor_laporan` menyamarkan ulang semua baris dari DB. Sumber laporan dan `contoh_tambahan.csv` ditandai `hanya_latih`, sehingga tidak pernah masuk test set. `--tandai-laporan` hanya menandai id yang hash-nya ada di `hash_latih` versi itu.
+
+**Bug yang ditemukan lewat uji browser (lolos test, sudah diperbaiki dan diberi test regresi):**
+- Penyedia model menerima fungsi `pabrik_sesi` alih-alih sesi, sehingga versi aktif tidak pernah terbaca dari DB.
+- Login Admin 403 karena `Origin: null`.
+
+**Tinjauan:** tinjauan kode 2 putaran, putusan akhir terima. Test: lihat commit terakhir (ruff + pytest hijau).
+
+**Tindak lanjut kecil:**
+- Nominal Rp <8 digit tidak disamarkan.
+- Nomor yang dipecah baris baru tidak tersamarkan (disengaja; Admin meninjau).
+- `ekspor` memakai `id IN (...)`, bisa mendekati batas parameter jika CSV puluhan ribu baris.
+- Laporan yang tak terpakai tetap `dipakai_di_versi IS NULL`.
+- `jumlah_evaluasi_test`: `pembagian.json` = 3, `metrics.json` 20261203 = 2 (evaluasi ulang setelah latih). Jangan salah kutip.
+
+**Menunggu keputusan pemilik:**
+- **Recall modus baru `20261202` tampil "-" di `/admin/model`.** Angka 0,356 hanya tercatat di dokumen, tidak di berkas yang bisa dibaca mesin (`uji_terpisah.json` hanya menyimpan sha dan jumlah evaluasi). Untuk mengisinya, model lama harus dievaluasi ulang pada set modus baru, dan itu menambah hitungan evaluasi set tersebut (2 → 3). Pilihannya: evaluasi ulang lalu simpan hasil per versi (misalnya `ml/data/uji_terpisah_hasil.json`, dan `Dockerfile` perlu menyalinnya), atau biarkan "-" lalu sebutkan angkanya secara lisan saat demo.
+- **Privasi artefak model berbasis laporan.** Kosakata TF-IDF dan `hash_latih` membawa teks pengguna, padahal model di-commit ke repo publik (Dockerfile menyalin `ml/model/`). Putuskan sebelum versi pertama berbasis laporan di-commit: saring kosakata, atau jangan commit model itu.
+- **§8 rancangan:** cantumkan UNIQUE `versi_model.nama` (migrasi 0004) dan `artikel_edukasi.modus` (migrasi 0003).
+- **Kanal pelaporan:** isi placeholder §9 disclaimer dan §13 dari `docs/riset/kanal-pelaporan.md`. Usulan footer: "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157."
+
+**Wajib sebelum deploy (Fase 4):**
+- uvicorn `--proxy-headers --forwarded-allow-ips`; tanpa itu rate limit laporan dan login Admin berlaku untuk semua pengguna sekaligus.
+- `LINGKUNGAN=produksi` dan `KUNCI_SESI_ADMIN` sama di kedua VM.
+
 ## Langkah berikutnya
 
-1. Repo publik https://github.com/Jakiek/CekDulu sudah dibuat, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 46471997499: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
+1. Repo publik https://github.com/Jakiek/CekDulu dibuat ulang 3 Des 2026 dengan riwayat bersih, dan `main` serta `543697` sudah di-push oleh pemilik (push selalu dijalankan pemilik). **CI pertama hijau** (run 47037186214 di repo baru: job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `setup-python@v5` masih memakai Node.js 20 yang sudah usang, jadi naikkan versinya di tugas CI berikutnya.
 2. Aktifkan GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog); jadikan tugas §11 sebagai issue.
-3. Budget alert Azure **sebelum** resource lain apa pun (butuh `az login` ulang, langganan, dan nominal dari pemilik).
+3. Deploy Azure 1 VM: skrip di `infra/` dan `deploy/` siap dan ditinjau lewat tinjauan kode (perbaikan masuk). **Apply menunggu konfirmasi pemilik** (3 Des 2026). Budget alert opsional.
+   - Urutan: isi `infra/parameter.env` (IP pemilik, path kunci SSH) dan `.env.produksi`, lalu `rencana.sh` → `10_jaringan.sh` → `20_vm.sh` → `30_deploy.sh`.
+   - Prasyarat `30_deploy.sh`: branch yang dipakai sudah di-push (default `main`; berkas `deploy/` baru ada di `543697`).
+   - `Standard_B2ls_v2` tersedia di japanwest tanpa batasan (`az vm list-skus`, 3 Des 2026).
+   - Belum diuji di VM sungguhan: cloud-init, aturan `DOCKER-USER` (blokir 169.254.169.254 dan 168.63.129.16), HTTPS Let's Encrypt untuk `*.japanwest.cloudapp.azure.com`.
+   - `[placeholder]` sidik jari GPG Docker di cloud-init: dokumentasi Docker tidak mencantumkannya. Cocokkan dengan `gpg --show-keys` pada kunci resmi sebelum deploy pertama; jika salah, cloud-init berhenti dengan galat (gagal aman).
 4. Fase 1 dimulai dengan riset dataset (`peneliti`: lisensi dan jumlah per kelas).
 
 ## Menunggu pemilik
@@ -25,7 +100,6 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 - Konfirmasi NIU `543697` untuk nama branch.
 - PR `543697` → `main` (menunggu persetujuan pemilik). Pages dari `/docs` juga akan menerbitkan `docs/STATUS.md` dan `docs/rancangan/`; putuskan apakah itu boleh publik.
 - Langganan Azure untuk pengembangan: `DTETI-LabIT` atau Azure for Students pribadi, beserta region dan resource group yang boleh dipakai.
-- Batas anggaran untuk budget alert (dan apakah akunmu berhak membuat budget di langganan departemen).
 - Konfirmasi departemen soal layanan Azure yang tersedia dan deploy akhir di akun departemen.
 - Nama pemegang hak cipta di `LICENSE` (sementara `Jakiek`).
 
@@ -34,6 +108,61 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 (belum ada)
 
 ## Keputusan yang sudah diambil
+
+- **3 Des 2026, keputusan pemilik (Azure):**
+  - Deploy diturunkan ke **1 VM** karena langganan lab hanya mengizinkan 1 VM. Multi-VM + LB menjadi rencana pengembangan (rancangan §3).
+  - Langganan `DTETI-LabIT`, RG bersama `Resource_Group_25-27` (japanwest), peran "Praktikan" (tidak boleh membuat/menghapus RG), VM `Standard_B2ls_v2`, prefiks `reguler-kelompok-27-CD`, tag `proyek=cekdulu`.
+  - **Budget alert opsional**, karena pengawasan biaya diurus asprak. Keputusan ini menggantikan aturan "budget alert sebelum resource pertama".
+  - Apply ke Azure ditunda sampai pemilik konfirmasi.
+- **1 Des 2026, arahan pemilik:** fokus ke kode aplikasi secara keseluruhan; **Azure ditunda** (budget alert dan resource menunggu arahan berikutnya). Centsible (`Senpro/Senior-Project_Centsible`, catatan di `catatan-pribadi/centsible_analysis.md`) dipakai sebagai pembanding: tiru lapisan service yang rapi, harness evaluasi model dengan hasil per versi, coverage gate, dan DB test yang ikut berjalan di CI; hindari lingkup berlebihan, issue ditutup tanpa bukti, dan klaim dataset/uji coba yang tidak dijalankan.
+- **Urutan kerja kode:** Fase 2 (analisis tautan, SSRF, APK) didahulukan karena tidak butuh data, berjalan paralel dengan riset dataset; lalu lapisan DB, Fase 1 (model), Fase 3 (halaman + Bagikan), Fase 5 (QR), Fase 6.
+- **Catatan untuk route/infra Fase 3–4 (dari tinjauan kode):**
+  - `/h/<token>`: jangan catat path mentah di access log uvicorn/Caddy (filter `uri`); header `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, dan `X-Robots-Tag: noindex`;
+  - rate limit untuk tombol Bagikan dan untuk `/h/<token>`;
+  - `pemeriksaan_id` harus milik sesi pemanggil (cookie P8);
+  - putuskan apakah crawler pratinjau WA ikut menaikkan `jumlah_dibuka`;
+  - `alembic upgrade` di entrypoint bisa berebut saat dua VM web menyala bersamaan (Fase 4);
+  - NTP di VM;
+  - Dockerfile belum menyalin `ml/model/`, jadi tanpa itu aplikasi diam-diam berjalan tanpa model teks; salin model ke image atau setel `MODEL_PATH`/`METRICS_PATH`;
+  - HSTS di Caddy setelah HTTPS aktif;
+  - `COOKIE_SECURE=1` di belakang Caddy;
+  - uvicorn `--proxy-headers --forwarded-allow-ips=<IP Caddy>` dan Caddy menimpa `X-Forwarded-For`; tanpa ini, semua klien berbagi satu kuota rate limit.
+- **Tindak lanjut pipeline model (dari tinjauan kode, kecil):**
+  - test snapshot keluaran `praproses` yang terikat `VERSI_PRAPROSES` (perubahan `fitur_url`/tldextract bisa mengubah hash);
+  - `evaluate.py` jangan menulis `pembagian.json` secara default, dan izinkan evaluasi model lama pada `versi_kunci` baru jika irisan latih-uji kosong (dibutuhkan untuk perbandingan versi P3);
+  - prosedur `--cabut-uji` untuk contoh uji yang harus dicabut;
+  - catat di README bahwa `--tanpa-test` tidak mencatat contoh baru sebagai latih;
+  - URL berupa IP telanjang tanpa skema belum diekstrak.
+- **Utang teknis (selesai 1 Des 2026):** helper privat lintas modul diganti fungsi publik `fitur_url.cari_url` dan `privasi.saring_data_pribadi`. Keluaran `praproses` dikunci test snapshot (36 probe), dan `VERSI_PRAPROSES` tetap 1.
+- **Aturan `.apk` (disetujui pemilik 3 Des 2026, ditulis di §5 langkah 5):** pesan yang menyebut file `.apk` membuat putusan **minimal Bahaya** (sebelumnya hanya +0,2). Pemicunya: uji dengan model sungguhan memperlihatkan pesan kurir APK dinilai aman karena dataset 2018 belum mengenal modus ini.
+- **Desain UI arah A "tenang dan hangat" (disetujui pemilik 3 Des 2026):** acuan di `docs/desain-ui.md` (latar krem, biru tua, judul serif sistem, ikon sprite sendiri, hasil berurutan: putusan → tindakan → alasan → detail teknis terlipat). Semua halaman sudah dirombak; kontras WCAG AA diuji otomatis di `tests/test_tampilan.py`. Tindak lanjut kecil: huruf Plus Jakarta Sans (butuh izin unduh), kalimat "Model menilai pesan ini: pesan biasa" di samping putusan Bahaya bisa membingungkan, dan karakter ikon lama di `NAMA_TINGKAT`/`IKON_TINGKAT` tidak terpakai.
+- **Kata pemicu (3 Des 2026):** "Kata yang memicu" hanya ditampilkan jika model menebak penipuan. Jika tingkat naik karena aturan (APK/tautan) sementara model menebak normal/promo, kata itu menjelaskan tebakan model, bukan bahayanya, jadi tidak ditampilkan.
+- **Keputusan Fase 5 (3 Des 2026).**
+  - `/cek-qr` punya kuota rate limit sendiri dengan nilai yang sama seperti `/cek`.
+  - Kartu QRIS netral (tidak dinilai). Gaya waspada dipakai hanya jika CRC salah atau payload rusak.
+  - Isi yang hanya berupa tautan (tanpa kata) tidak dinilai model teks, baik di `/cek` maupun `/cek-qr`, sesuai tabel §6.
+  - Foto dikecilkan di browser (sisi 2000 px, JPEG 0,9) sebelum diunggah.
+- **Spesifikasi QRIS** diverifikasi dari teks EMVCo MPM v1.1 (salinan pihak ketiga, SHA-256 dicatat) di `docs/riset/qris.md`: tag 59/60/63, CRC, dan panjang dalam karakter. Placeholder §6 rancangan sudah diisi atas persetujuan pemilik (3 Des 2026).
+- **Catatan untuk Fase 4 / hardening (dari tinjauan kode):**
+  - Caddy `request_body max_size` harus `BATAS_BODY_BYTE` (2.113.536 byte), bukan 2 MB;
+  - satu gambar jebakan menahan satu pekerja 5 detik, sehingga beberapa IP bisa membuat fitur QR 503 (risiko sisa yang diterima);
+  - pekerja bukan sandbox (uid sama dengan induk);
+  - `starlette._utils.get_route_path` adalah API privat, dijaga oleh test;
+  - konstanta berikut ditetapkan eksekutor dan perlu diukur di B1s: `KELONGGARAN_MULTIPART_BYTE`, `MAKS_DEKODE_BERSAMAAN`, `MAKS_ANTREAN`, `TENGGAT_ANTRE_DETIK`, `BATAS_MEMORI_TAMBAHAN_BYTE`, `DAUR_ULANG_PERMINTAAN`, `SISI_MAKS_ASLI`;
+  - OpenCV 5.1 tidak membaca QR yang mencampur segmen alfanumerik dan byte non-ASCII (xfail; QRIS asli ASCII).
+- **Halaman Tentang Model (3 Des 2026)** menampilkan hasil set modus baru: per modus, "x dari y pesan sah keliru dianggap penipuan" (dihitung dari confusion matrix), dan catatan keterbatasan. Tanggal dan nama algoritma sudah ramah (`app/format_id.py`).
+- **Contoh modus baru dan set uji terpisah (3 Des 2026).**
+  - Sumber pola dari situs resmi (BI, OJK, Polri, Komdigi/InfoPublik, bank) ada di `docs/riset/dataset.md` §4 (S1–S27). Sumber paling lemah: judi online lewat SMS (hanya media) dan ciri pesan investasi.
+  - Judi online dan investasi bodong diberi label `penipuan`.
+  - Contoh latih dan set uji ditulis dua penulis terpisah. Ada 6 baris uji yang terlalu mirip dengan contoh latih (difflib ≥0,72); semuanya ditulis ulang sebelum evaluasi pertama.
+  - Pipeline: `ml/uji_terpisah.py` (isolasi, cek tumpang tindih, jejak `ml/data/uji_terpisah.json` dengan riwayat sha), sudah ditinjau lewat tinjauan kode.
+  - Tindak lanjut kecil:
+    - `ValueError` dari `hitung_near_duplikat` pada vocabulary kosong belum ditangkap;
+    - pesan sah tentang undangan/lowongan masih sering ditebak penipuan, jadi perlu pembanding sah tambahan (latih) di putaran berikutnya.
+- **Test set dikunci 2 Des 2026** dari dataset asli saja (keputusan pemilik). Contoh tambahan ditulis menyusul, hanya untuk latih; modus baru diukur dengan set uji terpisah yang dilaporkan terpisah.
+- **Kolom `pemeriksaan.ringkasan` (disetujui pemilik 3 Des 2026, ditulis di §8):** kolom `pemeriksaan.ringkasan` JSONB berisi ringkasan aman (tingkat, judul, alasan generik, saran, domain tersamar, ada_apk; tanpa teks pesan). Kolom ini dibutuhkan tombol Bagikan dan Riwayat P8, karena teks pesan tidak disimpan. Sudah dikerjakan lewat migrasi `0002`.
+- **Kontrak layanan:** fungsi tulis di `app/services/bersama.py` meng-commit sesi yang diberikan. Judul tingkat putusan hanya bersumber dari `putusan.JUDUL`. Kosakata tingkat: aman/waspada/bahaya (analisis tautan memakai `aman_sementara` secara internal).
+- **Desain pelindung SSRF:** dipasang di tingkat transport httpx (`TransportAman`), dengan resolve → cek IP → IP pinning (Host header + SNI ke nama asli), port hanya 80/443, `trust_env=False`, dan redirect diikuti manual. Semua request keluar memakai `buat_klien()`.
 
 - **Senpro = CekDulu**, pemeriksa pesan, tautan, dan QR penipuan. Temanya keamanan digital, berbeda dari Junpro (iklim), sesuai syarat orisinalitas.
 - **Rancangan v2** hanya mencakup proyek akhir. Tugas lab kelompok ada di Lampiran A.
@@ -51,4 +180,6 @@ Diperbarui oleh orchestrator di akhir setiap tugas. Checklist tugas ada di §11 
 ## Placeholder
 
 Daftar lengkap ada di §13 rancangan. Yang sudah terjawab dicatat di sini beserta file di `docs/riset/`:
-- (belum ada)
+- Lisensi dan jumlah per kelas dataset: CC BY-SA 4.0, label 0/1/2 = normal/penipuan/promo, 569/335/239. Diverifikasi dari berkas asli (`docs/riset/dataset.md` §6, `ml/data/LISENSI.md`). Dataset diunduh 1 Des 2026 atas izin pemilik ke `ml/data/raw/` (tidak di-commit).
+- IP platform Azure 168.63.129.16 (`docs/riset/azure-ip-platform.md`).
+- Spesifikasi QRIS: tag 59/60/63, CRC, dan format TLV terverifikasi dari teks EMVCo MPM v1.1 (3 Des 2026); rincian khusus QRIS Indonesia masih sekunder (`docs/riset/qris.md`).

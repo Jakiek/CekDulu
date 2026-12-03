@@ -1,0 +1,34 @@
+{% extends "admin/_dasar.html" %}
+
+{% block judul_admin %}Moderasi{% endblock %}
+
+{% block isi_admin %}
+<h1>Moderasi laporan</h1>
+<p class="pengantar">Laporan pengguna yang menunggu. Teks sudah disamarkan otomatis (nomor HP, rekening, email, tautan); buang nama orang secara manual sebelum menyetujui.</p>
+
+{% if notif %}
+<div class="kotak" role="status"><p>{{ notif }}</p></div>
+{% endif %}
+
+{% include "admin/_moderasi_ringkasan.html" %}
+
+{% if not model_ada %}
+<p class="bantuan">Model belum dimuat, jadi tebakan model tidak tampil.</p>
+{% endif %}
+
+<section aria-label="Antrean laporan, terlama di atas">
+  {% for b in baris %}
+    {% include "admin/_moderasi_baris.html" %}
+  {% else %}
+  <div class="kotak kosong"><p><strong>Antrean kosong.</strong></p><p>Tidak ada laporan yang menunggu di halaman ini.</p></div>
+  {% endfor %}
+</section>
+
+{% if ada_sebelum or ada_berikut %}
+<nav class="nav-halaman" aria-label="Halaman antrean">
+  {% if ada_sebelum %}<a class="tombol" href="/admin/moderasi?hal={{ halaman - 1 }}">Sebelumnya</a>{% else %}<span></span>{% endif %}
+  <span class="bantuan">Halaman {{ halaman }}</span>
+  {% if ada_berikut %}<a class="tombol" href="/admin/moderasi?hal={{ halaman + 1 }}">Berikutnya</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

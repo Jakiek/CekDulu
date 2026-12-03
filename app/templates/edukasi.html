@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block judul %}Edukasi | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Kenali modus penipuan</h1>
+<p class="pengantar">Penjelasan singkat tentang modus yang sering beredar: cirinya dan apa yang sebaiknya kamu lakukan.</p>
+
+{% if kartu %}
+<ul class="daftar-edukasi">
+  {% for k in kartu %}
+  <li class="kartu-edukasi">
+    <h2><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ k.ikon }}"></use></svg><a href="/edukasi/{{ k.id }}">{{ k.judul }}</a></h2>
+    {% if k.ringkasan %}<p>{{ k.ringkasan }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="kotak kosong">
+  <p><strong>Belum ada artikel.</strong></p>
+  <p>Artikel edukasi akan muncul di sini.</p>
+</div>
+{% endif %}
+{% endblock %}

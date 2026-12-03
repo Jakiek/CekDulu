@@ -1,11 +1,70 @@
 {% extends "base.html" %}
 
-{% block judul %}CekDulu{% endblock %}
+{% block judul %}CekDulu: periksa pesan atau tautan mencurigakan{% endblock %}
 
 {% block isi %}
-<main>
-  <h1>CekDulu</h1>
-  <p>Halo! CekDulu sedang disiapkan.</p>
-  <p>Aplikasi ini memeriksa pesan, tautan, dan gambar QR yang mencurigakan.</p>
-</main>
+<h1>Cek dulu sebelum klik, balas, atau transfer</h1>
+<p class="pengantar">Tempel pesan atau tautan yang mencurigakan, atau unggah foto QR yang kamu ragukan. CekDulu memberi tahu tanda-tanda penipuannya dan apa yang sebaiknya kamu lakukan.</p>
+
+{% set aktif = tab_aktif | default("teks") %}
+<div class="kartu-form" data-tab-kelompok>
+  <div class="tab" role="tablist" aria-label="Jenis pemeriksaan">
+    <button type="button" role="tab" id="tab-teks" aria-controls="panel-teks" aria-selected="{{ 'true' if aktif == 'teks' else 'false' }}" tabindex="{{ '0' if aktif == 'teks' else '-1' }}"{% if aktif == 'teks' %} class="tab-aktif"{% endif %}>Teks/Tautan</button>
+    <button type="button" role="tab" id="tab-qr" aria-controls="panel-qr" aria-selected="{{ 'true' if aktif == 'qr' else 'false' }}" tabindex="{{ '0' if aktif == 'qr' else '-1' }}"{% if aktif == 'qr' %} class="tab-aktif"{% endif %}>Gambar QR</button>
+  </div>
+
+  <section id="panel-teks" role="tabpanel" aria-labelledby="tab-teks">
+    <h2 class="judul-panel">Teks atau tautan</h2>
+    <form method="post" action="/cek" class="form-cek"
+          hx-post="/cek" hx-target="#hasil" hx-swap="innerHTML"
+          hx-indicator="#memuat" hx-disabled-elt="find button[type=submit]">
+      <label for="teks">Pesan atau tautan</label>
+      <textarea id="teks" name="teks" rows="6" maxlength="{{ batas_teks }}" required
+                placeholder="Tempel isi pesan atau tautan di sini">{{ teks }}</textarea>
+      <p class="catatan-privasi"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#gembok"></use></svg><span>Maksimal {{ batas_teks }} karakter. Teks pesanmu tidak disimpan.</span></p>
+      <button type="submit" class="tombol utama lebar"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#kaca-pembesar"></use></svg>Cek sekarang</button>
+      <div id="memuat" class="htmx-indicator memuat" role="status">
+        <p class="memuat-judul"><span class="pemutar" aria-hidden="true"></span>Sedang memeriksa…</p>
+        <ul>
+          <li>Isi pesan</li>
+          <li>Tautan dibuka dengan aman</li>
+          <li>DNS, HTTPS, dan umur domain</li>
+          <li>Unduhan aplikasi (APK)</li>
+        </ul>
+      </div>
+    </form>
+  </section>
+
+  <section id="panel-qr" role="tabpanel" aria-labelledby="tab-qr"{% if aktif != 'qr' %} data-tidak-aktif{% endif %}>
+    <h2 class="judul-panel">Gambar QR</h2>
+    <form method="post" action="/cek-qr" enctype="multipart/form-data" class="form-cek"
+          hx-post="/cek-qr" hx-encoding="multipart/form-data" hx-target="#hasil" hx-swap="innerHTML"
+          hx-indicator="#memuat-qr" hx-disabled-elt="find button[type=submit]">
+      <label for="gambar">Foto atau tangkapan layar QR</label>
+      <input type="file" id="gambar" name="gambar" class="berkas" required
+             accept="image/png,image/jpeg,image/webp" aria-describedby="bantuan-gambar">
+      <p class="catatan-privasi" id="bantuan-gambar"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#gembok"></use></svg><span>Foto atau tangkapan layar QR, maksimal 2 MB. Gambarmu tidak disimpan.</span></p>
+      <button type="submit" class="tombol utama lebar"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#qr"></use></svg>Cek QR</button>
+      <div id="memuat-qr" class="htmx-indicator memuat" role="status">
+        <p class="memuat-judul"><span class="pemutar" aria-hidden="true"></span>Sedang memeriksa…</p>
+        <ul>
+          <li>Gambar dibuka dan QR dibaca</li>
+          <li>Tautan di dalamnya dibuka dengan aman</li>
+          <li>Unduhan aplikasi (APK)</li>
+          <li>Nama penerima, jika berupa QRIS</li>
+        </ul>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div id="hasil" aria-live="polite">
+  {% if pesan is defined %}{% include "_galat.html" %}{% elif mode_qris is defined %}{% include "_hasil_qris.html" %}{% elif hasil is defined %}{% include "_hasil.html" %}{% endif %}
+</div>
+
+<ol class="langkah" aria-label="Cara kerja">
+  <li><span><strong>Tempel atau unggah</strong>Salin pesan atau tautan ke kotak di atas, atau unggah foto QR.</span></li>
+  <li><span><strong>Kami periksa</strong>Isi pesan dan tautannya diperiksa dengan aman.</span></li>
+  <li><span><strong>Dapat jawaban dan langkah</strong>Kamu tahu seberapa bahaya dan apa yang sebaiknya dilakukan.</span></li>
+</ol>
 {% endblock %}

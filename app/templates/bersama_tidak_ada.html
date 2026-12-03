@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block judul %}{{ judul }} | CekDulu{% endblock %}
+{% block kepala %}<meta name="robots" content="noindex">{% endblock %}
+{% block kelas_body %}halaman-bersama{% endblock %}
+{% block kepala_halaman %}{% endblock %}
+
+{% block isi %}
+<div class="putusan putusan-waspada">
+  <svg class="ikon ikon-putusan" aria-hidden="true"><use href="/static/ikon.svg#info"></use></svg>
+  <h1>{{ judul }}</h1>
+</div>
+<p class="blok">{{ pesan }}</p>
+<p><a class="tombol utama" href="/" rel="noreferrer">Buka CekDulu</a></p>
+{% endblock %}
+{% block kaki %}{% endblock %}

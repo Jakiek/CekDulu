@@ -1,0 +1,60 @@
+# Caddy: satu-satunya pintu masuk dari Internet (port 80/443). Rancangan §3 "Topologi Azure".
+# Nama situs dari env DOMAIN (compose menolak jalan jika kosong), mis.
+# <label>.<region>.cloudapp.azure.com. Caddy mengurus sertifikat Let's Encrypt otomatis dan
+# mengalihkan HTTP ke HTTPS. DOMAIN=localhost memakai CA internal Caddy (uji lokal).
+
+# Filter log: path `/h/<token>` memuat token rahasia tautan Bagikan (catatan tinjauan kode Fase 3).
+# Ganti jadi `/h/[disembunyikan]` (sama dengan filter uvicorn di app/keamanan_http.py), juga di
+# header Referer. Header Cookie/Authorization sudah di-REDACTED oleh Caddy secara bawaan.
+# Dipakai di log akses DAN log bawaan, karena log galat (mis. 502) juga memuat URI permintaan.
+(log_aman) {
+	format filter {
+		wrap json
+		request>uri regexp "(/h/)[^/?#]+" "${1}[disembunyikan]"
+		request>headers>Referer regexp "(/h/)[^/?#]+" "${1}[disembunyikan]"
+	}
+}
+
+{
+	# Hanya HTTP/1.1 dan HTTP/2. HTTP/3 butuh UDP 443, yang tidak dibuka di compose maupun NSG.
+	servers {
+		protocols h1 h2
+	}
+	log {
+		output stderr
+		import log_aman
+	}
+}
+
+{$DOMAIN} {
+	# Batas body = BATAS_BODY_BYTE di app/keamanan_http.py: BATAS_GAMBAR_BYTE (2 MiB) +
+	# KELONGGARAN_MULTIPART_BYTE (16 KiB) = 2.113.536 byte. Jangan diganti "2MB": unggahan sah
+	# mendekati 2 MiB akan ikut ditolak. Dijaga test di tests/unit/test_infra.py.
+	request_body {
+		max_size 2113536
+	}
+
+	header {
+		# HSTS 1 hari, tanpa includeSubDomains/preload. Domain cloudapp.azure.com milik
+		# Microsoft (tidak bisa didaftarkan ke preload), dan masa singkat membatasi kerugian jika
+		# HTTPS bermasalah saat uji awal: peramban tidak terkunci lama. Naikkan setelah stabil.
+		Strict-Transport-Security "max-age=86400"
+		-Server
+	}
+
+	# Log akses ke stdout (dibaca lewat `docker compose logs caddy`), dengan path /h/<token>
+	# disamarkan lewat filter di atas.
+	log {
+		output stdout
+		import log_aman
+	}
+
+	reverse_proxy app:8000 {
+		# Menimpa (bukan menambah) XFF: nilai dari klien dibuang, yang dipercaya hanya alamat
+		# yang dilihat Caddy. uvicorn memercayai hanya IP Caddy (FORWARDED_ALLOW_IPS).
+		# Caddy 2.11 sudah menimpa XFF dari peer tak tepercaya tanpa baris ini; baris ini
+		# sengaja DIPERTAHANKAN supaya perilakunya eksplisit dan tidak bergantung pada bawaan
+		# versi Caddy (dan dijaga test di tests/unit/test_infra.py).
+		header_up X-Forwarded-For {remote_host}
+	}
+}

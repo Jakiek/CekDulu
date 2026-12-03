@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block judul %}Riwayat saya | CekDulu{% endblock %}
+
+{% block isi %}
+<h1>Riwayat saya</h1>
+<p class="pengantar">Daftar pemeriksaan yang kamu lakukan lewat browser ini.</p>
+
+{% if dihapus %}
+<div class="kotak" role="status">
+  <p><strong>Riwayat sudah dihapus dari browser ini.</strong></p>
+</div>
+{% endif %}
+
+<p class="catatan-privasi"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#gembok"></use></svg><span>Riwayat hanya tersimpan di browser ini, lewat cookie. Teks pesan yang kamu cek tidak disimpan, jadi yang tampil hanya hasil ringkasnya. Menampilkan {{ hari }} hari terakhir, paling banyak {{ baris_maks }} pemeriksaan.</span></p>
+
+{% set ikon_perisai = {'aman': 'perisai-centang', 'waspada': 'perisai-tanda-seru', 'bahaya': 'perisai-x'} %}
+{% if baris %}
+<ul class="riwayat" aria-label="Daftar pemeriksaan, terbaru di atas">
+  {% for b in baris %}
+  <li class="baris-riwayat{% if b.kelas %} kartu-{{ b.kelas }}{% endif %}">
+    <p class="riwayat-meta">
+      <span>{{ b.waktu }}</span>
+      <span class="riwayat-jenis"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ b.ikon_jenis }}"></use></svg>{{ b.jenis }}</span>
+    </p>
+    {% if b.kelas %}
+    <p class="kartu-judul"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#{{ b.ikon_tingkat }}"></use></svg> <span class="lencana-kecil">{{ b.nama_tingkat }}</span></p>
+    {% endif %}
+    <p class="riwayat-judul">{{ b.judul }}</p>
+    {% if b.domain %}
+    <p class="riwayat-domain">Situs: {% for d in b.domain %}<span class="chip">{{ d }}</span>{% endfor %}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<p><a class="tombol" href="/riwayat/hapus"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg>Hapus riwayat saya</a></p>
+{% else %}
+<div class="kotak kosong">
+  <p><strong>Belum ada riwayat di browser ini.</strong></p>
+  <p>Pemeriksaan yang kamu lakukan akan muncul di sini. Kalau kamu pakai browser lain atau sudah menghapus cookie, riwayat sebelumnya tidak terlihat.</p>
+  <p><a class="tombol utama" href="/"><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#kaca-pembesar"></use></svg>Cek pesan sekarang</a></p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,5 @@
+<div class="kotak galat" role="alert">
+  {% if judul is defined %}<p><svg class="ikon" aria-hidden="true"><use href="/static/ikon.svg#segitiga-peringatan"></use></svg> <strong>{{ judul }}</strong></p>{% endif %}
+  <p>{{ pesan }}</p>
+  {% if tunggu is defined %}<p>Coba lagi dalam sekitar {{ tunggu }} detik.</p>{% endif %}
+</div>
