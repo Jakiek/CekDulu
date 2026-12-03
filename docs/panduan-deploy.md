@@ -174,7 +174,7 @@ Membuat IP publik statis dengan nama DNS, NIC (NSG ikut dipasang), dan VM Ubuntu
 
 - memasang Docker dari repo resmi (berhenti jika sidik jari kunci GPG tidak cocok);
 - membuat swap 2 GB, chrony (jam), dan pembaruan keamanan otomatis;
-- memblokir akses container ke metadata Azure (169.254.169.254 dan 168.63.129.16).
+- memblokir akses container ke metadata Azure (169.254.169.254 dan 168.63.129.16), kecuali port 53 ke 168.63.129.16 (resolver DNS Azure) yang tetap dibuka.
 
 Di akhir, skrip mencetak IP publik dan nama DNS VM.
 
