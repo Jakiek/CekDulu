@@ -4,7 +4,7 @@ Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/Ce
 
 ## Posisi terbaru (4 Des 2026, akhir sesi)
 
-- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure dan diuji langsung, tetapi kodenya **belum di-commit** dan VM **belum** menerima `STATISTIK_*`.
+- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure, diuji langsung, dan di-commit (`a6f8c99`; test 2.475 lulus). VM **belum** menerima `STATISTIK_*` (menunggu push/merge lalu `infra/30_deploy.sh`).
 - Notebook Colab, Docker multi-stage + publikasi GHCR, dan skrip uji beban (hasil pertama ke VM) sudah di-commit.
 - Langkah berikutnya, urutan lengkap, dan resource yang menyala: `handoff/HANDOFF_2026-12-04.md` (lokal, tidak di-commit).
 
