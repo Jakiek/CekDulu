@@ -1,0 +1,105 @@
+{
+  "target": "https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com",
+  "waktu": "2026-12-04T10:21:59+0700",
+  "baseline": {
+    "GET /healthz": {
+      "permintaan": 300,
+      "lama_detik": 4.5,
+      "req_per_detik": 66.7,
+      "status": {
+        "200": 300
+      },
+      "persen_429": 0.0,
+      "p50_ms": 98.5,
+      "p95_ms": 144.1,
+      "p99_ms": 1423.0,
+      "p50_ms_200": 98.5,
+      "p95_ms_200": 144.1,
+      "konkurensi": 10
+    },
+    "GET /": {
+      "permintaan": 300,
+      "lama_detik": 3.47,
+      "req_per_detik": 86.5,
+      "status": {
+        "200": 300
+      },
+      "persen_429": 0.0,
+      "p50_ms": 101.4,
+      "p95_ms": 182.0,
+      "p99_ms": 339.4,
+      "p50_ms_200": 101.4,
+      "p95_ms_200": 182.0,
+      "konkurensi": 10
+    }
+  },
+  "rate_limit": {
+    "permintaan_ke": 11,
+    "retry_after": "59",
+    "catatan": "Semua permintaan dari satu IP: 429 menunjukkan pembatas bekerja, bukan kapasitas maksimum."
+  },
+  "cek_pesan": [
+    {
+      "permintaan": 283,
+      "lama_detik": 30.04,
+      "req_per_detik": 9.4,
+      "status": {
+        "200": 10,
+        "429": 273
+      },
+      "persen_429": 96.5,
+      "p50_ms": 94.3,
+      "p95_ms": 150.4,
+      "p99_ms": 159.8,
+      "p50_ms_200": 119.1,
+      "p95_ms_200": 318.9,
+      "konkurensi": 1
+    },
+    {
+      "permintaan": 300,
+      "lama_detik": 7.58,
+      "req_per_detik": 39.6,
+      "status": {
+        "429": 300
+      },
+      "persen_429": 100.0,
+      "p50_ms": 98.3,
+      "p95_ms": 139.7,
+      "p99_ms": 1394.3,
+      "p50_ms_200": 0.0,
+      "p95_ms_200": 0.0,
+      "konkurensi": 5
+    },
+    {
+      "permintaan": 300,
+      "lama_detik": 3.46,
+      "req_per_detik": 86.7,
+      "status": {
+        "429": 300
+      },
+      "persen_429": 100.0,
+      "p50_ms": 102.2,
+      "p95_ms": 184.0,
+      "p99_ms": 322.7,
+      "p50_ms_200": 0.0,
+      "p95_ms_200": 0.0,
+      "konkurensi": 10
+    },
+    {
+      "permintaan": 300,
+      "lama_detik": 2.05,
+      "req_per_detik": 146.4,
+      "status": {
+        "429": 300
+      },
+      "persen_429": 100.0,
+      "p50_ms": 104.0,
+      "p95_ms": 417.4,
+      "p99_ms": 429.2,
+      "p50_ms_200": 0.0,
+      "p95_ms_200": 0.0,
+      "konkurensi": 20
+    }
+  ],
+  "sisa_anggaran": 2389
+}
