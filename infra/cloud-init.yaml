@@ -78,6 +78,9 @@ write_files:
   # aplikasi sudah menolak keduanya (app/services/jaringan_aman.py, diuji tests/keamanan/test_ssrf.py);
   # aturan jaringan ini lapis kedua jika ada celah di aplikasi. Lalu lintas VM itu sendiri
   # (waagent) tidak lewat rantai DOCKER-USER. VM dibuat tanpa managed identity.
+  # Pengecualian: 168.63.129.16 juga resolver DNS Azure, jadi container hanya boleh ke port 53
+  # (udp dan tcp) di alamat itu; tanpanya build dan resolusi nama di container gagal. WireServer
+  # (HTTP 80 dan 32526) dan 169.254.169.254 tetap diblokir seluruhnya.
   - path: /usr/local/sbin/blok-metadata-container.sh
     permissions: "0755"
     content: |
@@ -92,6 +95,11 @@ write_files:
       done
       for alamat in 169.254.169.254 168.63.129.16; do
         iptables -C DOCKER-USER -d "$alamat" -j DROP 2>/dev/null || iptables -I DOCKER-USER -d "$alamat" -j DROP
+      done
+      # 168.63.129.16 juga resolver DNS Azure: izinkan hanya port 53 (disisipkan di atas DROP).
+      for proto in udp tcp; do
+        iptables -C DOCKER-USER -d 168.63.129.16 -p "$proto" --dport 53 -j ACCEPT 2>/dev/null \
+          || iptables -I DOCKER-USER -d 168.63.129.16 -p "$proto" --dport 53 -j ACCEPT
       done
   - path: /etc/systemd/system/cekdulu-blok-metadata.service
     permissions: "0644"

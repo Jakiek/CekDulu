@@ -32,7 +32,7 @@ pastikan_boleh_ubah Microsoft.Network/publicIPAddresses "$NAMA_IP"
 pastikan_boleh_ubah Microsoft.Network/networkInterfaces "$NAMA_NIC"
 pastikan_boleh_ubah Microsoft.Compute/virtualMachines "$NAMA_VM"
 # Disk diperiksa hanya jika VM belum ada. Jika VM sudah ada (mis. run sebelumnya terputus sebelum
-# disk diberi tag), disk diambil dari VM itu sendiri, bukan dari nama, lalu diberi tag di bawah.
+# VM/disk diberi tag), disk diambil dari VM itu sendiri, bukan dari nama, lalu diberi tag di bawah.
 ADA_VM=0
 az vm show -g "$RESOURCE_GROUP" -n "$NAMA_VM" -o none 2>/dev/null && ADA_VM=1
 [ "$ADA_VM" = "1" ] || pastikan_boleh_ubah Microsoft.Compute/disks "$NAMA_DISK"
@@ -66,14 +66,27 @@ if [ "$ADA_VM" = "0" ]; then
     --os-disk-name "$NAMA_DISK" --os-disk-size-gb "$UKURAN_DISK_GB" --storage-sku "$SKU_DISK" \
     --os-disk-delete-option Delete \
     --custom-data "$CLOUD_INIT" \
-    --tags "${TAGS[@]}" -o none
+    -o none
 fi
 
-# Pastikan disk OS ikut bertag (ID dari VM-nya), supaya 99_hapus_semua.sh (filter tag) menemukannya.
+# Tag VM dan disk OS dipasang lewat `az tag update`, bukan `--tags` pada `az vm create`: di
+# azure-cli 2.93 parser `vm create` menolak --tags ("unrecognized arguments"), dan `az vm update
+# --set tags.x=...` gagal untuk nilai tag berupa angka (mis. NIU pemilik). Merge menjaga tag lain.
+# Jika create sukses tetapi pemasangan tag gagal, skrip berhenti di sini dengan pesan jelas.
+# Menjalankan ulang tidak cukup: pastikan_boleh_ubah menolak VM bernama sama yang belum bertag
+# proyek, jadi pesan galat memberi perintah `az tag update` untuk dijalankan manual. 99_hapus_semua.sh
+# memakai filter tag, sehingga VM tanpa tag tidak ikut terhapus sampai tag terpasang.
+ID_VM="$(az vm show -g "$RESOURCE_GROUP" -n "$NAMA_VM" --query id -o tsv)"
+[ -n "$ID_VM" ] || galat "ID VM $NAMA_VM tidak terbaca; VM mungkin ada tanpa tag. Periksa dengan az vm show, lalu pasang tag manual."
+az tag update --resource-id "$ID_VM" --operation Merge --tags "${TAGS[@]}" -o none \
+  || galat "Gagal memasang tag pada VM $NAMA_VM. VM ada tetapi belum bertag. Pasang manual: az tag update --resource-id $ID_VM --operation Merge --tags ${TAGS[*]}"
+
+# Disk OS juga diberi tag (ID dari VM-nya), supaya 99_hapus_semua.sh (filter tag) menemukannya.
 ID_DISK_OS="$(az vm show -g "$RESOURCE_GROUP" -n "$NAMA_VM" \
   --query "storageProfile.osDisk.managedDisk.id" -o tsv)"
 [ -n "$ID_DISK_OS" ] || galat "Disk OS VM $NAMA_VM tidak terbaca."
-az disk update --ids "$ID_DISK_OS" --tags "${TAGS[@]}" -o none
+az tag update --resource-id "$ID_DISK_OS" --operation Merge --tags "${TAGS[@]}" -o none \
+  || galat "Gagal memasang tag pada disk OS. Pasang manual: az tag update --resource-id $ID_DISK_OS --operation Merge --tags ${TAGS[*]}"
 
 IP="$(az network public-ip show -g "$RESOURCE_GROUP" -n "$NAMA_IP" --query ipAddress -o tsv)"
 FQDN_AKTUAL="$(az network public-ip show -g "$RESOURCE_GROUP" -n "$NAMA_IP" --query dnsSettings.fqdn -o tsv)"

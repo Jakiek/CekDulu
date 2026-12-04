@@ -220,8 +220,31 @@ def test_infra_vm_hanya_kunci_ssh_dan_tag_wajib() -> None:
     teks = _tanpa_komentar(_teks(INFRA / "20_vm.sh"))
     assert "--authentication-type ssh" in teks
     assert "--admin-password" not in teks
-    assert '--tags "${TAGS[@]}"' in teks
+    assert '--tags "${TAGS[@]}"' in teks  # IP publik dan NIC masih memakai --tags
     assert "--custom-data" in teks
+
+
+def test_infra_vm_create_tanpa_tags_dan_tag_dipasang_dengan_az_tag_update() -> None:
+    # azure-cli 2.93: `az vm create --tags` ditolak parser; tag VM dan disk dipasang sesudahnya.
+    teks = _tanpa_komentar(_teks(INFRA / "20_vm.sh"))
+    # Gabungkan sambungan baris (`\`) agar satu perintah menjadi satu string.
+    perintah = teks.replace("\\\n", " ")
+    buat_vm = [b for b in perintah.splitlines() if b.lstrip().startswith("az vm create")]
+    assert len(buat_vm) == 1
+    assert "--tags" not in buat_vm[0]
+    assert "az vm update" not in teks and "--set tags" not in teks
+    assert "az disk update" not in teks
+    pasang = re.findall(
+        r'^az tag update --resource-id "(\$\w+)" --operation Merge '
+        r'--tags "\$\{TAGS\[@\]\}" -o none',
+        perintah,
+        re.MULTILINE,
+    )
+    assert pasang == ["$ID_VM", "$ID_DISK_OS"]
+    # Pemasangan tag berada di luar blok `if ADA_VM = 0`, jadi berlaku juga untuk VM yang sudah ada.
+    akhir_if_vm = perintah.index("\nfi\n", perintah.index("az vm create"))
+    assert perintah.index('az tag update --resource-id "$ID_VM"') > akhir_if_vm
+    assert "Gagal memasang tag pada VM" in teks  # gagal dengan pesan jelas
 
 
 def test_infra_cloud_init_tanpa_firewall_host_dan_dengan_ntp_serta_swap() -> None:
@@ -251,7 +274,7 @@ def test_infra_contoh_parameter_tanpa_data_pribadi() -> None:
 def test_infra_disk_os_diberi_tag_lewat_id_dari_vm_dan_tanpa_identitas() -> None:
     teks = _tanpa_komentar(_teks(INFRA / "20_vm.sh"))
     assert "storageProfile.osDisk.managedDisk.id" in teks
-    assert 'az disk update --ids "$ID_DISK_OS" --tags "${TAGS[@]}"' in teks
+    assert 'az tag update --resource-id "$ID_DISK_OS" --operation Merge' in teks
     assert "--set tags" not in teks  # `tags` null bisa gagal dengan --set
     assert "--assign-identity" not in teks  # tanpa managed identity
     # Disk diperiksa namanya hanya jika VM belum ada (idempoten setelah run terputus).
@@ -277,6 +300,27 @@ def test_cloud_init_memverifikasi_sidik_jari_docker_dan_memblokir_metadata() -> 
     assert "cekdulu-blok-metadata.service" in teks
     # Pengerasan diterapkan lewat unit systemd supaya persisten setelah reboot.
     assert "WantedBy=multi-user.target" in teks
+
+
+def test_cloud_init_dns_azure_port_53_diizinkan_di_atas_drop_dan_metadata_tetap_tertutup() -> None:
+    teks = _teks(INFRA / "cloud-init.yaml")
+    skrip = teks.split("blok-metadata-container.sh", 1)[1]
+    skrip = skrip.split("cekdulu-blok-metadata.service", 1)[0]
+    kode = _tanpa_komentar(skrip)
+    # DROP untuk kedua alamat dipasang lebih dulu; ACCEPT disisipkan (-I) sesudahnya, jadi berada
+    # di atas DROP dalam rantai.
+    posisi_drop = kode.index('-d "$alamat" -j DROP')
+    posisi_accept = kode.index("-j ACCEPT")
+    assert posisi_drop < posisi_accept
+    assert "for alamat in 169.254.169.254 168.63.129.16" in kode
+    assert "for proto in udp tcp" in kode
+    aturan = re.findall(r"iptables (-[CI]) DOCKER-USER (.*?-j ACCEPT)", kode)
+    assert {a for _, a in aturan} == {'-d 168.63.129.16 -p "$proto" --dport 53 -j ACCEPT'}
+    assert {opsi for opsi, _ in aturan} == {"-C", "-I"}  # cek dulu (idempoten), lalu sisipkan
+    # Hanya satu ACCEPT yang ada, dan semuanya ke 168.63.129.16 port 53; metadata tidak diizinkan.
+    assert kode.count("-j ACCEPT") == len(aturan) == 2
+    assert not re.search(r"169\.254\.169\.254[^\n]*ACCEPT", kode)
+    assert not re.search(r"ACCEPT[^\n]*169\.254\.169\.254", kode)
 
 
 def test_dockerignore_mengecualikan_rahasia_dan_konfigurasi_deploy() -> None:

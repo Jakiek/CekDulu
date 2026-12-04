@@ -105,7 +105,20 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 
 ## Resource Azure aktif
 
-(belum ada)
+Dibuat 4 Des 2026 di `Resource_Group_25-27` (japanwest), semuanya bertag `proyek=cekdulu`, `pemilik=543697`:
+
+| Resource | Nama | Catatan |
+|---|---|---|
+| VM | `reguler-kelompok-27-CD` | `Standard_B2ls_v2`, Ubuntu 24.04, **menyala** (ditagih per jam) |
+| Disk OS | `reguler-kelompok-27-CD-osdisk` | 30 GB StandardSSD_LRS |
+| IP publik | `reguler-kelompok-27-CD-ip` | statis 20.78.174.194, `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` |
+| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik saat deploy |
+
+Aplikasi: https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/ (branch `main`). Verifikasi langkah 8 lulus: healthz, 308, sertifikat Let's Encrypt, 5432/8000 tertutup, reboot (hidup lagi 31 detik, data utuh), cek teks dan cek QR jalan. Akun Admin belum dibuat (password diketik pemilik). Setelah responsi: `infra/90_hentikan.sh` (deallocate) atau `infra/99_hapus_semua.sh`.
+
+Kendala saat deploy, sudah diatasi:
+- azure-cli 2.93 menolak `--tags` di `az vm create`. VM dibuat tanpa `--tags`, lalu diberi tag dengan `az tag update`; `infra/20_vm.sh` disesuaikan.
+- Aturan DOCKER-USER yang memblokir 168.63.129.16 ikut memblokir DNS Azure, sehingga build Docker gagal. Di VM dan di `infra/cloud-init.yaml`, port 53 ke alamat itu kini diizinkan; WireServer HTTP dan 169.254.169.254 tetap diblokir.
 
 ## Keputusan yang sudah diambil
 
