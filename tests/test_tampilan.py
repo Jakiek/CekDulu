@@ -267,7 +267,7 @@ def _token_dokumen() -> dict[str, tuple[str, str]]:
 
 def _token_css() -> tuple[dict[str, str], dict[str, str]]:
     css = BERKAS_CSS.read_text(encoding="utf-8")
-    pola = r":root\s*\{(.*?)\}\s*@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{(.*?)\}"
+    pola = r':root\s*\{(.*?)\}\s*/\*[^*]*\*/\s*:root\[data-tema="gelap"\]\s*\{(.*?)\}'
     cocok = re.search(pola, css, re.S)
     assert cocok
 
@@ -276,6 +276,22 @@ def _token_css() -> tuple[dict[str, str], dict[str, str]]:
 
     return baca(cocok.group(1)), baca(cocok.group(2))
 
+
+TOKEN_GELAP = {
+    "--latar": "#0F1520",
+    "--kartu": "#172030",
+    "--teks": "#E9EEF5",
+    "--redup": "#A7B3C4",
+    "--garis": "#2B3648",
+    "--aksen": "#7EA8FF",
+    "--aksen-teks": "#0A1631",
+    "--bahaya-bg": "#3B171A",
+    "--bahaya-fg": "#FFB4AE",
+    "--waspada-bg": "#382A0C",
+    "--waspada-fg": "#FFD27D",
+    "--aman-bg": "#0E2E22",
+    "--aman-fg": "#8EDFB3",
+}
 
 PASANGAN = [
     ("--teks", "--latar"),
@@ -293,11 +309,13 @@ PASANGAN = [
 
 
 def test_css_memakai_token_yang_sama_dengan_dokumen():
+    # Token terang tidak berubah dan masih sama dengan dokumen. Token gelap sudah diganti
+    # (biru-batu) sehingga nilainya dikunci di TOKEN_GELAP sampai dokumen diperbarui.
     dok = _token_dokumen()
     terang, gelap = _token_css()
-    for nama, (t, g) in dok.items():
+    for nama, (t, _) in dok.items():
         assert terang[nama] == t, nama
-        assert gelap[nama] == g, nama
+    assert gelap == TOKEN_GELAP
 
 
 @pytest.mark.parametrize("mode", ["terang", "gelap"])
@@ -394,3 +412,48 @@ def test_hasil_apk_berbahaya_menautkan_ke_artikel_apk_tanpa_menyentuh_yang_lain(
     assert 'href="/edukasi/apk"' in render("waspada", True)
     assert "/edukasi/apk" not in render("bahaya", False)
     assert "/edukasi/apk" not in render("aman", True)
+
+
+# ------------------------------------------------------------------ Tema terang/gelap
+
+
+def test_base_memuat_tema_js_sinkron_di_head():
+    html = TestClient(app).get("/").text
+    kepala = html[: html.index("</head>")]
+    tag = re.search(r'<script\b[^>]*src="/static/js/tema\.js"[^>]*>', kepala)
+    assert tag, "tema.js harus ada di <head>"
+    assert not re.search(r"\b(defer|async)\b", tag.group(0))
+    assert '<meta name="color-scheme" content="light dark">' in kepala
+    assert kepala.index("tema.js") < kepala.index("app.css")
+    assert (ROOT / "app" / "static" / "js" / "tema.js").exists()
+
+
+def test_tombol_ganti_tema_ada_di_header_utama_dan_admin():
+    pola = (
+        r'<button type="button" class="ganti-tema" data-ganti-tema '
+        r'aria-pressed="false" aria-label="Ganti ke tema gelap">'
+    )
+    assert re.search(pola, TestClient(app).get("/").text)
+    dasar = (DIR_TEMPLAT / "admin" / "_dasar.html").read_text(encoding="utf-8")
+    assert re.search(pola, dasar)
+    for ikon in ("bulan", "matahari"):
+        assert f"ikon.svg#{ikon}" in dasar
+
+
+def test_sprite_memuat_bulan_dan_matahari():
+    ada = set(re.findall(r'<symbol id="([a-z-]+)"', BERKAS_IKON.read_text()))
+    assert {"bulan", "matahari"} <= ada
+
+
+def test_css_tema_lewat_atribut_bukan_prefers_color_scheme():
+    css = BERKAS_CSS.read_text(encoding="utf-8")
+    assert "prefers-color-scheme" not in css
+    assert ':root[data-tema="gelap"]' in css
+    assert "color-scheme: light" in css and "color-scheme: dark" in css
+    assert "html:not(.js) .ganti-tema" in css
+
+
+def test_tema_js_memakai_penyimpanan_aman_dan_kunci_yang_disepakati():
+    js = (ROOT / "app" / "static" / "js" / "tema.js").read_text(encoding="utf-8")
+    assert "cekdulu-tema" in js and "try" in js and "data-ganti-tema" in js
+    assert "Ganti ke tema terang" in js and "Ganti ke tema gelap" in js
