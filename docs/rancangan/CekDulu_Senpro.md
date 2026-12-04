@@ -444,7 +444,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [x] Function `event_ingest` (HTTP) menulis ke Cosmos `events`
 - [x] Function `agregasi_harian` (timer atau Cosmos trigger) menulis ke `statistik`
 - [x] Halaman Statistik membaca `statistik` (per label, domain, jumlah APK)
-- **DoD:** setiap cek muncul di dashboard setelah agregasi
+- **DoD:** setiap cek muncul di dashboard setelah agregasi. Terpenuhi 4 Des 2026: satu cek pesan di VM Azure pukul 09.10 UTC, `/statistik` naik dari 1 ke 2 pemeriksaan pukul 09.20 UTC
 
 ### Fase 8: Pengujian dan ketahanan
 - [ ] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)

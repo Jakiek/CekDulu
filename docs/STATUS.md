@@ -2,11 +2,12 @@
 
 Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
-## Posisi terbaru (4 Des 2026, akhir sesi)
+## Posisi terbaru (4 Des 2026, malam)
 
-- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure, diuji langsung, dan di-commit (`a6f8c99`; test 2.475 lulus). VM **belum** menerima `STATISTIK_*` (menunggu push/merge lalu `infra/30_deploy.sh`).
-- Notebook Colab, Docker multi-stage + publikasi GHCR, dan skrip uji beban (hasil pertama ke VM) sudah di-commit.
-- Langkah berikutnya, urutan lengkap, dan resource yang menyala: `handoff/HANDOFF_2026-12-04.md` (lokal, tidak di-commit).
+- PR #5 (Fase 7) sudah di-merge ke `main`. CI `main` sesudahnya gagal karena test flaky `test_anak_yang_sibuk_ikut_mati_saat_induk_mati_mendadak` (`ProcessLookupError` saat anak lenyap di antara `open` dan `read` `/proc/<pid>/stat`), sehingga image GHCR Fase 7 belum terbit. Diperbaiki di `543697` (`0a331ea`), **belum di-push**.
+- **Fase 7 sudah di-deploy ke VM** (`infra/30_deploy.sh` dari `main`, `STATISTIK_*` terpasang). `/statistik` di Azure menjawab 200. DoD Fase 7 terbukti: cek pesan pukul 09.10 UTC muncul di dashboard pukul 09.20 UTC (total 1 → 2).
+- Aturan SSH NSG `allow-ssh-pemilik` diperbarui ke IP pemilik terbaru (4 Des malam).
+- Langkah berikutnya: push `0a331ea` (pemilik), GitHub Project (menunggu `gh auth refresh -s project`), laporan pengujian ISO/IEC 25010, README, deck Fase 7. Urutan lengkap: `handoff/HANDOFF_2026-12-04.md` (lokal).
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
@@ -125,7 +126,10 @@ Dibuat 4 Des 2026 di `Resource_Group_25-27` (japanwest), semuanya bertag `proyek
 | VM | `reguler-kelompok-27-CD` | `Standard_B2ls_v2`, Ubuntu 24.04, **menyala** (ditagih per jam) |
 | Disk OS | `reguler-kelompok-27-CD-osdisk` | 30 GB StandardSSD_LRS |
 | IP publik | `reguler-kelompok-27-CD-ip` | statis 20.78.174.194, `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` |
-| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik (diperbarui 4 Des ke IP terbaru pemilik; ganti lagi bila pemilik pindah jaringan) |
+| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik (diperbarui 4 Des malam ke IP terbaru pemilik; ganti lagi bila pemilik pindah jaringan) |
+| Storage | `regulerkelompok27cdfunc` | untuk Function App |
+| Cosmos DB serverless | `reguler-kelompok-27-cd-cosmos` | db `cekdulu`, container `events` (TTL 90 hari) dan `statistik`, pk `/tanggal` |
+| Function App Flex Consumption | `reguler-kelompok-27-cd-func` (+ plan Flex bertag) | `/api/event`, `/api/statistik`, timer agregasi tiap 10 menit; biaya per pemakaian (≈USD 0,6/bln) |
 
 Aplikasi: https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/ (branch `main`). Verifikasi langkah 8 lulus: healthz, 308, sertifikat Let's Encrypt, 5432/8000 tertutup, reboot (hidup lagi 31 detik, data utuh), cek teks dan cek QR jalan. Akun Admin belum dibuat (password diketik pemilik). Setelah responsi: `infra/90_hentikan.sh` (deallocate) atau `infra/99_hapus_semua.sh`.
 
