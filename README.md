@@ -59,7 +59,7 @@ Target metrik **sengaja belum ditetapkan** (rancangan §4: tidak menjanjikan ang
 | Latensi dan throughput | Belum ditetapkan | Ke VM Azure (4 Des 2026, konkurensi 10, 300 permintaan, semua 200): `GET /` p95 182,0 ms (86,5 req/s); `GET /healthz` p95 144,1 ms. `POST /cek` yang lolos pembatas (10 respons 200): p95 318,9 ms. Latensi mencakup jaringan dari lokasi penguji ke japanwest | `tests/beban/hasil-vm-20261204.json` |
 | Pembatas laju bekerja | `POST /cek` 10 per 60 detik per IP | Permintaan ke-11 dari satu IP menerima 429 dengan `Retry-After: 59` | `tests/beban/hasil-vm-20261204.json` |
 | Kapasitas maksimum VM | Belum ditetapkan | **Belum diukur.** Semua klien uji berasal dari satu IP, jadi 429 pada beban tinggi menunjukkan pembatas, bukan kapasitas | `tests/beban/README.md` |
-| Kualitas kode | CI hijau | 2.475 test lulus, 7 xfail disengaja (4 Des 2026, di container Python 3.12 dengan PostgreSQL 17) | hasil `pytest`, [docs/pengujian.md](docs/pengujian.md) |
+| Kualitas kode | CI hijau | 2.546 test lulus, 7 xfail disengaja, 5 skip (4 Des 2026, di container Python 3.12 dengan PostgreSQL 17) | hasil `pytest`, [docs/pengujian.md](docs/pengujian.md) |
 | Baca QR dari foto HP | Belum ditetapkan | **Belum diukur.** Test memakai gambar buatan generator; uji foto nyata belum dilakukan | `docs/STATUS.md` |
 | Uji pengguna | Belum ditetapkan | **Belum ada** | [docs/pengujian.md](docs/pengujian.md) |
 
@@ -228,7 +228,7 @@ DATABASE_URL_TEST=postgresql+psycopg://cekdulu_test:cekdulu_test@127.0.0.1:5433/
 docker stop pg-uji
 ```
 
-Hasil terakhir (4 Des 2026): 2.475 lulus, 7 xfail disengaja (batas pembaca QR yang dicatat terbuka di `tests/unit/test_gambar_qr.py`). CI (`.github/workflows/ci.yml`) menjalankan lint, format, dan `pytest --cov=app` dengan PostgreSQL 17, lalu build image, dan push ke GHCR pada push ke `main`. Belum ada: evaluasi model dengan ambang F1 di CI dan batas minimal coverage. Ringkasan lengkap: [docs/pengujian.md](docs/pengujian.md).
+Hasil terakhir (4 Des 2026): 2.546 lulus, 5 skip, 7 xfail disengaja (batas pembaca QR yang dicatat terbuka di `tests/unit/test_gambar_qr.py`). CI (`.github/workflows/ci.yml`) menjalankan lint, format, dan `pytest --cov=app` dengan PostgreSQL 17, lalu build image, dan push ke GHCR pada push ke `main`. Belum ada: evaluasi model dengan ambang F1 di CI dan batas minimal coverage. Ringkasan lengkap: [docs/pengujian.md](docs/pengujian.md).
 
 ## 8. Deploy dan update versi
 

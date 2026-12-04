@@ -19,7 +19,7 @@ Panduan ini **tidak memuat password atau kunci apa pun**. Nilai rahasia dibuat s
 | QR cetak | Belum dicetak |
 | Video cadangan | Belum direkam |
 | Versi PDF panduan ini untuk HP | `presentasi/CekDulu_Panduan_Demo.pdf` (tidak di-commit) |
-| Halaman Statistik | Belum ada (Fase 7), jadi tidak ikut didemokan |
+| Halaman Statistik | Ada di Azure (Fase 7): Azure Function + Cosmos DB serverless, agregasi tiap 10 menit; DoD terbukti 4 Des 2026 |
 
 Catatan tautan demo APK: pelindung SSRF menolak alamat lokal, jadi aplikasi **tidak bisa** memeriksa server di `localhost` atau jaringan privat. Tautan demo harus berupa alamat publik. Endpoint itu hanya boleh mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong; jangan pernah memakai APK sungguhan.
 
@@ -126,9 +126,9 @@ Urutannya mengikuti rancangan §12, disesuaikan dengan fitur yang sudah ada.
 7. **Moderasi.** Masuk di `/admin/masuk`, buka `/admin/moderasi`, setujui laporan dengan label akhir. Jelaskan bahwa laporan yang disetujui masuk `data_latih_tambahan` untuk melatih versi berikutnya.
 8. **Ganti versi model.** Buka `/admin/model`. Tunjukkan dua versi dan perbandingannya (F1 macro 0,935 dan 0,922 pada test set yang sama, penipuan tertangkap 62 dari 67 di keduanya). Aktifkan versi pertama, lalu buka Tentang Model: versi berganti dalam sekitar 15 detik tanpa restart. Mengaktifkan versi yang lebih buruk butuh centang konfirmasi. **Kembalikan versi aktif ke `20261203-4fc3f148` sebelum selesai.**
 9. **Tentang Model.** Tunjukkan metrik, confusion matrix, hasil set modus baru (recall penipuan 0,956; model pertama 0,356), dan keterbatasannya: 7 dari 25 pesan sah keliru dianggap penipuan.
-10. **Azure.** Buka portal Azure (filter tag `proyek=cekdulu`): VNet `10.20.0.0/16`, subnet `snet-app` `10.20.1.0/24`, NSG (80/443 terbuka, 22 hanya dari IP pemilik). Tunjukkan port 5432 tidak terjangkau dari luar (`nc -vz -w 5 20.78.174.194 5432` → timeout). Tunjukkan juga tombol tema terang/gelap di header. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap (state di PostgreSQL, advisory lock).
+10. **Azure.** Buka portal Azure (filter tag `proyek=cekdulu`): VNet `10.20.0.0/16`, subnet `snet-app` `10.20.1.0/24`, NSG (hanya 80/443 terbuka; 22 tertutup). Tunjukkan port 5432 dan 22 tidak terjangkau dari luar (`nc -vz -w 5 20.78.174.194 5432` dan `... 22` → timeout), lalu VM → Operations → Run command sebagai cara deploy tanpa SSH. Function App dan Cosmos DB ada di daftar yang sama. Tunjukkan juga tombol tema terang/gelap di header. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap (state di PostgreSQL, advisory lock).
 
-Halaman Statistik tidak ada dalam skenario karena belum dibuat.
+11. **Statistik.** Buka `/statistik`: pemeriksaan per minggu, per tingkat, domain berisiko, dan jumlah APK. Jelaskan alurnya: setiap cek mengirim satu event ringkas (tanpa teks pesan, URL lengkap, atau IP) ke Azure Function, disimpan di Cosmos DB, lalu diagregasi tiap 10 menit. Jadi cek yang barusan belum tentu langsung muncul. Kalau Function atau Cosmos mati, pemeriksaan tetap jalan dan halaman ini menampilkan pesan ramah.
 
 ## Rencana cadangan
 

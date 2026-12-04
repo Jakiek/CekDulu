@@ -9,7 +9,7 @@ Sumber: folder `tests/`, `tests/beban/`, `.github/workflows/ci.yml`, `pyproject.
 
 ## Hasil terakhir
 
-Per **4 Desember 2026**: **2.475 test lulus, 7 xfail disengaja** (2.482 test terkumpul oleh `pytest --collect-only`). Dijalankan di container `python:3.12-slim` dengan PostgreSQL 17 dan di CI (run PR #5). Ruff bersih. Coverage `app/` dari CI: **TOTAL 93%** (run 4 Desember 2026).
+Per **4 Desember 2026**: **2.546 test lulus, 5 skip, 7 xfail disengaja** (2.558 test terkumpul oleh `pytest --collect-only`). Dijalankan di container `python:3.12-slim` dengan PostgreSQL 17, setelah test skrip infra Run Command ditambahkan. Ruff bersih. Coverage `app/`: **TOTAL 93%**. Lima skip adalah test infra yang butuh Docker atau modul `jmespath` di dalam container uji; test itu lulus di host.
 
 Test integrasi memerlukan PostgreSQL sungguhan dan dilewati (skip) bila `DATABASE_URL_TEST` tidak diatur; di CI variabel itu diatur ke container PostgreSQL 17.
 
@@ -22,17 +22,17 @@ Ketujuh xfail berasal dari `tests/unit/test_gambar_qr.py` dan semuanya menandai 
 
 ## Jenis test
 
-Jumlah di bawah adalah test terkumpul per folder (sudah termasuk parametrisasi) pada 4 Desember 2026; totalnya 2.482 = 2.475 lulus + 7 xfail.
+Jumlah di bawah adalah test terkumpul per folder (sudah termasuk parametrisasi) pada 4 Desember 2026; totalnya 2.558 = 2.546 lulus + 5 skip + 7 xfail.
 
 | Jenis | Folder | Test | Cakupan utama |
 |---|---|---|---|
-| Unit | `tests/unit/` | 971 | analisis tautan, rantai redirect, deteksi APK, fitur URL, parser QRIS, pembaca gambar QR, token bagikan, penyamaran data pribadi, putusan, sesi Admin, statistik, skrip infra |
+| Unit | `tests/unit/` | 1.047 | analisis tautan, rantai redirect, deteksi APK, fitur URL, parser QRIS, pembaca gambar QR, token bagikan, penyamaran data pribadi, putusan, sesi Admin, statistik, skrip infra |
 | Integrasi | `tests/integrasi/` | 366 | route dan halaman dengan PostgreSQL: skema dan migrasi, cek, QR, Bagikan, laporan, moderasi, login Admin, versi model, siklus umpan balik, migrasi berebut, statistik |
 | Keamanan | `tests/keamanan/` | 435 | pelindung SSRF, unggahan gambar, pembaca QR tahan gambar jebakan, asal request dan CSRF, login Admin, penyamaran laporan, SSRF jalur statistik |
 | ML | `tests/ml/` | 508 | praproses (termasuk snapshot), pipeline latih/evaluasi, pencegahan kebocoran data, set uji terpisah, versi model, test mutasi pipeline |
 | Azure Function | `tests/functions/` | 139 | validasi event, agregasi, handler Function |
 | Lainnya | `tests/` | 63 | halaman beranda dan tampilan (termasuk kontras warna WCAG AA) |
-| **Total** | | **2.482** | |
+| **Total** | | **2.558** | |
 
 Beberapa test penting untuk dibaca penguji:
 
@@ -53,7 +53,7 @@ Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di re
 
 | Subkarakteristik | Cara uji | Bukti | Hasil |
 |---|---|---|---|
-| Functional completeness | Test route dan layanan untuk tiap fitur rancangan: cek teks, cek tautan, cek QR/QRIS, Bagikan, laporan, riwayat, edukasi, Admin dan versi model, statistik | `tests/integrasi/` (366), `tests/unit/` (971), `tests/functions/` (139), `tests/test_*.py` (63) | Lulus pada run 4 Des 2026 (2.475 lulus, 7 xfail) |
+| Functional completeness | Test route dan layanan untuk tiap fitur rancangan: cek teks, cek tautan, cek QR/QRIS, Bagikan, laporan, riwayat, edukasi, Admin dan versi model, statistik | `tests/integrasi/` (366), `tests/unit/` (1.047), `tests/functions/` (139), `tests/test_*.py` (63) | Lulus pada run 4 Des 2026 (2.546 lulus, 5 skip, 7 xfail) |
 | Functional correctness: logika putusan | Test unit parser QRIS (CRC benar/salah), deteksi APK, putusan, rantai redirect, fitur URL | `tests/unit/test_qris.py`, `test_apk.py`, `test_putusan.py`, `test_rantai.py`, `test_fitur_url.py` | Lulus |
 | Functional correctness: praproses dan pipeline model | Test snapshot praproses, pencegahan kebocoran data, test set terpisah, test mutasi pipeline | `tests/ml/` (508) | Lulus |
 | Functional correctness: mutu model | Evaluasi pada test set terkunci 228 pesan (dikunci 2 Des 2026) dan set modus baru 70 pesan | `docs/model.md`, `ml/model/versi/20261203-4fc3f148/metrics.json` | Model aktif: akurasi 0,939, F1 macro 0,922, penipuan tertangkap 62 dari 67. Set modus baru: recall penipuan 0,956 (43 dari 45), akurasi 0,871 |
