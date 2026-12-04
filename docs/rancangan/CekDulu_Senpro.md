@@ -123,7 +123,7 @@ Rubrik di `Modul 1 hlm. 2–3`:
 | Baca QR (baru) | `opencv-python-headless` (`QRCodeDetector`), Pillow untuk validasi gambar | Cukup `pip install`, tanpa library sistem seperti zbar |
 | Tes QR (baru) | `qrcode` (hanya di dependensi test) | Membuat gambar QR contoh untuk test |
 | DB utama | PostgreSQL 17 (container di VM subnet data) + SQLAlchemy + Alembic | Gratis (hanya biaya VM); sama persis di lokal lewat docker-compose |
-| Event dan statistik | Azure Function (Python, Consumption) + Cosmos DB NoSQL (free tier) | `Modul 5`: Function dan Cosmos DB |
+| Event dan statistik | Azure Function (Python 3.12, Flex Consumption) + Cosmos DB NoSQL (serverless; disetujui pemilik 4 Des 2026, rincian biaya di `docs/riset/azure-fase7.md`) | `Modul 5`: Function dan Cosmos DB |
 | Reverse proxy | Caddy di tiap VM web | HTTPS otomatis jika ada domain; batas ukuran unggahan |
 | Container | Docker, image disimpan di GitHub Container Registry (GHCR) | GHCR gratis; ACR Basic berbayar |
 | Test | pytest, pytest-cov, respx (mock httpx), locust/autocannon | Unit, integrasi, keamanan, dan load test |
@@ -440,10 +440,10 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** demo dua versi model di halaman Admin
 
 ### Fase 7: Function, Cosmos DB, dan Statistik
-- [ ] [placeholder: apakah langganan lab mengizinkan Azure Function dan Cosmos DB]
-- [ ] Function `event_ingest` (HTTP) menulis ke Cosmos `events`
-- [ ] Function `agregasi_harian` (timer atau Cosmos trigger) menulis ke `statistik`
-- [ ] Halaman Statistik membaca `statistik` (per label, domain, jumlah APK)
+- [x] Langganan lab mengizinkan: peran Praktikan boleh membuat resource di RG, provider Microsoft.Web dan Microsoft.DocumentDB terdaftar, Flex Consumption tersedia di japanwest (dicek 4 Des 2026)
+- [x] Function `event_ingest` (HTTP) menulis ke Cosmos `events`
+- [x] Function `agregasi_harian` (timer atau Cosmos trigger) menulis ke `statistik`
+- [x] Halaman Statistik membaca `statistik` (per label, domain, jumlah APK)
 - **DoD:** setiap cek muncul di dashboard setelah agregasi
 
 ### Fase 8: Pengujian dan ketahanan

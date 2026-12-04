@@ -390,7 +390,7 @@ def test_artikel_edukasi_tautan_sumber_aman():
         assert judul in html
 
 
-def test_nav_utama_punya_empat_tautan():
+def test_nav_utama_punya_lima_tautan():
     html = templates.get_template("base.html").render({})
     nav = re.search(r"<nav.*?</nav>", html, re.S)
     assert nav
@@ -398,6 +398,7 @@ def test_nav_utama_punya_empat_tautan():
         "/",
         "/riwayat",
         "/edukasi",
+        "/statistik",
         "/tentang-model",
     ]
 

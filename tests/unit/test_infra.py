@@ -7,10 +7,13 @@ tepercaya, dan larangan skrip infra menyentuh resource group bersama.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
+import stat
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -346,6 +349,7 @@ case "$*" in
   "resource list"*"--resource-type"*) printf '%s' "${STUB_NAMA_TAG:-}" ;;
   "resource list"*) ;;
   "resource show"*) ;;
+  "functionapp show"*"appServicePlanId"*) printf '%s\n' "${STUB_PLAN_FUNC:-}" ;;
 esac
 exit 0
 """
@@ -452,3 +456,434 @@ def test_pastikan_boleh_ubah_menolak_nama_sama_beda_huruf_tanpa_tag(tmp_path: Pa
         [BASH, "-c", cuplikan], env=env_milik, capture_output=True, text=True, check=False
     )
     assert hasil.returncode == 0, hasil.stderr
+
+
+# ---- infra/40_statistik.sh (Fase 7) dan penghapusan tipe barunya
+
+SHIM_AZ_STATISTIK = """#!/bin/bash
+echo "$*" >> "$STUB_LOG"
+ada() { [ -e "$STUB_STATE/$1" ]; }
+case "$*" in
+  "account set"*) ;;
+  "account show --query name"*) echo langganan-uji ;;
+  "account show --query id"*) echo 00000000-0000-0000-0000-000000000000 ;;
+  "group show"*) echo japanwest ;;
+  "resource list"*"--resource-type"*) printf '%s' "${STUB_NAMA_TAG:-}" ;;
+  "tag update"*) [ -z "${STUB_TAG_GAGAL:-}" ] || exit 1 ;;
+  "storage account show"*"--query id"*) echo /id/storage ;;
+  "storage account show"*) ada storage || exit 1 ;;
+  "storage account create"*) touch "$STUB_STATE/storage" ;;
+  "cosmosdb show"*"--query id"*) echo /id/cosmos ;;
+  "cosmosdb show"*"documentEndpoint"*) echo https://uji-cosmos.documents.azure.com:443/ ;;
+  "cosmosdb show"*) ada cosmos || exit 1 ;;
+  "cosmosdb create"*) touch "$STUB_STATE/cosmos" ;;
+  "cosmosdb keys list"*) echo "$STUB_KUNCI_COSMOS" ;;
+  "cosmosdb sql database show"*) ada db || exit 1 ;;
+  "cosmosdb sql database create"*) touch "$STUB_STATE/db" ;;
+  "cosmosdb sql container show"*" -n events "*) ada c_events || exit 1 ;;
+  "cosmosdb sql container show"*" -n statistik "*) ada c_statistik || exit 1 ;;
+  "cosmosdb sql container create"*" -n events "*) touch "$STUB_STATE/c_events" ;;
+  "cosmosdb sql container create"*" -n statistik "*) touch "$STUB_STATE/c_statistik" ;;
+  "functionapp list-flexconsumption-locations"*) echo "Japan West" ;;
+  "functionapp show"*"--query id"*) echo /id/func ;;
+  "functionapp show"*"appServicePlanId"*) echo /id/plan ;;
+  "functionapp show"*"httpsOnly"*) echo true ;;
+  "functionapp show"*"defaultHostName"*) echo uji-func.azurewebsites.net ;;
+  "functionapp show"*) ada func || exit 1 ;;
+  "functionapp create"*) touch "$STUB_STATE/func" ;;
+  "functionapp config appsettings set"*)
+    for a in "$@"; do
+      case "$a" in @*) cp "${a#@}" "$STUB_STATE/setelan.json" ;; esac
+    done ;;
+  "functionapp deployment source config-zip"*)
+    while [ $# -gt 0 ]; do
+      [ "$1" != "--src" ] || cp "$2" "$STUB_STATE/functions.zip"
+      shift
+    done ;;
+  "functionapp keys list"*)
+    n=$(cat "$STUB_STATE/keys_n" 2>/dev/null || echo 0)
+    n=$((n + 1))
+    echo "$n" > "$STUB_STATE/keys_n"
+    if [ "$n" -lt "${STUB_KUNCI_MULAI:-1}" ]; then
+      echo None
+    else
+      printf '%s\n' "${STUB_KUNCI_FUNC-}"
+    fi ;;
+esac
+exit 0
+"""
+
+KUNCI_COSMOS = "U0VDUkVUQ09TTU9TS0VZMDAxMg=="
+KUNCI_FUNC = "RahasiaKunciFungsi_001+abc/xyz="
+ENV_AWAL = (
+    "POSTGRES_PASSWORD=abc=def\n"
+    "# komentar STATISTIK_URL_EVENT=contoh\n"
+    "STATISTIK_URL_EVENT=\n"
+    "DOMAIN=x.example\n"
+    "\n"
+    "STATISTIK_URL_BACA=https://lama.example/api/statistik\n"
+    "STATISTIK_URL_BACA=duplikat\n"
+    "KUNCI_SESI_ADMIN=zzz\n"
+)
+RESOURCE_STATISTIK = [
+    ("Microsoft.Storage/storageAccounts", "/id/storage"),
+    ("Microsoft.DocumentDB/databaseAccounts", "/id/cosmos"),
+    ("Microsoft.Web/sites", "/id/func"),
+    ("Microsoft.Web/serverFarms", "/id/plan"),
+]
+
+
+def _siapkan_statistik(
+    tmp_path: Path, *, prefiks: str = P, dengan_env: bool = True
+) -> dict[str, str]:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    shim = bin_dir / "az"
+    shim.write_text(SHIM_AZ_STATISTIK)
+    shim.chmod(0o755)
+    parameter = tmp_path / "parameter.env"
+    parameter.write_text(
+        f"RESOURCE_GROUP=Resource_Group_25-27\nLOKASI=japanwest\n"
+        f"NAMA_PREFIKS={prefiks}\nPEMILIK={PEMILIK}\n"
+    )
+    (tmp_path / "az.log").write_text("")
+    (tmp_path / "state").mkdir()
+    (tmp_path / "tmp").mkdir()
+    fungsi = tmp_path / "functions"
+    (fungsi / "__pycache__").mkdir(parents=True)
+    (fungsi / ".venv").mkdir()
+    (fungsi / "tests").mkdir()
+    (fungsi / "function_app.py").write_text(
+        '@app.route(route="event", methods=["POST"])\n@app.route(route="statistik")\n'
+    )
+    (fungsi / "requirements.txt").write_text("azure-functions==1.23.0\n")
+    (fungsi / "host.json").write_text("{}")
+    (fungsi / "logika.py").write_text("x = 1\n")
+    (fungsi / "__pycache__" / "logika.cpython-312.pyc").write_bytes(b"\0")
+    (fungsi / ".venv" / "lib.py").write_text("x")
+    (fungsi / "tests" / "test_x.py").write_text("x")
+    (fungsi / "local.settings.json").write_text('{"Values":{"COSMOS_KEY":"jangan-ikut"}}')
+    (fungsi / ".env.lokal").write_text("RAHASIA=1")
+    env_produksi = tmp_path / ".env.produksi"
+    if dengan_env:
+        env_produksi.write_text(ENV_AWAL)
+        env_produksi.chmod(0o644)
+    return {
+        **os.environ,
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "PARAMETER_ENV": str(parameter),
+        "ENV_PRODUKSI": str(env_produksi),
+        "DIR_FUNCTIONS": str(fungsi),
+        "TMPDIR": str(tmp_path / "tmp"),
+        "STUB_LOG": str(tmp_path / "az.log"),
+        "STUB_STATE": str(tmp_path / "state"),
+        "STUB_KUNCI_COSMOS": KUNCI_COSMOS,
+        "STUB_KUNCI_FUNC": KUNCI_FUNC,
+        "JEDA_KUNCI": "0",
+        "PERCOBAAN_KUNCI": "4",
+    }
+
+
+def _urutan(log: list[str], awalan: list[str]) -> list[int]:
+    indeks = []
+    for a in awalan:
+        cocok = [i for i, b in enumerate(log) if b.startswith(a)]
+        assert cocok, f"perintah tidak dipanggil: {a}"
+        indeks.append(cocok[0])
+    return indeks
+
+
+@butuh_bash
+def test_statistik_urutan_perintah_dan_flag_keamanan(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    log = _perintah_az(tmp_path)
+    urut = _urutan(
+        log,
+        [
+            "storage account create",
+            "cosmosdb create",
+            "cosmosdb sql database create",
+            "cosmosdb sql container create",
+            "functionapp create",
+            "cosmosdb keys list",
+            "functionapp config appsettings set",
+            "functionapp deployment source config-zip",
+            "functionapp keys list",
+        ],
+    )
+    assert urut == sorted(urut)
+    sem = {b.split(" -g ")[0].split(" -")[0]: b for b in log}  # perintah pertama per jenis
+    st = sem["storage account create"]
+    for bagian in (
+        "-n regulerkelompok27cdfunc", "--sku Standard_LRS", "--kind StorageV2",
+        "--min-tls-version TLS1_2", "--allow-blob-public-access false", "--https-only true",
+    ):  # fmt: skip
+        assert bagian in st, bagian
+    cosmos = sem["cosmosdb create"]
+    for bagian in (
+        "-n reguler-kelompok-27-cd-cosmos", "--capabilities EnableServerless",
+        "regionName=japanwest failoverPriority=0", "--default-consistency-level Session",
+        "--minimal-tls-version Tls12",
+    ):  # fmt: skip
+        assert bagian in cosmos, bagian
+    wadah = [b for b in log if b.startswith("cosmosdb sql container create")]
+    assert len(wadah) == 2
+    assert all("--partition-key-path /tanggal" in b for b in wadah)
+    assert "-n events " in wadah[0] and "--ttl 7776000" in wadah[0]
+    assert "-n statistik " in wadah[1] and "--ttl" not in wadah[1]
+    fungsi = sem["functionapp create"]
+    for bagian in (
+        "-n reguler-kelompok-27-cd-func", "--storage-account regulerkelompok27cdfunc",
+        "--flexconsumption-location japanwest", "--runtime python", "--runtime-version 3.12",
+        "--disable-app-insights true", "--https-only true",
+    ):  # fmt: skip
+        assert bagian in fungsi, bagian
+    assert any(b.startswith("cosmosdb keys list") and "--type keys" in b for b in log)
+    assert any("config-zip" in b and "--build-remote true" in b for b in log)
+    # Serverless tidak boleh memberi throughput; tag dipasang lewat az tag update, bukan --tags.
+    assert not any("--throughput" in b for b in log)
+    assert not any(" create" in b and "--tags" in b for b in log)
+    assert not any("group create" in b or "group delete" in b for b in log)
+
+
+@butuh_bash
+def test_statistik_tag_semua_resource_termasuk_plan_flex(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    tag = [b for b in _perintah_az(tmp_path) if b.startswith("tag update")]
+    assert [b.split("--resource-id ")[1].split(" ")[0] for b in tag] == [
+        "/id/storage", "/id/cosmos", "/id/func", "/id/plan",
+    ]  # fmt: skip
+    for b in tag:
+        assert f"--operation Merge --tags proyek=cekdulu pemilik={PEMILIK}" in b
+
+
+@butuh_bash
+def test_statistik_kunci_tidak_bocor_ke_layar_log_atau_argumen(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    for rahasia in (KUNCI_COSMOS, KUNCI_FUNC):
+        assert rahasia not in hasil.stdout
+        assert rahasia not in hasil.stderr
+        assert rahasia not in (tmp_path / "az.log").read_text()  # argumen az (terlihat di ps)
+    # Kunci Cosmos sampai ke az hanya lewat berkas `--settings @berkas`.
+    perintah = [b for b in _perintah_az(tmp_path) if "appsettings set" in b]
+    assert len(perintah) == 1 and "--settings @" in perintah[0]
+    setelan = json.loads((tmp_path / "state" / "setelan.json").read_text())
+    assert setelan == {
+        "COSMOS_ENDPOINT": "https://uji-cosmos.documents.azure.com:443/",
+        "COSMOS_KEY": KUNCI_COSMOS,
+        "COSMOS_DB": "cekdulu",
+    }
+    assert list((tmp_path / "tmp").iterdir()) == []  # berkas sementara (kunci, zip) terhapus
+
+
+@butuh_bash
+def test_statistik_env_produksi_baris_lain_utuh_izin_600(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    berkas = tmp_path / ".env.produksi"
+    assert berkas.read_text() == (
+        "POSTGRES_PASSWORD=abc=def\n"
+        "# komentar STATISTIK_URL_EVENT=contoh\n"
+        "STATISTIK_URL_EVENT=https://uji-func.azurewebsites.net/api/event\n"
+        "DOMAIN=x.example\n"
+        "\n"
+        "STATISTIK_URL_BACA=https://uji-func.azurewebsites.net/api/statistik\n"
+        "KUNCI_SESI_ADMIN=zzz\n"
+        f"STATISTIK_KUNCI={KUNCI_FUNC}\n"
+    )
+    assert stat.S_IMODE(berkas.stat().st_mode) == 0o600
+    assert sorted(p.name for p in tmp_path.glob(".env*")) == [".env.produksi"]  # tanpa sisa temp
+
+
+@butuh_bash
+def test_statistik_membuat_env_produksi_jika_belum_ada(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path, dengan_env=False)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    berkas = tmp_path / ".env.produksi"
+    assert berkas.read_text().splitlines() == [
+        "STATISTIK_URL_EVENT=https://uji-func.azurewebsites.net/api/event",
+        "STATISTIK_URL_BACA=https://uji-func.azurewebsites.net/api/statistik",
+        f"STATISTIK_KUNCI={KUNCI_FUNC}",
+    ]
+    assert stat.S_IMODE(berkas.stat().st_mode) == 0o600
+
+
+@butuh_bash
+def test_statistik_zip_tanpa_sampah_dan_rahasia(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    with zipfile.ZipFile(tmp_path / "state" / "functions.zip") as z:
+        isi = sorted(z.namelist())
+    assert isi == ["function_app.py", "host.json", "logika.py", "requirements.txt"]
+
+
+@butuh_bash
+def test_statistik_berhenti_jika_functions_belum_ada_sebelum_menyentuh_azure(
+    tmp_path: Path,
+) -> None:
+    env = _siapkan_statistik(tmp_path)
+    (tmp_path / "functions" / "function_app.py").unlink()
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0
+    assert "functions/ belum lengkap" in hasil.stderr
+    assert _perintah_az(tmp_path) == []  # tidak ada satu pun panggilan az
+    assert (tmp_path / ".env.produksi").read_text() == ENV_AWAL
+
+
+@butuh_bash
+def test_statistik_berhenti_jika_requirements_atau_route_tidak_cocok(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    (tmp_path / "functions" / "requirements.txt").unlink()
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0 and "functions/ belum lengkap" in hasil.stderr
+    (tmp_path / "functions" / "requirements.txt").write_text("azure-functions==1.23.0\n")
+    (tmp_path / "functions" / "function_app.py").write_text('@app.route(route="lain")\n')
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0 and "Route 'event' tidak ditemukan" in hasil.stderr
+    assert _perintah_az(tmp_path) == []
+
+
+@butuh_bash
+def test_statistik_idempoten_tidak_membuat_ulang_tetapi_tetap_memberi_tag(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    assert _jalankan("40_statistik.sh", env, "").returncode == 0
+    (tmp_path / "az.log").write_text("")
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    log = _perintah_az(tmp_path)
+    assert not [b for b in log if " create" in b]
+    assert len([b for b in log if b.startswith("tag update")]) == 4
+    baris_env = (tmp_path / ".env.produksi").read_text().splitlines()
+    assert sum(b.startswith("STATISTIK_URL_EVENT=") for b in baris_env) == 1
+
+
+@butuh_bash
+def test_statistik_menolak_nama_yang_dipakai_resource_tanpa_tag_proyek(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    env["STUB_NAMA_TAG"] = "regulerkelompok27cdfunc\tNone\n"
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0
+    assert "BUKAN milik CekDulu" in hasil.stderr
+    assert not [b for b in _perintah_az(tmp_path) if " create" in b or b.startswith("tag update")]
+    assert (tmp_path / ".env.produksi").read_text() == ENV_AWAL
+
+
+@butuh_bash
+def test_statistik_gagal_memberi_tag_berhenti_dengan_perintah_manual(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    env["STUB_TAG_GAGAL"] = "1"
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0
+    assert "Gagal memasang tag pada Storage" in hasil.stderr
+    assert "az tag update --resource-id /id/storage" in hasil.stderr
+    assert not any(b.startswith("cosmosdb create") for b in _perintah_az(tmp_path))
+
+
+@butuh_bash
+def test_statistik_menunggu_function_key_lalu_menyerah_tanpa_menyentuh_env(tmp_path: Path) -> None:
+    env = _siapkan_statistik(tmp_path)
+    env["STUB_KUNCI_MULAI"] = "3"  # dua panggilan pertama: key belum ada ("None")
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode == 0, hasil.stderr
+    assert "STATISTIK_KUNCI=" + KUNCI_FUNC in (tmp_path / ".env.produksi").read_text()
+
+    tmp2 = tmp_path / "kedua"
+    tmp2.mkdir()
+    env2 = _siapkan_statistik(tmp2)
+    env2["STUB_KUNCI_FUNC"] = ""
+    hasil = _jalankan("40_statistik.sh", env2, "")
+    assert hasil.returncode != 0
+    assert "Function key belum tersedia setelah 4 percobaan" in hasil.stderr
+    assert (tmp2 / ".env.produksi").read_text() == ENV_AWAL
+    assert list((tmp2 / "tmp").iterdir()) == []  # trap membersihkan walau galat
+
+
+@butuh_bash
+def test_statistik_menolak_nama_storage_tidak_valid(tmp_path: Path) -> None:
+    # Prefiks panjang: turunan tanpa strip + "func" melebihi 24 karakter.
+    env = _siapkan_statistik(tmp_path, prefiks="reguler-kelompok-27-CD-uji")
+    hasil = _jalankan("40_statistik.sh", env, "")
+    assert hasil.returncode != 0
+    assert "NAMA_STORAGE" in hasil.stderr and "3-24" in hasil.stderr
+    assert _perintah_az(tmp_path) == []
+
+
+def test_statistik_skrip_tanpa_perintah_hapus_dan_tanpa_tags_pada_create() -> None:
+    teks = _tanpa_komentar(_teks(INFRA / "40_statistik.sh")).replace("\\\n", " ")
+    assert " delete" not in teks and "group " not in teks.replace("--resource-group", "")
+    for baris in teks.splitlines():
+        if re.search(r"\baz \S+( \S+)? create\b", baris):
+            assert "--tags" not in baris, baris
+    assert "set -x" not in teks and "--debug" not in teks  # tidak membocorkan nilai ke log
+    assert '--settings "@$BERKAS_SETELAN"' in teks  # kunci tidak lewat argumen
+
+
+SITES = "Microsoft.Web/sites"
+PLAN = "Microsoft.Web/serverFarms"
+STORAGE = "Microsoft.Storage/storageAccounts"
+COSMOS = "Microsoft.DocumentDB/databaseAccounts"
+SHIM_PLAN_FUNC = (
+    "/subscriptions/x/resourceGroups/Resource_Group_25-27"
+    "/providers/Microsoft.Web/serverfarms/ASP-auto"
+)
+ST = "regulerkelompok27cdfunc"
+BARIS_FASE7 = [
+    # (tipe, nama, id, tag proyek, tag pemilik, dihapus?)
+    (SITES, P + "-func", "/id/func-milik", "cekdulu", PEMILIK, True),
+    (PLAN, "ASP-auto", SHIM_PLAN_FUNC, "cekdulu", PEMILIK, True),
+    (PLAN, "ASP-lain", "/id/plan-lain", "cekdulu", PEMILIK, False),
+    (PLAN, "ASP-kelompok", "/id/plan-kelompok", "None", "None", False),
+    (STORAGE, ST, "/id/st-milik", "cekdulu", PEMILIK, True),
+    (STORAGE, ST, "/id/st-tanpa-tag", "None", PEMILIK, False),
+    (STORAGE, "storagelain", "/id/st-lain", "cekdulu", PEMILIK, False),
+    (COSMOS, P + "-cosmos", "/id/cosmos-milik", "cekdulu", PEMILIK, True),
+    (COSMOS, P + "-cosmos-x", "/id/cosmos-orang", "cekdulu", "orang-lain", False),
+    (SITES, "app-kelompok-lain", "/id/func-lain", "None", "None", False),
+]
+
+
+@butuh_bash
+def test_hapus_semua_menghapus_tipe_fase7_hanya_yang_bertag_dan_berurutan(tmp_path: Path) -> None:
+    env = _siapkan(tmp_path)
+    env["STUB_SEMUA"] = "".join(TAB.join(b[:5]) + "\n" for b in BARIS_FASE7)
+    env["STUB_PLAN_FUNC"] = SHIM_PLAN_FUNC.lower()  # dibandingkan tanpa peka huruf besar-kecil
+    hasil = _jalankan("99_hapus_semua.sh", env, "reguler-kelompok-27-CD\n")
+    assert hasil.returncode == 0, hasil.stderr
+    perintah = _perintah_az(tmp_path)
+    hapus = [b for b in perintah if " delete" in b]
+    diharapkan = [
+        ("functionapp delete", "/id/func-milik"),
+        ("appservice plan delete --yes", SHIM_PLAN_FUNC),
+        ("storage account delete --yes", "/id/st-milik"),
+        ("cosmosdb delete --yes", "/id/cosmos-milik"),
+    ]
+    assert [tuple(b.split(" --ids ")) for b in hapus] == diharapkan
+    for _, _, id_, _, _, dihapus in BARIS_FASE7:
+        assert (id_ in " ".join(hapus)) == dihapus, id_
+    assert (
+        "ASP-lain" in hasil.stderr and "storagelain" in hasil.stderr
+    )  # diperingatkan, tidak dihapus
+    assert not any("group delete" in b for b in perintah)
+
+
+@butuh_bash
+def test_hapus_semua_plan_bertag_tanpa_function_berprefiks_tidak_dihapus(tmp_path: Path) -> None:
+    env = _siapkan(tmp_path)
+    env["STUB_SEMUA"] = (
+        TAB.join(("Microsoft.Web/serverFarms", "ASP-yatim", "/id/plan-yatim", "cekdulu", PEMILIK))
+        + "\n"
+    )
+    env["STUB_PLAN_FUNC"] = ""
+    hasil = _jalankan("99_hapus_semua.sh", env, "reguler-kelompok-27-CD\n")
+    assert hasil.returncode == 0, hasil.stderr
+    assert not [b for b in _perintah_az(tmp_path) if " delete" in b]
+    assert "ASP-yatim" in hasil.stderr

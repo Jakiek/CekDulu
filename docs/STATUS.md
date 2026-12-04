@@ -2,6 +2,12 @@
 
 Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
+## Posisi terbaru (4 Des 2026, akhir sesi)
+
+- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure dan diuji langsung, tetapi kodenya **belum di-commit** dan VM **belum** menerima `STATISTIK_*`.
+- Notebook Colab, Docker multi-stage + publikasi GHCR, dan skrip uji beban (hasil pertama ke VM) sudah di-commit.
+- Langkah berikutnya, urutan lengkap, dan resource yang menyala: `handoff/HANDOFF_2026-12-04.md` (lokal, tidak di-commit).
+
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
 - **Fase 6 selesai (3 Des 2026)**; berikutnya Fase 7 (Function, Cosmos DB, Statistik) yang butuh Azure, atau Fase 8 (pengujian). **Riwayat model (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).

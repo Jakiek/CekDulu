@@ -30,6 +30,23 @@ SKU_DISK="StandardSSD_LRS"
 PRIORITAS_SSH=100
 PRIORITAS_HTTP=110
 PRIORITAS_HTTPS=120
+# ---- Fase 7: statistik anonim (Functions + Cosmos + Storage) -------------------------------------
+# Sumber: brief Fase 7, functions/README.md dan functions/function_app.py, docs/riset/azure-fase7.md.
+NAMA_DB_COSMOS="cekdulu"          # functions/README.md ("database cekdulu")
+WADAH_EVENTS="events"             # functions/README.md
+WADAH_STATISTIK="statistik"       # functions/README.md
+KUNCI_PARTISI="/tanggal"          # functions/README.md ("partition key /tanggal")
+# TTL bawaan container events: 90 hari x 86400 detik = 7.776.000. Alasan privasi (event anonim tak
+# disimpan selamanya) dan biaya penyimpanan. Sumber: brief Fase 7. Cosmos menghapus dokumen yang
+# lebih tua dari ini sejak diubah terakhir; dokumen `statistik` (agregat harian) tidak kedaluwarsa.
+TTL_EVENTS_DETIK=7776000
+RUNTIME_FUNC="python"             # docs/riset/azure-fase7.md bagian 1.5
+VERSI_RUNTIME_FUNC="3.12"         # docs/riset/azure-fase7.md bagian 1.3 (Python 3.12 didukung di Flex)
+# Route HTTP di functions/function_app.py (@app.route(route=...)). Nama FUNGSI-nya event_ingest dan
+# statistik_baca, tetapi URL memakai route, bukan nama fungsi. 40_statistik.sh memeriksa
+# kecocokannya dengan function_app.py sebelum mengubah apa pun.
+RUTE_EVENT="event"
+RUTE_BACA="statistik"
 # Versi API Consumption/budgets. Sumber: Microsoft Learn, "Budgets - Create Or Update"
 # (rest-consumption-2023-05-01), dibaca 3 Des 2026.
 API_BUDGET="2023-05-01"
@@ -71,6 +88,11 @@ turunkan_nama() {
   NAMA_HOST="$(printf %s "$NAMA_PREFIKS" | tr '[:upper:]' '[:lower:]')"  # bash 3.2 (macOS) tak punya ${x,,}
   DNS_LABEL="${DNS_LABEL:-$NAMA_HOST}"
   NAMA_DISK="${NAMA_PREFIKS}-osdisk"
+  # Fase 7. Nama Storage hanya huruf kecil+angka (3-24), jadi strip dibuang dari prefiks; bisa
+  # ditimpa NAMA_STORAGE di parameter.env bila bentrok atau terlalu panjang (divalidasi 40_statistik.sh).
+  NAMA_STORAGE="${NAMA_STORAGE:-$(printf %s "$NAMA_HOST" | tr -cd 'a-z0-9')func}"
+  NAMA_COSMOS="${NAMA_COSMOS:-${NAMA_HOST}-cosmos}"
+  NAMA_FUNC="${NAMA_FUNC:-${NAMA_HOST}-func}"
   FQDN="${DNS_LABEL}.${LOKASI}.cloudapp.azure.com"
 }
 

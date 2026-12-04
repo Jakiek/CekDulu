@@ -157,6 +157,18 @@ def _ip_atau_none(host: str):
         return None
 
 
+def domain_terdaftar_dikenal(host: str) -> str | None:
+    """Domain terdaftar (domain + suffix publik) dari `host`, atau None bila suffix publiknya
+    tidak dikenali (mis. `korban.lokal`) atau host berupa alamat IP."""
+    host = host.strip().lower().rstrip(".")
+    if not host or _ip_atau_none(host) is not None:
+        return None
+    ext = _TLD(host)
+    if not ext.suffix or not ext.domain:
+        return None
+    return f"{ext.domain}.{ext.suffix}"
+
+
 def domain_terdaftar(url: str) -> str:
     """Domain terdaftar (mis. `bri.co.id`); untuk IP mengembalikan IP-nya."""
     try:

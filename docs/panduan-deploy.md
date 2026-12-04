@@ -217,6 +217,19 @@ Jalankan dari laptop. Ambil tangkapan layar setiap hasilnya untuk PPT.
 
 Lalu buka dari HP lewat data seluler, supaya terbukti bisa diakses dari luar jaringanmu.
 
+### Langkah 8b. (Opsional) Aktifkan halaman Statistik, Fase 7
+
+Halaman `/statistik` menampilkan jumlah pemeriksaan anonim. Datanya dikirim ke Azure Function dan disimpan di Cosmos DB; tanpa langkah ini halaman menampilkan "Statistik belum aktif" dan aplikasi tetap jalan. Biaya demo diperkirakan kurang dari USD 1 per bulan (asumsi di `docs/riset/azure-fase7.md`, bukan angka sumber).
+
+```bash
+infra/rencana.sh | sed -n '/FASE 7/,$p'     # lihat resource dan biaya, setujui dulu
+az functionapp list-flexconsumption-locations -o table   # japanwest harus ada
+infra/40_statistik.sh                         # Storage + Cosmos DB + Function, tulis STATISTIK_* ke .env.produksi
+infra/30_deploy.sh                            # salin .env.produksi baru ke VM dan restart aplikasi
+```
+
+Hasilnya tiga baris di `.env.produksi` (`STATISTIK_URL_EVENT`, `STATISTIK_URL_BACA`, `STATISTIK_KUNCI`; kunci tidak dicetak). Verifikasi: buka `https://<DOMAIN>/statistik`, lakukan satu pemeriksaan di halaman utama, tunggu agregasi (timer tiap 10 menit), lalu muat ulang halaman Statistik. Function berbiaya per pemakaian, jadi `90_hentikan.sh` tidak menyentuhnya; `99_hapus_semua.sh` menghapusnya (function app, plan, storage, Cosmos DB).
+
 ### Langkah 9. Setelah responsi: hemat biaya
 
 ```bash

@@ -4,6 +4,9 @@
 # VM dicari berdasarkan nama DAN tag proyek=cekdulu; VM kelompok lain di RG ini tidak disentuh.
 # Menyalakan lagi: az vm start -g <RESOURCE_GROUP> -n <NAMA_PREFIKS>. Container pulih sendiri
 # (restart: unless-stopped).
+# Resource Fase 7 (Function Flex Consumption, Cosmos serverless, Storage; infra/40_statistik.sh) TIDAK
+# dihentikan di sini: ditagih per pemakaian dan tidak punya status "stop". Tanpa lalu lintas, biaya
+# mendekati nol (docs/riset/azure-fase7.md). Untuk membuangnya sama sekali: 99_hapus_semua.sh.
 set -euo pipefail
 # shellcheck source=_umum.sh disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/_umum.sh"

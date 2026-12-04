@@ -95,7 +95,25 @@ Sumber: `docs/rancangan/CekDulu_Senpro.md` §2 dan §11, `docs/STATUS.md`.
 
 Proyek ini memakai Kanban/Scrumban. Alasannya: pengerjaan dilakukan sendiri, kebutuhan berkembang mengikuti hasil eksperimen ML, dan rilis dilakukan secara bertahap.
 
-Praktiknya: pekerjaan dipecah menjadi tugas kecil per fase (daftar di rancangan §11), setiap tugas diverifikasi dengan lint dan test sebelum diterima, dan commit dibuat kecil per tugas di branch kerja. GitHub Project (Team Backlog) **belum** dibuat.
+Praktiknya: pekerjaan dipecah menjadi tugas kecil per fase (daftar di rancangan §11), setiap tugas diverifikasi dengan lint dan test sebelum diterima, dan commit dibuat kecil per tugas di branch kerja. GitHub Project (Team Backlog) dengan satu issue per tugas rancangan §11 sedang disiapkan.
+
+## Jadwal pengerjaan (Gantt)
+
+Tanggal diambil dari riwayat commit di repo, bukan perkiraan. ■ = dikerjakan, □ = rencana. Masa perancangan sebelum repo dibuat [placeholder: tanggal mulai perancangan, diisi pemilik].
+
+| Pekerjaan | 30 Nov | 1 Des | 2 Des | 3 Des | 4 Des | 5 Des | Setelah responsi |
+|---|---|---|---|---|---|---|---|
+| F0 Persiapan (kerangka, CI, compose) | ■ | ■ | | ■ | | | |
+| F1 Data dan model | | ■ | ■ | ■ | ■ | | |
+| F2 Analisis tautan dan SSRF | | ■ | | | | | |
+| F3 Aplikasi web inti dan Bagikan | | ■ | | ■ | ■ | | |
+| F4 Docker dan deploy Azure | | | | ■ | ■ | | |
+| F5 Cek gambar QR | | | | ■ | | | □ foto nyata |
+| F6 Laporan, Admin, umpan balik | | | | ■ | | | |
+| F7 Function, Cosmos DB, Statistik | | | | | ■ | | |
+| F8 Pengujian dan ketahanan | | ■ | ■ | ■ | ■ | | □ |
+| F9 Dokumentasi (Pages, README) | | | | ■ | ■ | | □ |
+| F10 Responsi | | | | | ■ | ■ | |
 
 ## Status per fase
 

@@ -1,0 +1,3 @@
+# Versi dikunci. Dipasang oleh Azure Functions saat deploy (remote build).
+azure-functions==1.23.0
+azure-cosmos==4.9.0

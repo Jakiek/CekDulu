@@ -25,6 +25,7 @@ from app.routes import edukasi as rute_edukasi
 from app.routes import halaman as rute_halaman
 from app.routes import laporan as rute_laporan
 from app.routes import riwayat as rute_riwayat
+from app.routes import statistik as rute_statistik
 from app.services.gambar_qr import tutup_pekerja
 from app.services.versi_model import buat_penyedia, pemanasan
 
@@ -56,6 +57,7 @@ app.include_router(rute_admin_moderasi.router)
 app.include_router(rute_riwayat.router)
 app.include_router(rute_edukasi.router)
 app.include_router(rute_laporan.router)
+app.include_router(rute_statistik.router)
 pasang_keamanan(app, pembatas_bawaan())
 pasang_batas_unggahan(app)  # sesudah pasang_keamanan: lapisan paling luar
 

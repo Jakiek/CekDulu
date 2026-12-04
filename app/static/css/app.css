@@ -76,7 +76,7 @@ p { margin: 0 0 .75rem; }
 .atas .merek { margin-right: auto; }
 .atas nav { display: flex; gap: 0; }
 .atas nav a {
-  display: inline-flex; align-items: center; min-height: 48px; padding: 0 .75rem;
+  display: inline-flex; align-items: center; min-height: 48px; padding: 0 .5rem;
   color: var(--teks); text-decoration: none; border-radius: .5rem; font-weight: 500;
   transition: background-color .15s ease-out, color .15s ease-out, border-color .15s ease-out, box-shadow .15s ease-out;
 }
@@ -95,13 +95,22 @@ p { margin: 0 0 .75rem; }
 :root[data-tema="gelap"] .ganti-tema .ikon-bulan { display: none; }
 :root[data-tema="gelap"] .ganti-tema .ikon-matahari { display: inline; }
 html:not(.js) .ganti-tema { display: none; }
-/* HP sempit: menu turun ke baris sendiri dan dibagi rata (empat tautan tidak muat sebaris). */
-@media (max-width: 34rem) {
+/* Layar sempit: menu turun ke baris sendiri dan dibagi rata (lima tautan tidak muat sebaris). */
+@media (max-width: 40rem) {
   .atas { flex-wrap: wrap; padding: .25rem .5rem; }
   .atas .merek { order: 1; }
   .atas .ganti-tema { order: 2; }
   .atas nav { order: 3; width: 100%; justify-content: space-between; }
   .atas nav a { padding: 0 .5rem; font-size: .95rem; }
+}
+/* HP: "Tentang Model" cukup tampil "Model"; "Tentang " tetap terbaca pembaca layar. */
+@media (max-width: 30rem) {
+  .nav-awalan {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}
+@media (max-width: 24rem) {
+  .atas nav a { padding: 0 .3rem; font-size: .9rem; }
 }
 .isi { max-width: 40rem; margin: 0 auto; padding: .5rem 1rem 1.5rem; }
 .kaki { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--redup); font-size: .9rem; }
@@ -320,6 +329,48 @@ td { font-variant-numeric: tabular-nums; }
 .sumber { margin: 0; padding-left: 1.2rem; }
 .sumber li { margin-bottom: .35rem; overflow-wrap: anywhere; }
 .pelajari { margin: .75rem 0 0; font-size: .95rem; }
+
+/* Statistik: batang tanpa JavaScript dan tanpa gaya inline (CSP 'self'); lebar lewat kelas lebar-N. */
+.bagian-statistik { margin-top: 1.75rem; }
+.bagian-statistik:first-of-type { margin-top: 1.25rem; }
+.minggu { margin: 0 0 1rem; }
+.minggu h3 { margin: 1rem 0 .1rem; }
+.minggu-total { margin: 0 0 .35rem; color: var(--redup); font-size: .9rem; }
+.batang-daftar { list-style: none; margin: 0 0 .5rem; padding: 0; display: grid; gap: .35rem; }
+.batang-baris { display: grid; grid-template-columns: 4.5rem 1fr 3rem; align-items: center; gap: .5rem; }
+.batang-nama { font-size: .95rem; }
+.batang-jalur { display: block; height: .9rem; background: var(--garis); border-radius: .45rem; overflow: hidden; }
+.batang { display: block; height: 100%; border-radius: .45rem; background: var(--aksen); }
+.batang-aman { background: var(--aman-fg); }
+.batang-waspada { background: var(--waspada-fg); }
+.batang-bahaya { background: var(--bahaya-fg); }
+.batang-angka { text-align: right; font-variant-numeric: tabular-nums; }
+.lebar-0 { width: 0%; }
+.lebar-5 { width: 5%; }
+.lebar-10 { width: 10%; }
+.lebar-15 { width: 15%; }
+.lebar-20 { width: 20%; }
+.lebar-25 { width: 25%; }
+.lebar-30 { width: 30%; }
+.lebar-35 { width: 35%; }
+.lebar-40 { width: 40%; }
+.lebar-45 { width: 45%; }
+.lebar-50 { width: 50%; }
+.lebar-55 { width: 55%; }
+.lebar-60 { width: 60%; }
+.lebar-65 { width: 65%; }
+.lebar-70 { width: 70%; }
+.lebar-75 { width: 75%; }
+.lebar-80 { width: 80%; }
+.lebar-85 { width: 85%; }
+.lebar-90 { width: 90%; }
+.lebar-95 { width: 95%; }
+.lebar-100 { width: 100%; }
+.angka-besar { font-family: var(--serif); font-weight: 600; font-size: 2.4rem; line-height: 1.1; margin: 0 0 .25rem; }
+.daftar-domain { margin: 0 0 .5rem; padding-left: 1.5rem; }
+.daftar-domain li { padding: .15rem 0; overflow-wrap: anywhere; }
+.domain-nama { font-weight: 600; }
+.domain-jumlah { color: var(--redup); font-variant-numeric: tabular-nums; }
 
 /* Halaman /h/<token>: dibaca orang tua di HP, jadi huruf lebih besar. */
 .halaman-bersama { font-size: 1.15rem; line-height: 1.65; }
