@@ -192,3 +192,43 @@ Angka di bawah berasal dari `ml/model/versi/20261202-f389b07b/metrics.json`, mod
   → Tidak ada yang berubah sampai Admin mengaktifkannya. Halaman Admin menampilkan selisih F1 dan recall terhadap versi aktif pada test set yang sama, dan aktivasi versi yang lebih buruk butuh konfirmasi eksplisit. Versi lama tetap tersimpan, jadi bisa dikembalikan dalam satu klik.
 - "Bagaimana kamu memastikan laporan pengguna tidak membocorkan data pribadi ke model atau repo?"
   → Teks disamarkan sebelum disimpan dan disamarkan ulang saat ekspor, dengan persetujuan eksplisit di form. Admin juga membaca dan menyunting teksnya sebelum menyetujui. CSV ekspor tidak di-commit (izin 0600). Masih ada keputusan terbuka: model yang dilatih dari laporan membawa kosakata dari teks itu, jadi belum boleh di-commit ke repo publik sebelum ada keputusan.
+
+## Fase 7: Azure Function, Cosmos DB, dan halaman Statistik (bahan rubrik cloud 20)
+
+**Yang harus bisa kamu jelaskan sendiri**
+
+1. **Alurnya ada tiga langkah.** Setelah satu pemeriksaan selesai, aplikasi di VM mengirim satu *event* ringkas ke Function `event_ingest` (`functions/function_app.py`), dan Function menyimpannya di container Cosmos `events`. Tiap 10 menit, timer `agregasi_harian` menghitung ringkasan per tanggal ke container `statistik`. Halaman `/statistik` lalu membaca ringkasan itu lewat `statistik_baca`.
+
+   Event dikirim sebagai tugas latar belakang setelah respons terkirim (`app/services/statistik.py`, `tugas_event`), jadi pengguna tidak menunggu Function. Kalau Function mati, pemeriksaan tetap jalan; hanya statistiknya yang tertinggal.
+2. **Kenapa dua database.** PostgreSQL di VM menyimpan data aplikasi yang harus konsisten: pemeriksaan, laporan, admin, dan versi model. Cosmos DB hanya menyimpan statistik anonim.
+
+   Pemisahan ini membuat beban statistik tidak menekan DB utama. Selain itu, isi event sengaja dibatasi: jenis, tingkat, label, domain (hanya untuk waspada/bahaya), ada APK, dan latensi. Tanpa teks pesan, URL lengkap, atau IP. Event di `events` juga otomatis terhapus setelah 90 hari (TTL).
+3. **Flex Consumption, bukan Consumption biasa.** Dokumentasi Microsoft menyebut Flex sebagai paket serverless yang direkomendasikan. Linux Consumption berstatus *legacy* dan pensiun 30 September 2028 (`docs/riset/azure-fase7.md`). Serverless berarti tidak ada server yang menyala terus: kamu membayar per eksekusi, sekitar USD 0,6 per bulan untuk pemakaian demo.
+4. **Cosmos serverless, bukan free tier.** Free tier hanya satu akun per langganan, dan di langganan lab bersama slot itu bisa sudah dipakai kelompok lain. Serverless dibayar per RU yang benar-benar dipakai, jadi cocok untuk beban kecil yang tidak rutin.
+5. **Keamanan sambungannya.** Endpoint Function memakai `AuthLevel.FUNCTION`: tanpa kunci jawabannya 401, field asing 400. Kunci hanya ada di `.env.produksi` (izin 600) dan di VM.
+
+   Aplikasi menghubungi Function lewat pelindung SSRF yang sama dengan analisis tautan (`jaringan_aman.buat_klien`), dengan batas waktu 3 detik. Halaman Statistik meng-cache hasil selama 60 detik.
+
+   Bukti DoD (4 Des 2026): satu cek pesan pukul 09.10 UTC sudah muncul di `/statistik` pukul 09.20 UTC.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Kenapa tidak simpan statistik langsung di PostgreSQL saja?"
+  → Bisa, tetapi tujuannya menunjukkan pola cloud yang sesungguhnya: layanan terkelola yang dipicu event dan timer, tanpa server yang harus dirawat, dan terpisah dari DB utama. Statistik boleh tertunda sampai 10 menit, sedangkan data pemeriksaan harus langsung konsisten. Karena kebutuhannya berbeda, tempat penyimpanannya juga dipisah.
+- "Apa yang terjadi kalau Function atau Cosmos down saat demo?"
+  → Pemeriksaan pesan tetap berjalan, karena event dikirim di latar belakang dengan batas waktu 3 detik dan galatnya hanya dicatat. Halaman Statistik menampilkan pesan bahwa data belum tersedia, bukan error. Event yang gagal terkirim memang hilang, dan itu diterima karena isinya hanya statistik.
+
+## Pengelolaan VM tanpa SSH: Azure Run Command (bahan rubrik jaringan dan cloud)
+
+**Yang harus bisa kamu jelaskan sendiri**
+
+1. **Port 22 ditutup, VM tetap bisa diurus.** `infra/30_deploy.sh` dan `infra/35_admin.sh` mengirim skrip ke VM lewat Azure Run Command. Jalurnya: laptop → Azure Resource Manager (HTTPS, login Azure) → agen VM. Karena tidak ada koneksi langsung dari laptop ke VM, NSG cukup membuka 80/443. Siapa yang boleh mengelola VM ditentukan oleh peran RBAC di langganan, bukan oleh alamat IP. Itu sebabnya ganti Wi-Fi tidak berpengaruh, dan asprak bisa memakai portal (VM → Run command).
+2. **Rahasia lewat `protectedParameters`.** Isi `.env.produksi` dan password Admin dikirim sebagai parameter terlindung. Uji canary membuktikan nilainya tidak muncul di API, Activity Log, atau berkas agen di VM (`docs/riset/run-command.md`). Sebaliknya, parameter biasa dan teks skrip *tercatat* di Activity Log, jadi tidak boleh memuat rahasia.
+3. **SSH darurat yang sempit.** `infra/15_ssh.sh buka` membuka 22 hanya untuk IP publik kamu/32, dan IP privat atau aneh ditolak. `tutup` menghapusnya lagi. Pakai hanya untuk debug interaktif.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Kalau SSH ditutup, bagaimana kamu deploy atau memperbaiki server?"
+  → Lewat Run Command: skrip dikirim lewat API Azure, dijalankan agen di VM, dan hasilnya dibaca lagi lewat API. Setiap pemanggilan tercatat di Activity Log, jadi ada jejak siapa melakukan apa. Untuk debug interaktif, 22 dibuka sementara hanya untuk satu IP, lalu ditutup lagi.
+- "Apa kelemahan Run Command dibanding SSH?"
+  → Tidak interaktif, ada jeda puluhan detik per panggilan, dan keluarannya dibatasi (sekitar 4 KB terakhir). Untuk deploy yang sudah terotomatisasi, itu tidak masalah.
