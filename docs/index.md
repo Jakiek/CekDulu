@@ -13,7 +13,7 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 |---|---|
 | Produk | CekDulu |
 | Mata kuliah | Senior Project TI, DTETI UGM |
-| Pengembang | Naufal Dzaky, 24/543697/TK/60341 (pengerjaan individu; akun GitHub `Jakiek`) |
+| Pengembang | Naufal Dzaky, 24/543697/TK/60431 (pengerjaan individu; akun GitHub `Jakiek`) |
 | Kode | <https://github.com/Jakiek/CekDulu> (lisensi MIT) |
 | Aplikasi di Azure | <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (aktif sejak 4 Desember 2026; lihat [Panduan deploy](panduan-deploy.md)) |
 | Tanggal dokumen | 4 Desember 2026 |
