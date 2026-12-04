@@ -67,6 +67,10 @@ services:
       LINGKUNGAN: produksi
       BASE_URL_PUBLIK: ${BASE_URL_PUBLIK:?isi BASE_URL_PUBLIK di .env.produksi, mis. https://DOMAIN}
       KUNCI_SESI_ADMIN: ${KUNCI_SESI_ADMIN:?isi KUNCI_SESI_ADMIN di .env.produksi}
+      # Statistik anonim (Fase 7). Kosong = fitur mati; lihat .env.produksi.example.
+      STATISTIK_URL_EVENT: ${STATISTIK_URL_EVENT:-}
+      STATISTIK_URL_BACA: ${STATISTIK_URL_BACA:-}
+      STATISTIK_KUNCI: ${STATISTIK_KUNCI:-}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env.produksi}@db:5432/${POSTGRES_DB:?}
       # Hanya Caddy yang boleh menentukan IP klien (X-Forwarded-For). Harus sama dengan
       # ipv4_address caddy di atas; dibaca docker/entrypoint.sh.

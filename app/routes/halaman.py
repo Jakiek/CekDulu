@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import secrets
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Annotated, Any
@@ -38,6 +39,7 @@ from app.services.pemeriksaan import (
 from app.services.pemeriksaan_qr import HasilGambarQr, periksa_gambar_qr
 from app.services.putusan import PENENANG, TINDAKAN
 from app.services.qris import HasilQris
+from app.services.statistik import tugas_event
 from app.services.versi_model import (
     PenyediaModel,
     catat_versi_pemeriksaan,
@@ -298,12 +300,17 @@ async def cek(request: Request, sesi: SesiDB) -> Response:
         return _respons_cek(request, {"pesan": pesan}, "", 413, None)
 
     model = await model_aktif(request)
+    mulai = time.perf_counter()
     try:
         hasil = await periksa_teks(sesi, teks, model, hash_sesi(token))
     except TeksTidakValid as galat:
         return _respons_cek(request, {"pesan": str(galat)}, teks, 422, token_baru)
+    latensi_ms = (time.perf_counter() - mulai) * 1000
     await catat_versi_pemeriksaan(sesi, hasil.pemeriksaan_id, model)
-    return _respons_cek(request, konteks_hasil(hasil), teks, 200, token_baru)
+    respons = _respons_cek(request, konteks_hasil(hasil), teks, 200, token_baru)
+    # Event statistik anonim dikirim setelah respons terkirim (tugas latar belakang).
+    respons.background = tugas_event("pesan", hasil, latensi_ms)
+    return respons
 
 
 # ------------------------------------------------------------------ cek gambar QR
@@ -423,6 +430,7 @@ async def cek_qr(request: Request, sesi: SesiDB) -> Response:
         return _respons_qr(request, {"pesan": PESAN_QR_BELUM_DIPILIH}, 400, token_baru)
 
     model = await model_aktif(request)
+    mulai = time.perf_counter()
     try:
         hasil = await periksa_gambar_qr(sesi, data, model, hash_sesi(token))
     except GambarDitolak as galat:
@@ -435,9 +443,14 @@ async def cek_qr(request: Request, sesi: SesiDB) -> Response:
         return _respons_qr(request, {"pesan": PESAN_QR_ISI_TIDAK_VALID}, 422, token_baru)
     if hasil.status == "tidak_terbaca":
         return _respons_qr(request, {"pesan": PESAN_QR_TIDAK_TERBACA}, 422, token_baru)
+    latensi_ms = (time.perf_counter() - mulai) * 1000
     if hasil.status == "isi" and hasil.pemeriksaan_id is not None:
         await catat_versi_pemeriksaan(sesi, hasil.pemeriksaan_id, model)
-    return _respons_qr(request, konteks_gambar_qr(hasil), 200, token_baru)
+    respons = _respons_qr(request, konteks_gambar_qr(hasil), 200, token_baru)
+    if hasil.status == "isi" and hasil.pemeriksaan is not None:
+        # Hanya isi QR yang menghasilkan putusan; kartu QRIS tanpa tautan tidak dinilai.
+        respons.background = tugas_event("qr", hasil.pemeriksaan, latensi_ms)
+    return respons
 
 
 # ------------------------------------------------------------------ Tentang Model

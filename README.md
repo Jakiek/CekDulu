@@ -12,7 +12,7 @@
 | Aplikasi (Azure) | <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> |
 | Dokumentasi (Pages) | <https://jakiek.github.io/CekDulu/> |
 | Mata kuliah | Senior Project TI, DTETI UGM |
-| Pengembang | Naufal Dzaky, 24/543697/TK/60341 |
+| Pengembang | Naufal Dzaky, 24/543697/TK/60431 |
 
 <p align="center">
   <img src="docs/gambar/cek-pesan-hadiah.png" alt="Hasil cek pesan hadiah palsu: putusan Bahaya, saran tindakan, dan alasan" width="45%">

@@ -28,6 +28,7 @@ infra/00_budget.sh        # OPSIONAL, lihat di bawah
 infra/10_jaringan.sh      # VNet, subnet, NSG (tanpa RG)
 infra/20_vm.sh            # IP publik statis + DNS, NIC, VM (cloud-init)
 infra/30_deploy.sh        # clone repo, salin .env.produksi, compose up, tunggu /healthz
+infra/40_statistik.sh     # OPSIONAL (Fase 7): Storage + Cosmos DB + Function, tulis STATISTIK_* ke .env.produksi
 ```
 
 Tiap langkah bisa diulang (idempoten sebisanya) dan diperiksa satu per satu. `infra/*.sh` memakai `set -euo pipefail`.
@@ -39,6 +40,26 @@ Tiap langkah bisa diulang (idempoten sebisanya) dan diperiksa satu per satu. `in
 - `BUDGET_CAKUPAN=rg` (bawaan) memasang di RG; `langganan` di seluruh langganan.
 - RG ini dipakai bersama, jadi budget RG tanpa filter ikut menghitung biaya kelompok lain. `BUDGET_FILTER_TAG=1` (bawaan) membatasi hanya ke `proyek=cekdulu`. Keterbatasannya: tag baru muncul di data biaya setelah resource bertag ada dan datanya masuk (bisa berjam-jam), dan biaya resource tanpa tag tidak terhitung.
 - Jika izin menolak, skrip mencetak instruksi portal dan berhenti. Setelah membuat budget di portal, jalankan `00_budget.sh --manual` (harus mengetik kalimat konfirmasi). `infra/.budget_ok` hanya catatan lokal.
+
+### Statistik anonim, Fase 7 (opsional): `40_statistik.sh`
+
+Membuat layanan di belakang halaman `/statistik`: Storage Account, Cosmos DB for NoSQL (serverless), dan Azure Function (Flex Consumption, Python 3.12) dari folder `functions/`. Tidak ada VNet/NSG; ketiganya layanan PaaS publik, dan Function dilindungi function key serta HTTPS. Riset paket, perintah, dan harga: `docs/riset/azure-fase7.md`.
+
+| Resource | Nama (turunan `NAMA_PREFIKS`) | Catatan |
+|---|---|---|
+| Storage | `regulerkelompok27cdfunc` (prefiks tanpa strip + `func`; timpa lewat `NAMA_STORAGE`) | Standard_LRS, StorageV2, TLS 1.2, tanpa akses blob publik, HTTPS saja |
+| Cosmos DB | `<prefiks-huruf-kecil>-cosmos` | serverless, Session, TLS 1.2, database `cekdulu`; container `events` (TTL 90 hari) dan `statistik`, kunci partisi `/tanggal` |
+| Function App | `<prefiks-huruf-kecil>-func` | Flex Consumption, tanpa Application Insights, HTTPS saja; plan Flex otomatis ikut diberi tag |
+
+Urutan perintah `az`: `storage account show/create` -> `tag update` -> `cosmosdb show/create` -> `tag update` -> `cosmosdb sql database/container show/create` -> `functionapp show/create` -> `tag update` (function app dan plan) -> `cosmosdb keys list` -> `functionapp config appsettings set` (`COSMOS_ENDPOINT`, `COSMOS_KEY`, `COSMOS_DB`) -> `functionapp deployment source config-zip --build-remote true` -> `functionapp keys list` -> tulis `.env.produksi`.
+
+- **Idempoten**: tiap resource dicek dulu; `pastikan_boleh_ubah` menolak nama yang sudah dipakai resource tanpa tag `proyek=cekdulu`. Tag dipasang dengan `az tag update --operation Merge` setelah create (bukan `--tags`; alasan sama dengan `20_vm.sh`).
+- **Rahasia**: kunci Cosmos dikirim lewat berkas sementara izin 600 (`--settings @berkas`), bukan argumen perintah; function key ditulis ke `.env.produksi` lewat berkas sementara izin 600 lalu `mv`. Tidak ada kunci yang dicetak. Baris lain di `.env.produksi` dipertahankan.
+- **Keluaran**: `STATISTIK_URL_EVENT=https://<host>/api/event`, `STATISTIK_URL_BACA=https://<host>/api/statistik`, `STATISTIK_KUNCI=<host default key>`. Route diambil dari `RUTE_EVENT` dan `RUTE_BACA` di `_umum.sh` dan diperiksa terhadap `functions/function_app.py` (nama fungsi `event_ingest`/`statistik_baca` bukan bagian URL).
+- **Deploy kode**: zip `functions/` dibuat tanpa `__pycache__`, `.venv`, `local.settings.json`, `.env*`, dan `tests/`; syaratnya `functions/function_app.py` dan `functions/requirements.txt` ada.
+- **Setelah selesai**, jalankan `infra/30_deploy.sh` lagi supaya VM menerima `.env.produksi` baru (compose sudah meneruskan variabel `STATISTIK_*` ke aplikasi).
+- **Tidak ikut dihentikan** oleh `90_hentikan.sh`: ditagih per pemakaian. Perkiraan biaya demo di riset: kurang dari USD 1 per bulan (asumsi, bukan angka sumber). Hapus lewat `99_hapus_semua.sh`.
+- Sebelum menjalankan, cek `az functionapp list-flexconsumption-locations -o table` (japanwest terdaftar di dokumentasi, belum diverifikasi di langganan lab). `infra/rencana.sh` mencetak rencana dan biayanya.
 
 ## Verifikasi setelah deploy
 
@@ -64,7 +85,7 @@ ssh -t -i <kunci-privat> deploy@<FQDN> \
 ## Menghentikan dan menghapus
 
 - `infra/90_hentikan.sh`: *deallocate* hanya VM CekDulu (dicari berdasarkan nama dan tag). Biaya komputasi berhenti; **disk OS dan IP publik statis tetap ditagih**. Nyalakan lagi dengan `az vm start -g <RG> -n <NAMA_PREFIKS>`.
-- `infra/99_hapus_semua.sh`: menampilkan daftar resource bertag lalu meminta mengetik `NAMA_PREFIKS`. Urutan hapus: VM, NIC, disk, IP publik, VNet, NSG. RG tidak dihapus. Data PostgreSQL ikut hilang.
+- `infra/99_hapus_semua.sh`: menampilkan daftar resource bertag lalu meminta mengetik `NAMA_PREFIKS`. Urutan hapus: VM, NIC, disk, IP publik, VNet, NSG, lalu (Fase 7, jika ada) function app, App Service plan, storage, Cosmos DB. RG tidak dihapus. Data PostgreSQL dan data statistik ikut hilang. Nama Storage tanpa strip diterima jika sama dengan `NAMA_STORAGE`; plan Flex (namanya dipilih Azure) diterima hanya jika bertag dan dipakai function app berprefiks yang ikut dihapus.
 
 ## Biaya
 

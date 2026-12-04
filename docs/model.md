@@ -92,7 +92,7 @@ Angka model pertama pada set ini hanya tercatat di `docs/STATUS.md`, tidak di be
 - Set uji kecil (70 pesan): satu contoh menggeser persentase banyak.
 - Dataset dasar berumur sejak 2018 dan berbasis SMS; pesan WhatsApp dan modus terbaru mungkin berbeda.
 - Pesan tanpa kata (hanya tautan) tidak dinilai model teks.
-- Notebook perbandingan model (Colab, rancangan Fase 1) belum ada; perbandingan ada di `ml/train.py` dan `metrics.json`.
+- Notebook EDA dan perbandingan model: [`ml/notebooks/CekDulu_EDA_dan_Model.ipynb`](../ml/notebooks/CekDulu_EDA_dan_Model.ipynb) ([Buka di Colab](https://colab.research.google.com/github/Jakiek/CekDulu/blob/main/ml/notebooks/CekDulu_EDA_dan_Model.ipynb)); test set tidak dievaluasi ulang di sana.
 - Hasil model hanyalah bantuan, bukan kepastian; aplikasi menampilkan disclaimer di setiap hasil.
 
 ## Siklus umpan balik dan versi model (P3)

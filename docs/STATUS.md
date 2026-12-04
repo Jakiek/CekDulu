@@ -2,6 +2,12 @@
 
 Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
+## Posisi terbaru (4 Des 2026, akhir sesi)
+
+- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure, diuji langsung, dan di-commit (`a6f8c99`; test 2.475 lulus). VM **belum** menerima `STATISTIK_*` (menunggu push/merge lalu `infra/30_deploy.sh`).
+- Notebook Colab, Docker multi-stage + publikasi GHCR, dan skrip uji beban (hasil pertama ke VM) sudah di-commit.
+- Langkah berikutnya, urutan lengkap, dan resource yang menyala: `handoff/HANDOFF_2026-12-04.md` (lokal, tidak di-commit).
+
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
 - **Fase 6 selesai (3 Des 2026)**; berikutnya Fase 7 (Function, Cosmos DB, Statistik) yang butuh Azure, atau Fase 8 (pengujian). **Riwayat model (3 Des 2026):** kode Fase 1–3 selesai dan ditinjau. **Model kedua** (`20261203-4fc3f148`, LinearSVC) dilatih dengan 200 contoh modus baru tambahan (`ml/data/contoh_tambahan.csv`, hanya latih).
@@ -108,7 +114,7 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - Tombol bulan/matahari di header utama dan Admin (`app/static/js/tema.js`, dimuat sinkron di `<head>`, CSP tetap 'self'). Bawaan terang, pilihan disimpan di `localStorage`; tema gelap tidak lagi otomatis ikut `prefers-color-scheme` (keputusan pemilik).
 - Tema gelap baru biru-batu (token di `docs/desain-ui.md`), semua pasangan teks ≥4,5:1. Polesan: seleksi teks, kursor, scrollbar, hover/tekan tombol, reduced-motion.
 - Dicek di browser: terang, gelap, hasil Bahaya, lebar 320px tanpa luapan, tema bertahan antarhalaman. Test 2.193 lulus (termasuk integrasi DB).
-- VM Azure belum diperbarui: menunggu push dan merge ke `main`, lalu `infra/30_deploy.sh`.
+- Sudah di-deploy ke VM Azure dari `main` (PR #4) dan dicek di URL Azure: tombol tema jalan, latar gelap `#0F1520`.
 
 ## Resource Azure aktif
 
@@ -119,7 +125,7 @@ Dibuat 4 Des 2026 di `Resource_Group_25-27` (japanwest), semuanya bertag `proyek
 | VM | `reguler-kelompok-27-CD` | `Standard_B2ls_v2`, Ubuntu 24.04, **menyala** (ditagih per jam) |
 | Disk OS | `reguler-kelompok-27-CD-osdisk` | 30 GB StandardSSD_LRS |
 | IP publik | `reguler-kelompok-27-CD-ip` | statis 20.78.174.194, `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` |
-| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik saat deploy |
+| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik (diperbarui 4 Des ke IP terbaru pemilik; ganti lagi bila pemilik pindah jaringan) |
 
 Aplikasi: https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/ (branch `main`). Verifikasi langkah 8 lulus: healthz, 308, sertifikat Let's Encrypt, 5432/8000 tertutup, reboot (hidup lagi 31 detik, data utuh), cek teks dan cek QR jalan. Akun Admin belum dibuat (password diketik pemilik). Setelah responsi: `infra/90_hentikan.sh` (deallocate) atau `infra/99_hapus_semua.sh`.
 

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block judul %}Statistik | CekDulu{% endblock %}
+
+{% macro batang(b, kelas) %}
+<li class="batang-baris">
+  <span class="batang-nama">{{ b.nama }}</span>
+  <span class="batang-jalur" aria-hidden="true"><span class="batang {{ kelas }} lebar-{{ b.lebar }}"></span></span>
+  <span class="batang-angka">{{ b.jumlah }}</span>
+</li>
+{% endmacro %}
+
+{% block isi %}
+<h1>Statistik</h1>
+<p class="pengantar">Gambaran pemeriksaan di CekDulu dalam empat minggu terakhir. Angkanya anonim: yang dicatat hanya jenis, tingkat putusan, dan nama domain tautan berisiko. Teks pesan, tautan lengkap, dan alamat IP tidak pernah dicatat.</p>
+
+{% if keadaan == "nonaktif" %}
+<div class="kotak kosong" role="status">
+  <p><strong>Statistik belum aktif.</strong></p>
+  <p>Fitur ini baru menyala setelah layanan penghitungnya disambungkan. Pemeriksaan pesan, tautan, dan QR tetap berjalan seperti biasa.</p>
+</div>
+{% elif keadaan == "tidak_tersedia" %}
+<div class="kotak kosong" role="status">
+  <p><strong>Statistik sedang tidak tersedia.</strong></p>
+  <p>Layanan penghitungnya belum bisa dihubungi. Coba lagi beberapa saat lagi. Pemeriksaan tetap bisa dipakai.</p>
+</div>
+{% elif keadaan == "kosong" %}
+<div class="kotak kosong" role="status">
+  <p><strong>Belum ada data.</strong></p>
+  <p>Statistik muncul setelah ada pemeriksaan dan penghitungan berikutnya selesai (sekitar 10 menit sekali).</p>
+</div>
+{% else %}
+{% set r = ringkasan %}
+<section class="bagian-statistik" aria-labelledby="judul-minggu">
+  <h2 id="judul-minggu">Pemeriksaan per minggu</h2>
+  <p class="bantuan">Total {{ r.total }} pemeriksaan dalam 28 hari terakhir. Panjang batang dibandingkan dengan angka terbesar di antara semua minggu.</p>
+  {% for m in r.minggu %}
+  <div class="minggu">
+    <h3>{{ m.rentang }}{% if m.terbaru %} <span class="lencana-kecil">terbaru</span>{% endif %}</h3>
+    <p class="minggu-total">{{ m.total }} pemeriksaan</p>
+    <ul class="batang-daftar">
+      {% for b in m.batang %}{{ batang(b, "batang-" ~ b.kelas) }}{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="bagian-statistik" aria-labelledby="judul-label">
+  <h2 id="judul-label">Hasil penilaian model teks</h2>
+  <p class="bantuan">Hanya untuk pesan yang dibaca model; pesan yang isinya hanya tautan dinilai dari pemeriksaan tautan.</p>
+  <ul class="batang-daftar">
+    {% for b in r.label %}{{ batang(b, "batang-label") }}{% endfor %}
+  </ul>
+</section>
+
+<section class="bagian-statistik" aria-labelledby="judul-apk">
+  <h2 id="judul-apk">Tautan unduhan APK</h2>
+  <p class="angka-besar">{{ r.jumlah_apk }}</p>
+  <p class="bantuan">Jumlah pemeriksaan yang menemukan tautan yang mengunduh aplikasi (APK) dalam 28 hari terakhir.</p>
+</section>
+
+<section class="bagian-statistik" aria-labelledby="judul-domain">
+  <h2 id="judul-domain">Domain berisiko yang sering muncul</h2>
+  {% if r.domain %}
+  <ol class="daftar-domain">
+    {% for nama, jumlah in r.domain %}
+    <li><span class="domain-nama">{{ nama }}</span> <span class="domain-jumlah">{{ jumlah }}&times;</span></li>
+    {% endfor %}
+  </ol>
+  <p class="bantuan">Dari pemeriksaan bertingkat Waspada atau Bahaya. Dihitung dari sepuluh domain teratas tiap hari, jadi angkanya perkiraan. Jangan buka domain di daftar ini.</p>
+  {% else %}
+  <p>Belum ada domain berisiko yang tercatat.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -3,6 +3,10 @@
 Pipeline latih/evaluasi klasifikasi pesan (normal, penipuan, promo). Rancangan: `docs/rancangan/CekDulu_Senpro.md` §4.
 Jalankan dari akar repo, di virtualenv Python 3.12 atau container.
 
+Notebook EDA, perbandingan 3 model (5-fold CV), dan confusion matrix: `ml/notebooks/CekDulu_EDA_dan_Model.ipynb`
+([Buka di Colab](https://colab.research.google.com/github/Jakiek/CekDulu/blob/main/ml/notebooks/CekDulu_EDA_dan_Model.ipynb)).
+Notebook hanya membaca `metrics.json` untuk test set terkunci dan tidak mengubah `ml/data` maupun `ml/model`.
+
 ## Urutan kerja
 
 1. Unduh dataset sendiri (setelah lisensi dikonfirmasi, lihat `data/LISENSI.md`). `data/unduh.py` hanya

@@ -60,6 +60,7 @@ Urutan perintah (dijalankan setelah daftar resource disetujui)
                                    anggaran RG bersama ikut menghitung biaya kelompok lain kecuali
                                    memakai filter tag, yang hanya akurat setelah resource bertag ada)
   infra/10_jaringan.sh -> infra/20_vm.sh -> infra/30_deploy.sh
+  [opsional, Fase 7] infra/40_statistik.sh   (lihat bagian FASE 7 di bawah)
   hentikan sementara : infra/90_hentikan.sh      (deallocate; disk dan IP statis tetap ditagih)
   hapus penuh        : infra/99_hapus_semua.sh   (hanya resource bertag; RG tidak dihapus)
 
@@ -69,6 +70,37 @@ Biaya
   IP publik Standard statis  : [placeholder: harga dari Azure Pricing Calculator]
   VNet, subnet, NSG, NIC     : [placeholder: konfirmasi di Azure Pricing Calculator]
   Saat VM di-deallocate, biaya komputasi berhenti; disk dan IP publik statis tetap ditagih.
+TEKS
+
+cat <<TEKS
+
+FASE 7 (OPSIONAL): statistik anonim, infra/40_statistik.sh   [riset: docs/riset/azure-fase7.md]
+=====================================================================
+Semua resource bertag $TAG_PROYEK=$NILAI_PROYEK, pemilik=$(v "${PEMILIK:-}") (dipasang dengan az tag update setelah dibuat).
+  7. Storage Account  $NAMA_STORAGE   Standard_LRS, StorageV2, TLS 1.2, tanpa akses blob publik, HTTPS saja
+                      (nama diturunkan dari prefiks tanpa strip + "func"; tampung paket deploy dan koordinasi timer)
+  8. Cosmos DB        $NAMA_COSMOS   NoSQL, serverless (EnableServerless), Session, TLS 1.2, $LOKASI
+        database $NAMA_DB_COSMOS; container $WADAH_EVENTS (TTL $TTL_EVENTS_DETIK detik = 90 hari) dan $WADAH_STATISTIK
+        kunci partisi $KUNCI_PARTISI; tanpa throughput terprovisi
+  9. Function App     $NAMA_FUNC   Flex Consumption, $RUNTIME_FUNC $VERSI_RUNTIME_FUNC, tanpa Application Insights, HTTPS saja
+        plan Flex dibuat otomatis oleh Azure, ikut diberi tag
+        fungsi: event_ingest (POST /api/$RUTE_EVENT), agregasi_harian (timer tiap 10 menit),
+                statistik_baca (GET /api/$RUTE_BACA); keduanya HTTP memakai function key
+  App settings Function: COSMOS_ENDPOINT, COSMOS_KEY, COSMOS_DB (kunci lewat berkas sementara, tidak dicetak)
+  Keluaran lokal: tiga baris di .env.produksi: STATISTIK_URL_EVENT, STATISTIK_URL_BACA, STATISTIK_KUNCI
+  Tanpa NSG/VNet: ketiganya layanan PaaS publik; Function dilindungi function key dan HTTPS.
+  Function ditagih per pemakaian, jadi infra/90_hentikan.sh tidak menyentuhnya.
+  Hapus: infra/99_hapus_semua.sh (urutan: function app, plan, storage, Cosmos DB).
+
+Biaya Fase 7 (japanwest, USD; Azure Retail Prices API, diakses 4 Des 2026; docs/riset/azure-fase7.md)
+  Functions Flex (on demand): hibah 100.000 GB-s dan 250.000 eksekusi per bulan (per langganan berbayar);
+      sesudahnya 0,000026 per GB-s dan 0,000004 per 10 eksekusi
+  Cosmos DB serverless      : 0,285 per 1 juta RU; penyimpanan 0,2825 per GB per bulan [tarif serverless belum terverifikasi]
+  Storage Hot LRS           : 0,02 per GB per bulan; tulis 0,05 per 10.000; baca 0,004 per 10.000
+  Perkiraan demo (<10.000 event/bulan, ASUMSI di riset, bukan angka sumber): sekitar 0,59 per bulan;
+      tanpa hibah Functions sekitar 1,3 per bulan. Application Insights tidak dibuat (tidak dihitung).
+  Cek sebelum membuat: az functionapp list-flexconsumption-locations -o table
+      (Flex di japanwest terdaftar di dokumentasi, belum diverifikasi di langganan lab)
 TEKS
 
 # Peringatan parameter yang masih kosong.
