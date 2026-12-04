@@ -386,7 +386,7 @@ Halaman harus nyaman di HP karena tab Gambar QR dan Hasil bersama banyak dibuka 
 Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 
 ### Fase 0: Persiapan
-- [ ] Repo publik `CekDulu`, branch NIU, README awal, lisensi
+- [x] Repo publik `CekDulu`, branch NIU, README awal, lisensi
 - [ ] GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog)
 - [x] Kerangka FastAPI, pytest, ruff, `ci.yml` (lulus dengan test dummy)
 - [x] docker-compose lokal (app + postgres)
@@ -418,10 +418,10 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Fase 4: Docker dan deploy awal ke Azure (jangan ditunda ke akhir)
 - [ ] Dockerfile multi-stage (image kecil, non-root), docker-compose (app + db + caddy)
 - [ ] CI: build lalu push ke GHCR
-- [ ] Skrip `infra/` (Azure CLI): budget alert (opsional), VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
-- [ ] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
-- [ ] Tabel rencana IP (subnetting) dan diagram topologi
-- [ ] Deploy container ke VM; DB hanya di jaringan Docker internal
+- [x] Skrip `infra/` (Azure CLI): budget alert (opsional), VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
+- [x] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
+- [x] Tabel rencana IP (subnetting) dan diagram topologi
+- [x] Deploy container ke VM; DB hanya di jaringan Docker internal
 - [ ] [placeholder: domain dan HTTPS (Caddy); jika tanpa domain, jelaskan keterbatasannya]
 - **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 (dan 22 dari IP pemilik) tertutup; data bertahan setelah VM di-restart
 

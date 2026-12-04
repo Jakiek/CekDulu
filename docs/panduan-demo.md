@@ -14,10 +14,11 @@ Panduan ini **tidak memuat password atau kunci apa pun**. Nilai rahasia dibuat s
 | Bahan | Status |
 |---|---|
 | Aplikasi lokal (docker-compose) | Siap |
-| Aplikasi di Azure | **Sedang dikerjakan.** [placeholder: URL aplikasi di Azure] |
+| Aplikasi di Azure | **Siap.** <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (deploy 4 Desember 2026, terverifikasi: HTTPS, port DB tertutup, tahan reboot) |
 | Tautan demo APK (milik sendiri, hanya mengirim header) | **Belum ada.** [placeholder: tautan demo APK] |
 | QR cetak | Belum dicetak |
 | Video cadangan | Belum direkam |
+| Versi PDF panduan ini untuk HP | `presentasi/CekDulu_Panduan_Demo.pdf` (tidak di-commit) |
 | Halaman Statistik | Belum ada (Fase 7), jadi tidak ikut didemokan |
 
 Catatan tautan demo APK: pelindung SSRF menolak alamat lokal, jadi aplikasi **tidak bisa** memeriksa server di `localhost` atau jaringan privat. Tautan demo harus berupa alamat publik. Endpoint itu hanya boleh mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong; jangan pernah memakai APK sungguhan.
@@ -75,13 +76,19 @@ Model yang aktif saat pertama kali menyala: versi dengan tanggal latih terbaru (
 
 Semua pesan ditulis sendiri berdasarkan pola umum, **bukan** chat orang sungguhan. Nomor HP dan domain fiktif. Hasil yang tertulis di kolom "Yang diharapkan" adalah harapan dari rancangan; **coba semuanya di H-1** dan sesuaikan kalimat bila hasil model berbeda, jangan menjanjikan hasil yang belum dilihat.
 
-| # | Pesan | Yang diharapkan |
-|---|---|---|
-| A | `Selamat! Nomor Anda terpilih mendapat hadiah Rp50.000.000 dari program undian. Segera transfer biaya admin Rp500.000 ke rekening 1234567890 lalu hubungi 0812-0000-1111.` | Penipuan; kata pemicu seperti hadiah dan transfer |
-| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di [placeholder: tautan demo APK] (file undangan.apk)` | Bahaya; tautan berakhir di unduhan APK |
-| C | `Paket kamu tertahan. Pasang aplikasi kurir.apk dari link yang kami kirim untuk melihat foto paket.` | Bahaya lewat aturan teks: pesan yang menyebut file `.apk` minimal Bahaya, bahkan tanpa tautan |
-| D | `Besok rapat kelompok jam 10 di perpustakaan ya. Jangan lupa bawa laptop.` | Normal / Aman |
-| E | `Diskon 30% semua menu akhir pekan ini di kafe kami. Tunjukkan pesan ini ke kasir.` | Promo |
+Hasil di kolom terakhir adalah hasil sungguhan di aplikasi Azure pada 4 Desember 2026 (versi model `20261203-4fc3f148`).
+
+| # | Pesan | Yang diharapkan | Hasil di Azure |
+|---|---|---|---|
+| A | `Selamat! Nomor Anda terpilih mendapat hadiah Rp50.000.000 dari program undian. Segera transfer biaya admin Rp500.000 ke rekening 1234567890 lalu hubungi 0812-0000-1111.` | Penipuan; kata pemicu seperti hadiah dan transfer | Bahaya, penipuan 98% |
+| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di [placeholder: tautan demo APK] (file undangan.apk)` | Bahaya; tautan berakhir di unduhan APK | Belum bisa dicoba (tautan demo belum ada) |
+| C | `Paket kamu tertahan. Pasang aplikasi kurir.apk dari link yang kami kirim untuk melihat foto paket.` | Bahaya lewat aturan teks: pesan yang menyebut file `.apk` minimal Bahaya, bahkan tanpa tautan | Bahaya, penipuan 87% |
+| D | `Besok rapat kelompok jam 10 di perpustakaan ya. Jangan lupa bawa laptop.` | Normal / Aman | Aman, pesan biasa 97% |
+| E | `Diskon 30% semua menu akhir pekan ini di kafe kami. Tunjukkan pesan ini ke kasir.` | Promo | Aman, promosi 96% |
+
+| F | `Selamat! Anda memenangkan hadiah Rp50 juta dari Shopee. Klaim di http://shopee-hadiah.xyz/klaim sebelum 24 jam.` | Bahaya; tautan .xyz tanpa HTTPS diperiksa di jaringan | Bahaya, penipuan 95% |
+
+**Jangan pakai sebagai contoh pesan aman:** `Cek info beasiswa di https://ugm.ac.id ya` keliru dinilai Bahaya (penipuan 76%). Ini contoh nyata keterbatasan model (7 dari 25 pesan sah keliru); pakai hanya bila ditanya soal keterbatasan.
 
 Pesan B bergantung pada tautan demo APK yang **belum ada**. Selama tautan itu belum ada, pakai pesan C untuk skenario APK.
 
@@ -113,13 +120,13 @@ Urutannya mengikuti rancangan §12, disesuaikan dengan fitur yang sudah ada.
 1. **Pesan hadiah palsu.** Tempel pesan A di tab Pesan/Tautan, tekan "Cek sekarang". Tunjukkan urutan hasil: kartu putusan, apa yang sebaiknya dilakukan, alasan, kata yang memicu. Buka "Detail teknis tautan" bila ada tautan.
 2. **Pesan dengan `.apk` menjadi Bahaya.** Tempel pesan C (atau B bila tautan demo sudah ada). Jelaskan dua lapis: aturan teks (menyebut `.apk` minimal Bahaya) dan deteksi di jaringan (HEAD/GET stream, hanya header, file tidak diunduh). Sebutkan keterbatasannya: server penipu bisa menyamarkan header (*cloaking*), jadi "tidak terdeteksi" tidak sama dengan aman.
 3. **Cek QR.** Buka tab Gambar QR, unggah `qr-apk.png` (bila sudah ada): tautan terbaca lalu masuk analisis yang sama. Lalu unggah `qr-qris.png`: nama merchant dan kota tampil dengan pesan agar pengguna mencocokkannya. Jelaskan bahwa aplikasi **tidak bisa memastikan merchant asli**, hanya menampilkan nama dan memeriksa CRC.
-4. **Bagikan ke keluarga.** Tekan "Bagikan ke keluarga" di halaman hasil, lalu buka tautan `/h/<token>` di HP kedua atau tab baru. Tunjukkan bahwa teks pesan tidak ikut dibagikan. Jelaskan: token acak 128 bit, yang disimpan hash-nya, berlaku 7 hari, disimpan di PostgreSQL. (Demo lokal memakai alamat `localhost`, jadi HP kedua tidak bisa membukanya; gunakan tab baru, atau tunggu deploy Azure.)
+4. **Bagikan ke keluarga.** Tekan "Bagikan ke keluarga" di halaman hasil, lalu buka tautan `/h/<token>` di HP kedua atau tab baru. Tunjukkan bahwa teks pesan tidak ikut dibagikan. Jelaskan: token acak 128 bit, yang disimpan hash-nya, berlaku 7 hari, disimpan di PostgreSQL. Di Azure, tautan ini bisa dibuka dari HP lewat data seluler.
 5. **Pesan normal.** Tempel pesan D, putusan Aman.
 6. **Laporkan.** Dari hasil, tekan "Laporkan", tempel ulang pesan, pilih jenis, centang persetujuan. Tunjukkan teks yang tersimpan sudah disamarkan (nomor HP, angka).
 7. **Moderasi.** Masuk di `/admin/masuk`, buka `/admin/moderasi`, setujui laporan dengan label akhir. Jelaskan bahwa laporan yang disetujui masuk `data_latih_tambahan` untuk melatih versi berikutnya.
 8. **Ganti versi model.** Buka `/admin/model`. Tunjukkan dua versi dan perbandingannya (F1 macro 0,935 dan 0,922 pada test set yang sama, penipuan tertangkap 62 dari 67 di keduanya). Aktifkan versi pertama, lalu buka Tentang Model: versi berganti dalam sekitar 15 detik tanpa restart. Mengaktifkan versi yang lebih buruk butuh centang konfirmasi. **Kembalikan versi aktif ke `20261203-4fc3f148` sebelum selesai.**
 9. **Tentang Model.** Tunjukkan metrik, confusion matrix, hasil set modus baru (recall penipuan 0,956; model pertama 0,356), dan keterbatasannya: 7 dari 25 pesan sah keliru dianggap penipuan.
-10. **Azure** ([placeholder: status deploy Azure, diisi pemilik]). Jika sudah di-deploy: tunjukkan VNet `10.20.0.0/16`, subnet `snet-app` `10.20.1.0/24`, dan NSG (80/443 terbuka, 22 hanya dari IP pemilik), dan tunjukkan port 5432 tidak terjangkau dari luar VM. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap. Jika belum, tampilkan diagram dari [Arsitektur](arsitektur.md) dan katakan terus terang bahwa deploy masih dikerjakan.
+10. **Azure.** Buka portal Azure (filter tag `proyek=cekdulu`): VNet `10.20.0.0/16`, subnet `snet-app` `10.20.1.0/24`, NSG (80/443 terbuka, 22 hanya dari IP pemilik). Tunjukkan port 5432 tidak terjangkau dari luar (`nc -vz -w 5 20.78.174.194 5432` → timeout). Tunjukkan juga tombol tema terang/gelap di header. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap (state di PostgreSQL, advisory lock).
 
 Halaman Statistik tidak ada dalam skenario karena belum dibuat.
 
@@ -127,6 +134,7 @@ Halaman Statistik tidak ada dalam skenario karena belum dibuat.
 
 | Masalah | Cadangan | Status |
 |---|---|---|
+| SSH ke VM ditolak (IP berubah, mis. Wi-Fi kampus) | `az network nsg rule update -g Resource_Group_25-27 --nsg-name reguler-kelompok-27-CD-nsg -n allow-ssh-pemilik --source-address-prefixes $(curl -4s ifconfig.me)/32` | Siap |
 | Azure atau internet bermasalah | Jalankan docker-compose lokal di laptop (langkah di atas). Pemeriksaan tautan membutuhkan internet; tanpa internet, andalkan pesan C (aturan `.apk`) dan QRIS dummy | Siap |
 | Demo langsung gagal | Putar video demo lengkap | **Belum direkam** |
 | Layar tidak terbaca | Tampilkan screenshot setiap langkah | **Belum diambil** |
@@ -139,4 +147,5 @@ Halaman Statistik tidak ada dalam skenario karena belum dibuat.
 - Cek `/healthz` dan satu cek dari HP.
 - Siapkan: pesan A, C, D, E, gambar QRIS dummy, QR APK (bila tautan demo sudah ada), dan akun Admin.
 - Buat video dan screenshot cadangan.
-- Pastikan versi model aktif adalah `20261203-4fc3f148`.
+- Pastikan versi model aktif adalah `20261203-4fc3f148` (sudah dicek 4 Desember).
+- Hasil pesan A, C, D, E, F dan QRIS dummy sudah dicoba di Azure pada 4 Desember (tabel di atas).
