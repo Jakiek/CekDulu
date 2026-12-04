@@ -395,7 +395,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 
 ### Fase 1: Data dan model
 - [x] Kumpulkan dataset dan catat lisensinya; susun contoh tambahan berlabel (termasuk modus APK dan QRIS)
-- [ ] Notebook Colab: EDA, perbandingan 3 model, cross-validation, confusion matrix
+- [x] Notebook Colab: EDA, perbandingan 3 model, cross-validation, confusion matrix
 - [x] `train.py` / `evaluate.py`, menghasilkan `model.joblib` dan `metrics.json`
 - [x] Fungsi penjelasan (kata pemicu)
 - **DoD:** metrik pada test set tercatat; model termuat di FastAPI
@@ -416,8 +416,8 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** alur cek → hasil → bagikan → buka di HP berjalan di lokal
 
 ### Fase 4: Docker dan deploy awal ke Azure (jangan ditunda ke akhir)
-- [ ] Dockerfile multi-stage (image kecil, non-root), docker-compose (app + db + caddy)
-- [ ] CI: build lalu push ke GHCR
+- [x] Dockerfile multi-stage (image kecil, non-root), docker-compose (app + db + caddy)
+- [x] CI: build lalu push ke GHCR
 - [x] Skrip `infra/` (Azure CLI): budget alert (opsional), VNet + snet-app, NSG, 1 VM dengan cloud-init (Docker), IP publik statis
 - [x] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
 - [x] Tabel rencana IP (subnetting) dan diagram topologi
