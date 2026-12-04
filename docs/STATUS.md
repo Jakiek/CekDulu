@@ -103,6 +103,13 @@ DoD "demo dua versi model di halaman Admin" sudah dicek di browser lokal. Langka
 - Konfirmasi departemen soal layanan Azure yang tersedia dan deploy akhir di akun departemen.
 - Nama pemegang hak cipta di `LICENSE` (sementara `Jakiek`).
 
+## UI: toggle tema (4 Des 2026)
+
+- Tombol bulan/matahari di header utama dan Admin (`app/static/js/tema.js`, dimuat sinkron di `<head>`, CSP tetap 'self'). Bawaan terang, pilihan disimpan di `localStorage`; tema gelap tidak lagi otomatis ikut `prefers-color-scheme` (keputusan pemilik).
+- Tema gelap baru biru-batu (token di `docs/desain-ui.md`), semua pasangan teks ≥4,5:1. Polesan: seleksi teks, kursor, scrollbar, hover/tekan tombol, reduced-motion.
+- Dicek di browser: terang, gelap, hasil Bahaya, lebar 320px tanpa luapan, tema bertahan antarhalaman. Test 2.193 lulus (termasuk integrasi DB).
+- VM Azure belum diperbarui: menunggu push dan merge ke `main`, lalu `infra/30_deploy.sh`.
+
 ## Resource Azure aktif
 
 Dibuat 4 Des 2026 di `Resource_Group_25-27` (japanwest), semuanya bertag `proyek=cekdulu`, `pemilik=543697`:

@@ -23,18 +23,18 @@ Yang dipinjam adalah pola, bukan aset atau gaya visual persisnya.
 
 | Token | Terang | Gelap | Pakai untuk |
 |---|---|---|---|
-| `--latar` | `#F7F3EC` (krem) | `#171512` | latar halaman |
-| `--kartu` | `#FFFFFF` | `#221F1A` | kartu, kotak isian |
-| `--teks` | `#1F1D1A` | `#EFEAE1` | teks utama |
-| `--redup` | `#5C574F` | `#B5AEA2` | teks pendukung |
-| `--garis` | `#E4DDD1` | `#3A352D` | garis tipis |
-| `--aksen` | `#1F3A8A` (biru tua) | `#A9BCFF` | tombol utama, tautan, fokus |
-| `--aksen-teks` | `#FFFFFF` | `#0E1A3D` | teks di atas `--aksen` |
-| `--bahaya-bg` / `--bahaya-fg` | `#FBE9E7` / `#8C1D18` | `#3F1A17` / `#FFB4AB` | putusan bahaya |
-| `--waspada-bg` / `--waspada-fg` | `#FDF1D6` / `#6B4A00` | `#3A2C0C` / `#FFD58A` | putusan waspada |
-| `--aman-bg` / `--aman-fg` | `#E5F3EA` / `#1D5A35` | `#14301F` / `#A6E3BD` | putusan aman |
+| `--latar` | `#F7F3EC` (krem) | `#0F1520` | latar halaman |
+| `--kartu` | `#FFFFFF` | `#172030` | kartu, kotak isian |
+| `--teks` | `#1F1D1A` | `#E9EEF5` | teks utama |
+| `--redup` | `#5C574F` | `#A7B3C4` | teks pendukung |
+| `--garis` | `#E4DDD1` | `#2B3648` | garis tipis |
+| `--aksen` | `#1F3A8A` (biru tua) | `#7EA8FF` | tombol utama, tautan, fokus |
+| `--aksen-teks` | `#FFFFFF` | `#0A1631` | teks di atas `--aksen` |
+| `--bahaya-bg` / `--bahaya-fg` | `#FBE9E7` / `#8C1D18` | `#3B171A` / `#FFB4AE` | putusan bahaya |
+| `--waspada-bg` / `--waspada-fg` | `#FDF1D6` / `#6B4A00` | `#382A0C` / `#FFD27D` | putusan waspada |
+| `--aman-bg` / `--aman-fg` | `#E5F3EA` / `#1D5A35` | `#0E2E22` / `#8EDFB3` | putusan aman |
 
-Mode gelap mengikuti `prefers-color-scheme`. Semua pasangan teks/latar di atas harus lolos 4,5:1 (dicek dengan skrip saat implementasi).
+Tema dipilih lewat tombol bulan/matahari di header (`app/static/js/tema.js`), disimpan di `localStorage`, dan dipasang sebagai `data-tema` di `<html>` sebelum halaman digambar. Bawaannya terang; tema gelap tidak lagi ikut `prefers-color-scheme` karena gelap otomatis terasa suram (keputusan pemilik, 4 Des 2026). Tema gelap memakai biru-batu, bukan cokelat. Semua pasangan teks/latar di atas harus lolos 4,5:1 (dicek dengan skrip saat implementasi).
 
 ## Huruf
 

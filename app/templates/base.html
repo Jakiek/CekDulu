@@ -8,6 +8,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <script src="/static/js/tema.js"></script>
   <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "responseHandling": [{"code": ".*", "swap": true}]}'>
   <title>{% block judul %}CekDulu{% endblock %}</title>
   <link rel="stylesheet" href="/static/css/app.css">
@@ -23,6 +25,7 @@
       <a href="/edukasi">Edukasi</a>
       <a href="/tentang-model">Tentang Model</a>
     </nav>
+    <button type="button" class="ganti-tema" data-ganti-tema aria-pressed="false" aria-label="Ganti ke tema gelap"><svg class="ikon ikon-bulan" aria-hidden="true"><use href="/static/ikon.svg#bulan"></use></svg><svg class="ikon ikon-matahari" aria-hidden="true"><use href="/static/ikon.svg#matahari"></use></svg></button>
   </header>
   {% endblock %}
   <main class="isi">
