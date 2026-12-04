@@ -70,7 +70,7 @@ VNet cekdulu-vnet 10.20.0.0/16
 Aturan:
 
 - Port yang terbuka ke Internet hanya 80/443 (Caddy). PostgreSQL dan uvicorn tidak dipublikasikan ke host, sehingga tidak bisa dijangkau dari luar VM.
-- SSH (22) hanya dari IP publik pemilik, dengan kunci SSH tanpa password.
+- Port 22 tertutup secara bawaan. VM dikelola lewat Azure Run Command (deploy `infra/30_deploy.sh`, akun Admin `infra/35_admin.sh`), yang aksesnya mengikuti akun Azure, bukan IP. Untuk debug, `infra/15_ssh.sh buka` membuka 22 sementara hanya untuk IP pemanggil/32 (kunci SSH, tanpa password).
 - uvicorn berjalan dengan `--proxy-headers --forwarded-allow-ips=<IP Caddy di jaringan Docker>`, supaya rate limit membaca IP klien yang asli.
 - Semua status (hasil bersama, sesi Admin, versi model aktif) ada di PostgreSQL, bukan di memori aplikasi, sehingga data bertahan saat container di-restart.
 
@@ -79,7 +79,7 @@ Aturan:
 | Prioritas | Arah | Port | Sumber | Aksi |
 |---|---|---|---|---|
 | (ditetapkan di skrip `infra/`) | Masuk | 80, 443 | Internet | Izinkan |
-| (ditetapkan di skrip `infra/`) | Masuk | 22 | [placeholder: IP publik pemilik]/32 | Izinkan |
+| (ditetapkan di skrip `infra/`) | Masuk | 22 | IP pemanggil/32, hanya sementara lewat `infra/15_ssh.sh buka` (bawaan: tidak ada) | Izinkan |
 | 65500 (bawaan) | Masuk | Semua | Semua | Tolak (DenyAllInbound) |
 
 Nomor prioritas aturan khusus belum ditulis di sini karena skrip `infra/` sedang dikerjakan.

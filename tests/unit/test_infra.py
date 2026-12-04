@@ -177,16 +177,38 @@ def test_infra_tidak_membuat_atau_menghapus_resource_group() -> None:
         assert not re.search(r"\bgroup\s+delete\b", teks), skrip.name
 
 
+# Satu-satunya penghapusan di luar 99_hapus_semua.sh: run command milik kita sendiri (_umum.sh,
+# nama berprefiks cekdulu-rc-) dan aturan NSG milik kita lewat hapus_aturan_nsg (nama dari 10/15).
+PENGHAPUSAN_DIIZINKAN = {
+    "_umum.sh": re.compile(
+        r'az vm run-command delete -g "?\$RESOURCE_GROUP"? --vm-name "?\$NAMA_VM"? '
+        r'-n "?\$\w+"? --yes'
+        r'|az network nsg rule delete -g "\$RESOURCE_GROUP" --nsg-name "\$NAMA_NSG" -n "\$1"'
+    ),
+}
+
+
 def test_infra_penghapusan_hanya_di_99_dan_lewat_id() -> None:
     for skrip in SKRIP_INFRA:
         if skrip.name == "99_hapus_semua.sh":
             continue
-        assert " delete" not in _tanpa_komentar(_teks(skrip)), skrip.name
+        for baris in _tanpa_komentar(_teks(skrip)).splitlines():
+            if " delete" not in baris:
+                continue
+            pola = PENGHAPUSAN_DIIZINKAN.get(skrip.name)
+            assert pola is not None and pola.search(baris), f"{skrip.name}: {baris.strip()}"
     teks = _tanpa_komentar(_teks(INFRA / "99_hapus_semua.sh"))
     assert '--tag "$TAG_PROYEK=$NILAI_PROYEK"' in teks  # filter tag, bukan pola nama
     perintah = re.findall(r'hapus "([^"]+)"', teks)
     assert perintah, "tidak ada perintah hapus"
     assert 'az $perintah --ids "$id"' in teks  # setiap hapus memakai --ids
+
+
+def test_infra_semua_skrip_langkah_executable() -> None:
+    for skrip in SKRIP_INFRA:
+        if skrip.name == "_umum.sh":  # hanya di-source
+            continue
+        assert os.access(skrip, os.X_OK), f"{skrip.name} tidak executable (chmod +x)"
 
 
 def test_infra_semua_skrip_langkah_strict_mode() -> None:
@@ -205,18 +227,41 @@ def test_infra_budget_opsional_tidak_disyaratkan_skrip_lain() -> None:
         assert "BERKAS_BUDGET_OK" not in isi or skrip.name == "_umum.sh", skrip.name
 
 
-def test_infra_nsg_hanya_tiga_aturan_dan_ssh_dari_ip_pemilik() -> None:
+def test_infra_nsg_hanya_http_https_dan_port_22_tertutup_bawaan() -> None:
     teks = _tanpa_komentar(_teks(INFRA / "10_jaringan.sh"))
     aturan = re.findall(r'^buat_aturan (\S+) "\$\S+" (\d+) (\S+)$', teks, re.MULTILINE)
     assert [(nama, port) for nama, port, _ in aturan] == [
-        ("allow-ssh-pemilik", "22"),
         ("allow-http", "80"),
         ("allow-https", "443"),
     ]
     sumber = {nama: asal for nama, _, asal in aturan}
-    assert sumber["allow-ssh-pemilik"] == '"$IP_PEMILIK/32"'
     assert sumber["allow-http"] == sumber["allow-https"] == "Internet"
-    assert "IP_PEMILIK 0.0.0.0" in teks  # penolakan SSH terbuka ke semua
+    # Tidak ada jejak SSH bawaan: tanpa IP_PEMILIK, tanpa aturan 22, tanpa allow-ssh-pemilik dibuat.
+    assert "IP_PEMILIK" not in teks
+    assert "buat_aturan allow-ssh" not in teks
+    assert not re.search(r"destination-port-ranges\s+\"?22\b", teks)
+    # Pengecualian pemeriksaan "allow asing": hanya allow-ssh-sementara (dan wajib /32).
+    assert "name!='$NAMA_ATURAN_SSH'" in teks and "name!='$NAMA_ATURAN_SSH_LAMA'" not in teks
+    assert "!ends_with(sourceAddressPrefix, '/32')" in teks
+    assert "sourceAddressPrefix==null" in teks  # aman bila sourceAddressPrefix null
+    # Migrasi: aturan SSH lama dihapus otomatis, bukan membuat galat.
+    assert 'hapus_aturan_nsg "$NAMA_ATURAN_SSH_LAMA"' in teks
+
+
+def test_infra_15_ssh_hanya_32_dan_tidak_pernah_terbuka_ke_semua() -> None:
+    teks = _tanpa_komentar(_teks(INFRA / "15_ssh.sh"))
+    sumber = re.findall(r"--source-address-prefixes\s+(\S+)", teks)
+    assert sumber == ['"$IP_SAAT_INI/32"']
+    for terlarang in (
+        "Internet",
+        "0.0.0.0/0",
+        "--source-address-prefixes '*'",
+        "--source-address-prefixes *",
+    ):
+        assert terlarang not in teks, terlarang
+    assert "ipv4_publik" in teks  # tolak rentang privat/loopback/link-local/CGNAT/multicast
+    assert "curl -4" in teks
+    assert "NAMA_ATURAN_SSH_LAMA" in teks  # tutup membersihkan aturan versi lama
 
 
 def test_infra_vm_hanya_kunci_ssh_dan_tag_wajib() -> None:
@@ -266,8 +311,9 @@ def test_infra_contoh_parameter_tanpa_data_pribadi() -> None:
         for b in _teks(INFRA / "parameter.env.example").splitlines()
         if b and not b.startswith("#") and "=" in b
     )
-    for kunci in ("IP_PEMILIK", "BUDGET_EMAIL", "BUDGET_USD", "PEMILIK", "LANGGANAN"):
+    for kunci in ("BUDGET_EMAIL", "BUDGET_USD", "PEMILIK", "LANGGANAN"):
         assert nilai[kunci] == "", f"{kunci} di contoh harus kosong"
+    assert "IP_PEMILIK" not in nilai  # port 22 tertutup bawaan; tidak ada IP pribadi di parameter
     assert nilai["RESOURCE_GROUP"] == "Resource_Group_25-27"
     assert nilai["LOKASI"] == "japanwest"
     assert nilai["UKURAN_VM"] == "Standard_B2ls_v2"
@@ -288,9 +334,8 @@ def test_deploy_memeriksa_berkas_deploy_ada_di_cabang_dan_kunci_admin_ketat() ->
     teks = _teks(INFRA / "30_deploy.sh")
     assert "deploy/compose.prod.yml" in teks and "--proxy-headers" in teks
     assert "push/merge dulu" in teks
-    assert "ssh-keygen -R" in teks
     assert "{32,}$" in teks  # KUNCI_SESI_ADMIN
-    assert "STATUS_CI" in teks and "degraded" in teks
+    assert "degraded" in teks  # cloud-init kode 2 hanya peringatan
 
 
 def test_cloud_init_memverifikasi_sidik_jari_docker_dan_memblokir_metadata() -> None:

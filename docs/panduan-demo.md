@@ -134,7 +134,7 @@ Halaman Statistik tidak ada dalam skenario karena belum dibuat.
 
 | Masalah | Cadangan | Status |
 |---|---|---|
-| SSH ke VM ditolak (IP berubah, mis. Wi-Fi kampus) | `az network nsg rule update -g Resource_Group_25-27 --nsg-name reguler-kelompok-27-CD-nsg -n allow-ssh-pemilik --source-address-prefixes $(curl -4s ifconfig.me)/32` | Siap |
+| Perlu mengurus VM saat demo | Tidak butuh SSH: `bash infra/30_deploy.sh` atau portal Azure → VM → Run command. Untuk debug interaktif: `bash infra/15_ssh.sh buka`, lalu `tutup` setelah selesai | Siap |
 | Azure atau internet bermasalah | Jalankan docker-compose lokal di laptop (langkah di atas). Pemeriksaan tautan membutuhkan internet; tanpa internet, andalkan pesan C (aturan `.apk`) dan QRIS dummy | Siap |
 | Demo langsung gagal | Putar video demo lengkap | **Belum direkam** |
 | Layar tidak terbaca | Tampilkan screenshot setiap langkah | **Belum diambil** |

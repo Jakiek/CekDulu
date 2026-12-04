@@ -70,7 +70,7 @@ write_files:
       DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       systemctl enable --now docker
       # Pengguna deploy boleh menjalankan docker tanpa sudo. Anggota grup docker setara root di VM
-      # ini; aksesnya dibatasi kunci SSH dan NSG (22 hanya dari IP pemilik).
+      # ini; aksesnya dibatasi kunci SSH dan NSG (22 tertutup di NSG; dibuka sementara oleh infra/15_ssh.sh).
       usermod -aG docker deploy
 
   # Blokir akses CONTAINER ke endpoint metadata Azure (169.254.169.254) dan WireServer

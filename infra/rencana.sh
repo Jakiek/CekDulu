@@ -29,10 +29,11 @@ Resource yang dibuat (semua bertag di atas; nama berawalan "$NAMA_PREFIKS")
                      (skrip memeriksa tumpang tindih dengan VNet lain di RG sebelum membuat)
   2. Subnet          $NAMA_SUBNET   $SUBNET_CIDR   (NSG $NAMA_NSG terpasang)
   3. NSG             $NAMA_NSG   terpasang di subnet DAN NIC
-        allow 22/tcp   dari $(v "${IP_PEMILIK:-}")/32   (prioritas $PRIORITAS_SSH)
         allow 80/tcp   dari Internet                    (prioritas $PRIORITAS_HTTP)
         allow 443/tcp  dari Internet                    (prioritas $PRIORITAS_HTTPS)
-        tanpa aturan allow lain; sisanya ditolak (DenyAllInbound bawaan)
+        tanpa aturan allow lain; sisanya ditolak (DenyAllInbound bawaan). Port 22 TIDAK dibuka bawaan;
+        infra/15_ssh.sh buka|tutup menambah/menghapus $NAMA_ATURAN_SSH (22 dari satu IPv4 /32,
+        prioritas $PRIORITAS_SSH) hanya untuk debug interaktif
   4. IP publik       $NAMA_IP   Standard, statis, IPv4
                      nama DNS: $FQDN
   5. NIC             $NAMA_NIC   (subnet $NAMA_SUBNET, IP publik di atas, NSG $NAMA_NSG)
@@ -40,17 +41,19 @@ Resource yang dibuat (semua bertag di atas; nama berawalan "$NAMA_PREFIKS")
         ukuran       $UKURAN_VM   (alternatif lebih murah: Standard_B2ats_v2)
         citra        Ubuntu 24.04 LTS ($CITRA_VM)
         disk OS      $NAMA_DISK   $UKURAN_DISK_GB GB $SKU_DISK, ikut terhapus bersama VM
-        login        kunci SSH saja (password dimatikan), pengguna $USER_VM
+        login        kunci SSH saja (password dimatikan), pengguna $USER_VM; port 22 tertutup
         kunci publik $(v "${KUNCI_SSH_PUBLIK:-}")
         cloud-init   Docker Engine + compose plugin (repo resmi Docker), swap 2 GB, chrony (NTP),
                      unattended-upgrades; pengguna $USER_VM masuk grup docker.
                      Tanpa firewall host (alasan di infra/cloud-init.yaml).
 
-Port dari Internet : hanya 80/443 (Caddy). 22 hanya dari IP pemilik.
+Port dari Internet : hanya 80/443 (Caddy). 22 tertutup; VM dikelola lewat Azure Run Command
+                     (RBAC langganan; peran kamu perlu izin runCommands/write), bukan SSH.
 Tertutup dari luar : 5432 (PostgreSQL) dan 8000 (uvicorn): tidak di-publish ke host sama sekali.
 
 Aplikasi (30_deploy.sh)
   repo   : $REPO_URL (cabang $REPO_BRANCH)
+  lewat  : Azure Run Command (rahasia .env.produksi sebagai protected parameter, run command dihapus setelah selesai)
   jalan  : docker compose --env-file .env.produksi -f deploy/compose.prod.yml up -d --build
   alamat : https://$FQDN/  (HTTPS Let's Encrypt otomatis oleh Caddy)
 
@@ -59,7 +62,8 @@ Urutan perintah (dijalankan setelah daftar resource disetujui)
   [opsional] infra/00_budget.sh   (pengawasan biaya langganan lab diurus asprak, jadi tidak wajib;
                                    anggaran RG bersama ikut menghitung biaya kelompok lain kecuali
                                    memakai filter tag, yang hanya akurat setelah resource bertag ada)
-  infra/10_jaringan.sh -> infra/20_vm.sh -> infra/30_deploy.sh
+  infra/10_jaringan.sh -> infra/20_vm.sh -> infra/30_deploy.sh -> infra/35_admin.sh --username <nama>
+  [debug]  infra/15_ssh.sh buka -> ssh -> infra/15_ssh.sh tutup   (22 dari IPv4 kamu /32, sementara)
   [opsional, Fase 7] infra/40_statistik.sh   (lihat bagian FASE 7 di bawah)
   hentikan sementara : infra/90_hentikan.sh      (deallocate; disk dan IP statis tetap ditagih)
   hapus penuh        : infra/99_hapus_semua.sh   (hanya resource bertag; RG tidak dihapus)
@@ -105,7 +109,7 @@ TEKS
 
 # Peringatan parameter yang masih kosong.
 KOSONG=""
-for k in PEMILIK IP_PEMILIK KUNCI_SSH_PUBLIK; do
+for k in PEMILIK KUNCI_SSH_PUBLIK; do
   [ -n "${!k:-}" ] || KOSONG="$KOSONG $k"
 done
 [ -z "$KOSONG" ] || printf '\nParameter wajib yang belum diisi:%s\n' "$KOSONG"

@@ -27,7 +27,7 @@ Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputa
 | Fitur | 17 FR, termasuk akun pengguna, PWA offline, suara | ±13 fitur (W1–W6, P1–P10); tanpa akun pengguna umum, offline, atau suara |
 | AI | Prompting LLM + eval 99 kalimat; **tanpa model yang dilatih** | Model scikit-learn dilatih sendiri, metrik pada test set, siklus latih ulang |
 | Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | 1 VM (batas langganan lab) dalam VNet + NSG, Docker Compose + Caddy; multi-VM + LB, Function, Cosmos DB sebagai rencana |
-| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
+| Jaringan | Caddy + TLS, NSG port 22/80/443 | + SSH tertutup (VM dikelola lewat Run Command), subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
 | Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test |
 | Dokumentasi | Pages, ADR, arsitektur, panduan | Pages, README dengan panduan demo, diagram jaringan, metrik model |
 
@@ -161,14 +161,14 @@ VNet <prefiks>-vnet 10.20.0.0/16
 ```
 
 - Port yang terbuka ke Internet hanya 80/443 (Caddy). PostgreSQL dan uvicorn tidak dipublikasikan ke host, jadi tidak bisa dijangkau dari luar VM.
-- SSH (22) hanya dari IP publik pemilik, dengan kunci SSH dan tanpa password.
+- **Pengelolaan VM tanpa port 22 (keputusan pemilik 4 Des 2026).** Deploy, pembuatan akun Admin, dan pemeriksaan log berjalan lewat Azure Run Command (`az vm run-command`), yang lewat Azure Resource Manager, bukan lewat jaringan ke VM. Akses dikendalikan oleh akun Azure (Entra ID + RBAC langganan lab), bukan oleh IP, jadi pemilik dan asprak bisa mengelola VM dari jaringan mana pun, dan setiap perintah tercatat di Activity Log. Aturan SSH tidak ada secara bawaan; untuk debug interaktif, `infra/15_ssh.sh buka` membuka 22 sementara hanya untuk IP pemanggil/32 (kunci SSH, tanpa password) dan `infra/15_ssh.sh tutup` menghapusnya.
 - uvicorn berjalan dengan `--proxy-headers --forwarded-allow-ips=<IP Caddy di jaringan Docker>`, supaya rate limit membaca IP klien yang asli.
 
 **NSG:**
 
 | NSG | Izinkan | Tolak |
 |---|---|---|
-| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya dari IP publik pemilik/32 (parameter `IP_PEMILIK`) | Semua lainnya (aturan bawaan DenyAllInbound) |
+| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya sementara dari IP pemanggil/32 lewat `infra/15_ssh.sh buka` (bawaan: tidak ada) | Semua lainnya (aturan bawaan DenyAllInbound) |
 
 **Rencana pengembangan (multi-VM, belum di-deploy):**
 
@@ -422,8 +422,8 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [x] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
 - [x] Tabel rencana IP (subnetting) dan diagram topologi
 - [x] Deploy container ke VM; DB hanya di jaringan Docker internal
-- [ ] [placeholder: domain dan HTTPS (Caddy); jika tanpa domain, jelaskan keterbatasannya]
-- **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 (dan 22 dari IP pemilik) tertutup; data bertahan setelah VM di-restart
+- [x] Domain dan HTTPS: label DNS Azure `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` + sertifikat Let's Encrypt otomatis lewat Caddy (diverifikasi 4 Des 2026)
+- **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 tertutup (22 hanya dibuka sementara untuk debug); data bertahan setelah VM di-restart
 
 ### Fase 5: Cek gambar QR
 - [x] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
@@ -447,10 +447,10 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** setiap cek muncul di dashboard setelah agregasi. Terpenuhi 4 Des 2026: satu cek pesan di VM Azure pukul 09.10 UTC, `/statistik` naik dari 1 ke 2 pemeriksaan pukul 09.20 UTC
 
 ### Fase 8: Pengujian dan ketahanan
-- [ ] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)
-- [ ] Load test ke VM (latensi p95, throughput), termasuk efek rate limit
+- [x] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)
+- [x] Load test ke VM (latensi p95, throughput), termasuk efek rate limit. Kapasitas `/cek` belum terukur karena uji dari satu IP
 - [ ] Uji manual alur UI dengan screenshot, termasuk dari HP
-- [ ] Rangkum hasilnya di Pages, dikelompokkan per kualitas: *functional suitability*, *performance efficiency*, *security* (ISO/IEC 25010)
+- [x] Rangkum hasilnya di Pages (`docs/pengujian.md`), dikelompokkan per kualitas: *functional suitability*, *performance efficiency*, *security* (ISO/IEC 25010)
 - **DoD:** hasil uji nyata tercatat di Pages dan CI hijau
 
 ### Fase 9: Dokumentasi
@@ -486,7 +486,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 5. Tempel pesan normal → putusan Normal.
 6. Laporkan pesan, lalu moderasi oleh Admin.
 7. Statistik bertambah.
-8. Di portal Azure: VNet, subnet, NSG (hanya 80/443 terbuka; 22 dari IP pemilik). Tunjukkan port 5432 tidak bisa dijangkau dari luar. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap.
+8. Di portal Azure: VNet, subnet, NSG (hanya 80/443 terbuka; 22 tertutup, VM dikelola lewat Run Command). Tunjukkan port 5432 tidak bisa dijangkau dari luar. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap.
 9. Halaman Tentang Model.
 
 ### Rencana cadangan
