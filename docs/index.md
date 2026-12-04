@@ -15,8 +15,8 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 | Mata kuliah | Senior Project TI, DTETI UGM |
 | Pengembang | Naufal Dzaky, 24/543697/TK/60341 (pengerjaan individu; akun GitHub `Jakiek`) |
 | Kode | <https://github.com/Jakiek/CekDulu> (lisensi MIT) |
-| Aplikasi di Azure | <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (aktif setelah deploy; skrip siap, lihat [Panduan deploy](panduan-deploy.md)) |
-| Tanggal dokumen | 3 Desember 2026 |
+| Aplikasi di Azure | <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (aktif sejak 4 Desember 2026; lihat [Panduan deploy](panduan-deploy.md)) |
+| Tanggal dokumen | 4 Desember 2026 |
 
 ## Isi dokumentasi
 
@@ -76,7 +76,7 @@ Status fitur per 3 Desember 2026 (rincian di [Fitur](fitur.md)):
 | W2 | Cek tautan (DNS, redirect, TLS, umur domain, deteksi APK) | Selesai |
 | W3 | Putusan gabungan dengan penjelasan | Selesai |
 | W4 | Lapor pesan dan moderasi Admin | Selesai |
-| W5 | Deploy di Azure (1 VM) | Sedang dikerjakan |
+| W5 | Deploy di Azure (1 VM) | Selesai: berjalan dan terverifikasi (HTTPS, port DB tertutup, tahan reboot) |
 | W6 | GitHub Actions CI | Sebagian: lint, test, dan build image berjalan; evaluasi model dan push image belum |
 | P1 | Halaman Tentang Model | Selesai |
 | P2 | Dashboard statistik (Azure Function + Cosmos DB) | Belum |
@@ -103,11 +103,11 @@ Sumber: `docs/rancangan/CekDulu_Senpro.md` §11 dan `docs/STATUS.md` (per 3 Dese
 
 | Fase | Isi | Status |
 |---|---|---|
-| 0 | Persiapan (kerangka, CI, compose, Pages, budget alert) | Sebagian: kerangka, CI, dan compose selesai; Pages dan GitHub Project sedang disiapkan; budget alert belum |
+| 0 | Persiapan (kerangka, CI, compose, Pages, budget alert) | Selesai: kerangka, CI, compose, dan Pages; budget alert opsional (diurus asisten praktikum) |
 | 1 | Data dan model | Sebagian: dataset, pipeline, model, dan penjelasan selesai; notebook Colab belum |
 | 2 | Analisis tautan (SSRF, APK) | Selesai |
 | 3 | Aplikasi web inti dan Bagikan | Selesai |
-| 4 | Docker dan deploy ke Azure | Sedang dikerjakan |
+| 4 | Docker dan deploy ke Azure | Selesai (4 Desember 2026) |
 | 5 | Cek gambar QR | Sebagian: kode selesai; uji foto nyata belum |
 | 6 | Laporan, Admin, siklus umpan balik | Selesai |
 | 7 | Function, Cosmos DB, Statistik | Belum |
