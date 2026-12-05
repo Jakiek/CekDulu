@@ -15,7 +15,12 @@ Proyek akhir Senior Project TI, DTETI UGM. Pengembang: Naufal Dzaky, 24/543697/T
 <p align="center">
   <img src="docs/gambar/cek-pesan-hadiah.png" alt="Hasil cek pesan hadiah palsu: putusan Bahaya, saran tindakan, dan alasan" width="45%">
   &nbsp;
-  <img src="docs/gambar/cek-tautan-apk.png" alt="Hasil cek tautan yang mengunduh APK" width="45%">
+  <img src="docs/gambar/cek-tautan-apk-jaringan.png" alt="Hasil cek pesan undangan: tautan dialihkan lalu terdeteksi mengunduh APK lewat header jaringan, putusan Bahaya" width="45%">
+</p>
+<p align="center">
+  <img src="docs/gambar/beranda-hp.png" alt="Beranda CekDulu di layar HP" width="24%">
+  &nbsp;
+  <img src="docs/gambar/qris-hp.png" alt="Hasil pindai QRIS di HP: nama merchant dan kota, dengan pesan untuk mencocokkan toko" width="24%">
 </p>
 
 ---
