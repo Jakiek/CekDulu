@@ -56,3 +56,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.report]
+# CI gagal bila coverage `app/` turun di bawah ambang ini (5 Des 2026: 93%).
+fail_under = 90
