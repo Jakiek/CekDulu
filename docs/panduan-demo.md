@@ -5,7 +5,7 @@ title: Panduan Demo
 
 # Panduan demo
 
-Untuk presentasi Senior Project. Sumber: `docs/rancangan/CekDulu_Senpro.md` §12 (skenario, versi yang sudah diperbarui), `README.md`, `.env.example`, `docker-compose.yml`, `app/tugas/buat_admin.py`, dan `docs/STATUS.md`. [Kembali ke beranda](index.md).
+Untuk presentasi Senior Project. Sumber: `docs/rancangan/CekDulu_Senpro.md` §12 (skenario, versi yang sudah diperbarui), `README.md`, `.env.example`, `docker-compose.yml`, `app/tugas/buat_admin.py`, dan [Progres](progres.md). [Kembali ke beranda](index.md).
 
 Panduan ini **tidak memuat password atau kunci apa pun**. Nilai rahasia dibuat sendiri di mesin lokal dan tidak boleh di-commit.
 

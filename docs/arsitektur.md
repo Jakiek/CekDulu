@@ -172,7 +172,7 @@ Alur: unggah gambar, validasi, baca QR dengan OpenCV, lalu arahkan isinya.
 
 Sumber spesifikasi: EMVCo MPM v1.1 lewat `docs/riset/qris.md`. Rincian khusus QRIS Indonesia masih bersumber sekunder.
 
-Keamanan unggahan (sumber: rancangan §6 dan `docs/STATUS.md`): hanya PNG/JPEG/WebP (dicek dengan Pillow, bukan ekstensi); batas body 2 MiB ditambah 16 KiB kelonggaran multipart; batas piksel 25 MP dan rasio sisi maks 5; dekode di proses pekerja dengan tenggat 5 detik, batas memori, dan antrean (penuh dijawab 503); gambar diproses di memori dan **tidak disimpan**. Beberapa konstanta (jumlah pekerja, antrean, batas memori) belum diukur di VM kecil.
+Keamanan unggahan (sumber: rancangan §6 dan [Progres](progres.md)): hanya PNG/JPEG/WebP (dicek dengan Pillow, bukan ekstensi); batas body 2 MiB ditambah 16 KiB kelonggaran multipart; batas piksel 25 MP dan rasio sisi maks 5; dekode di proses pekerja dengan tenggat 5 detik, batas memori, dan antrean (penuh dijawab 503); gambar diproses di memori dan **tidak disimpan**. Beberapa konstanta (jumlah pekerja, antrean, batas memori) belum diukur di VM kecil.
 
 ## Data dan privasi
 

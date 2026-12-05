@@ -5,7 +5,7 @@ title: Pengujian
 
 # Pengujian
 
-Sumber: folder `tests/`, `tests/beban/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`, `docs/STATUS.md`, dan hasil pytest terakhir. [Kembali ke beranda](index.md).
+Sumber: folder `tests/`, `tests/beban/`, `.github/workflows/ci.yml`, `pyproject.toml`, `README.md`, [Progres](progres.md), dan hasil pytest terakhir. [Kembali ke beranda](index.md).
 
 ## Hasil terakhir
 
@@ -47,7 +47,7 @@ Gambar QR untuk test dibuat dengan library `qrcode` di dalam kode test (bukan be
 
 ## Pengujian menurut ISO/IEC 25010
 
-Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di repo atau catatan uji di `docs/STATUS.md` ("Resource Azure aktif"). Sel hasil hanya memuat angka yang ada di bukti itu.
+Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di repo atau catatan uji di [Progres](progres.md). Sel hasil hanya memuat angka yang ada di bukti itu.
 
 ### 1. Functional suitability
 
@@ -58,8 +58,8 @@ Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di re
 | Functional correctness: praproses dan pipeline model | Test snapshot praproses, pencegahan kebocoran data, test set terpisah, test mutasi pipeline | `tests/ml/` (508) | Lulus |
 | Functional correctness: mutu model | Evaluasi pada test set terkunci 228 pesan (dikunci 2 Des 2026) dan set modus baru 70 pesan | `docs/model.md`, `ml/model/versi/20261203-4fc3f148/metrics.json` | Model aktif: akurasi 0,939, F1 macro 0,922, penipuan tertangkap 62 dari 67. Set modus baru: recall penipuan 0,956 (43 dari 45), akurasi 0,871 |
 | Functional correctness: pembaca QR | Gambar QR buatan generator (bersih dan foto sintetis) | `tests/unit/test_gambar_qr.py`, `tests/integrasi/test_cek_qr.py` | Lulus, kecuali 7 xfail (batas OpenCV, lihat di atas) |
-| Functional appropriateness (uji di lingkungan nyata) | Cek teks dan QR di VM Azure; cek pesan 09.10 UTC muncul di `/statistik` 09.20 UTC (total 1 jadi 2); smoke test Function: tanpa kunci 401, event sah 201, field asing 400, baca 200 | `docs/STATUS.md` | Lulus (dicatat di STATUS) |
-| Cek lewat browser | Penjelajahan manual di browser lokal | `docs/STATUS.md` (Fase 6) | Menemukan 2 bug yang lolos test: penyedia model menerima fungsi `pabrik_sesi` alih-alih sesi (versi aktif tidak terbaca dari DB), dan login Admin 403 karena `Origin: null`. Keduanya diperbaiki dan diberi test regresi |
+| Functional appropriateness (uji di lingkungan nyata) | Cek teks dan QR di VM Azure; cek pesan 09.10 UTC muncul di `/statistik` 09.20 UTC (total 1 jadi 2); smoke test Function: tanpa kunci 401, event sah 201, field asing 400, baca 200 | [Progres](progres.md) | Lulus (dicatat di STATUS) |
+| Cek lewat browser | Penjelajahan manual di browser lokal | [Progres](progres.md) | Menemukan 2 bug yang lolos test: penyedia model menerima fungsi `pabrik_sesi` alih-alih sesi (versi aktif tidak terbaca dari DB), dan login Admin 403 karena `Origin: null`. Keduanya diperbaiki dan diberi test regresi |
 
 **Keterbatasan mutu model** (dari `docs/model.md`):
 
@@ -77,9 +77,9 @@ Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di re
 | Time behaviour (`POST /cek`) | Satu klien, konkurensi 1, pesan tanpa tautan | idem | Dari 283 permintaan, 10 berstatus 200: p50 119,1 ms, p95 318,9 ms (hanya respons 200) |
 | Pembatas laju | Menembak `POST /cek` sampai 429 | idem, `tests/beban/README.md` | 429 pada permintaan ke-11, `Retry-After` 59 detik (batas 10 per 60 detik per IP) |
 | Capacity (kapasitas `/cek`) | Konkurensi 5, 10, 20 | idem | **Belum terukur**: semua permintaan dari satu IP sehingga hampir semuanya 429 (konkurensi 5, 10, dan 20: 100% 429). Itu bukti pembatas bekerja, bukan kapasitas maksimum |
-| Capacity (pekerja QR) | Konstanta pekerja (jumlah, antrean, batas memori) | `docs/STATUS.md` | **Belum** diukur di VM; nilainya ditetapkan eksekutor |
+| Capacity (pekerja QR) | Konstanta pekerja (jumlah, antrean, batas memori) | [Progres](progres.md) | **Belum** diukur di VM; nilainya ditetapkan saat implementasi |
 | Resource utilization | CPU dan memori VM (2 vCPU, 3,8 GiB) saat beban `GET /healthz` dan `GET /` konkurensi 40 (±286–330 req/s), sampel `docker stats` + `top` tiap ±3 detik lewat Run Command, 5 Des 2026 | `tests/beban/hasil-vm-20261205-cpu.json` | Puncak per container (100% = 1 inti): app 54%, Caddy 22%, PostgreSQL 7%. Idle VM terendah 22,7%. Memori terpakai VM maks 981 MB dari 3.905 MB; app maks 205 MiB. `POST /cek` tidak bisa dibebani dari satu IP (rate limit), jadi beban model teks belum terukur. Disk tidak diukur |
-| Pemulihan | VM di-reboot | `docs/STATUS.md` | Hidup lagi 31 detik, data utuh |
+| Pemulihan | VM di-reboot | [Progres](progres.md) | Hidup lagi 31 detik, data utuh |
 
 Catatan: latensi VM mencakup jaringan dari lokasi penguji ke japanwest, bukan hanya waktu server. Angka dibaca apa adanya dari JSON; tidak ada target latensi yang ditetapkan, sehingga tidak ada penilaian lulus/gagal terhadap target.
 
@@ -89,8 +89,8 @@ Catatan: latensi VM mencakup jaringan dari lokasi penguji ke japanwest, bukan ha
 |---|---|---|---|
 | Confidentiality: SSRF | Host yang resolve ke loopback/IP privat, redirect ke alamat internal, DNS rebinding, klien mengabaikan proxy; juga untuk jalur statistik | `tests/keamanan/test_ssrf.py` (163), `test_statistik_ssrf.py` (50) | Lulus |
 | Confidentiality: data pribadi | Penyamaran data pribadi pada laporan dan data latih; token bagikan | `tests/unit/test_privasi.py` (120), `test_privasi_model.py`, `test_bersama_token.py`, `tests/keamanan/test_laporan_keamanan.py` (53) | Lulus |
-| Confidentiality: paparan jaringan | Cek dari luar VM Azure | `docs/STATUS.md` | Port 5432 dan 8000 tertutup |
-| Confidentiality: transport | HTTPS di VM | `docs/STATUS.md` | Sertifikat Let's Encrypt aktif; HTTP dialihkan dengan 308 |
+| Confidentiality: paparan jaringan | Cek dari luar VM Azure | [Progres](progres.md) | Port 5432 dan 8000 tertutup |
+| Confidentiality: transport | HTTPS di VM | [Progres](progres.md) | Sertifikat Let's Encrypt aktif; HTTP dialihkan dengan 308 |
 | Integrity: input dan unggahan | Content-Length bohong, *chunked*, potongan raksasa, batas piksel, tanpa berkas sementara | `tests/keamanan/test_unggahan.py` (38), `tests/unit/test_gambar_qr.py` | Lulus |
 | Integrity: CSRF dan asal request | Cek `Origin` dan token CSRF | `tests/keamanan/test_asal_keamanan.py` (25), `tests/unit/test_keamanan_http.py` | Lulus |
 | Integrity: data statistik | Validasi event Function (field asing, tipe) | `tests/functions/test_validasi.py` (114); smoke test di Azure | Lulus; field asing 400 |
@@ -105,7 +105,7 @@ Test flaky pekerja QR `test_anak_yang_sibuk_ikut_mati_saat_induk_mati_mendadak` 
 
 ## Risiko sisa
 
-Dicatat di `docs/STATUS.md` dan diterima sadar:
+Dicatat juga di [Progres](progres.md) dan diterima sadar:
 
 - Pekerja pembaca QR **bukan sandbox**: berjalan dengan uid yang sama dengan induk.
 - **Gambar jebakan** menahan satu pekerja sampai 5 detik; beberapa IP sekaligus bisa membuat fitur QR 503.
@@ -124,7 +124,7 @@ Berkas: `.github/workflows/ci.yml`. Berjalan pada setiap push dan pada pull requ
 | `uji` | PostgreSQL 17 sebagai service; `pip install -e ".[dev]"`; `ruff check`; `ruff format --check`; `pytest --cov=app --cov-report=term-missing` |
 | `build` | (setelah `uji`) `docker build` untuk memastikan image bisa dibuat |
 
-Status: CI pertama di repo baru hijau pada 3 Desember 2026 (job `uji` dan `build` lulus; `docs/STATUS.md`). Peringatan: `actions/checkout@v4` dan `actions/setup-python@v5` memakai Node.js 20 yang sudah usang.
+Status: CI pertama di repo baru hijau pada 3 Desember 2026 (job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `actions/setup-python@v5` memakai Node.js 20 yang sudah usang.
 
 **Belum ada di CI** (padahal ada di rancangan §10): evaluasi model dengan ambang F1 (`evaluate.py` gagal bila F1 turun), push image ke GHCR, dan **batas minimal coverage** (coverage dilaporkan tetapi tidak ada ambang yang menggagalkan CI).
 

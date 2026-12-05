@@ -53,3 +53,7 @@ handoff/
 # Infra Azure: parameter pribadi (IP, email, langganan) dan penanda budget yang sudah dipasang.
 infra/parameter.env
 infra/.budget_ok
+
+# Catatan kerja internal dan bahan latihan kuis: hanya lokal
+docs/STATUS.md
+docs/catatan-belajar.md

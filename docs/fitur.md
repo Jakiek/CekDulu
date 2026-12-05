@@ -5,7 +5,7 @@ title: Fitur
 
 # Fitur
 
-Sumber: `docs/rancangan/CekDulu_Senpro.md` §2, §5 sampai §7, §9; `docs/desain-ui.md`; `docs/STATUS.md`. Status per 3 Desember 2026. [Kembali ke beranda](index.md).
+Sumber: `docs/rancangan/CekDulu_Senpro.md` §2, §5 sampai §7, §9; `docs/desain-ui.md`; [Progres](progres.md). Status per 3 Desember 2026. [Kembali ke beranda](index.md).
 
 ## Kebutuhan fungsional
 
