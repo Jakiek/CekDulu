@@ -27,6 +27,7 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 | [ERD](erd.md) | Skema PostgreSQL sesuai kode (`app/models/tabel.py`) |
 | [Model AI](model.md) | Dataset dan lisensi, algoritma, metrik, keterbatasan, siklus umpan balik |
 | [Pengujian](pengujian.md) | Jenis test, hasil terakhir, CI, dan yang belum diuji |
+| [Uji pengguna](uji-pengguna.md) | Protokol uji kegunaan 3–5 peserta, tugas, SUS, etika; hasil belum ada |
 | [Progres](progres.md) | Hasil verifikasi di Azure, bug di luar test otomatis, keputusan desain, risiko |
 | [Slide responsi (PDF)](slide-responsi.pdf) | 19 slide: masalah, solusi, AI, jaringan, cloud, pengujian, keterbatasan (8 Des 2026) |
 | [Panduan demo](panduan-demo.md) | Langkah menjalankan lokal dan skenario demo |
@@ -51,7 +52,7 @@ Sumber: `docs/rancangan/CekDulu_Senpro.md` §1.
 - **Utama:** mahasiswa dan keluarganya. Orang tua sering menjadi sasaran, dan anak sering menjadi tempat bertanya. Fitur Bagikan dirancang untuk alur ini.
 - **Sekunder:** Admin yang memoderasi laporan.
 
-Belum ada uji pengguna. Gambaran pengguna ini berasal dari rancangan, bukan dari wawancara atau survei.
+Uji pengguna belum dijalankan; protokolnya ada di [Uji pengguna](uji-pengguna.md). Gambaran pengguna ini berasal dari rancangan, bukan dari wawancara atau survei.
 
 ## Pesaing
 
@@ -139,7 +140,7 @@ Sumber: `docs/rancangan/CekDulu_Senpro.md` §11 dan [Progres](progres.md).
 ## Keterbatasan yang perlu dibaca
 
 - Azure belum di-deploy. Topologi yang akan dipakai ada di [Arsitektur](arsitektur.md).
-- Tidak ada uji pengguna, dan foto QR nyata dari HP belum diuji.
+- Uji pengguna belum dijalankan (protokol sudah ada), dan foto QR nyata dari HP belum diuji.
 - Model keliru menganggap sebagian pesan sah sebagai penipuan (lihat [Model AI](model.md)).
 - "Tidak terdeteksi APK" tidak sama dengan aman: server penipu bisa menyamarkan header atau memberi respons berbeda untuk bot.
 - Hasil CekDulu adalah bantuan, bukan kepastian.

@@ -134,7 +134,7 @@ Status: CI pertama di repo baru hijau pada 3 Desember 2026 (job `uji` dan `build
 
 - **Foto QR nyata dari HP.** Semua test QR memakai gambar buatan generator; uji 10 sampai 20 foto nyata belum dilakukan (butuh pemilik).
 - **Uji manual dari HP lewat data seluler.** Belum dilakukan.
-- **Uji pengguna.** Belum ada; tidak ada wawancara atau survei.
+- **Uji pengguna.** Belum dijalankan. Protokolnya (tugas, waktu, pemahaman hasil, SUS, etika) ada di [Uji pengguna](uji-pengguna.md).
 - **Kapasitas dan beban.** Kapasitas `/cek` di VM belum terukur (satu IP kena pembatas), begitu juga pemakaian CPU/memori dan konstanta pekerja QR di VM kecil.
 - **Dua VM sungguhan.** Kode disiapkan untuk multi-VM, tetapi tidak pernah dijalankan dengan dua VM.
 - **Pratinjau WhatsApp.** Format `wa.me` dan kartu Open Graph di WA belum diverifikasi.
