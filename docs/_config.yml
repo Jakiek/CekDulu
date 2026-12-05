@@ -17,4 +17,7 @@ header_pages:
   - erd.md
   - model.md
   - pengujian.md
+  - uji-pengguna.md
+  - progres.md
   - panduan-demo.md
+  - panduan-deploy.md
