@@ -15,13 +15,17 @@ Panduan ini **tidak memuat password atau kunci apa pun**. Nilai rahasia dibuat s
 |---|---|
 | Aplikasi lokal (docker-compose) | Siap |
 | Aplikasi di Azure | **Siap.** <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com> (deploy 4 Desember 2026, terverifikasi: HTTPS, port DB tertutup, tahan reboot) |
-| Tautan demo APK (milik sendiri, hanya mengirim header) | **Belum ada.** [placeholder: tautan demo APK] |
+| Tautan demo APK (milik sendiri, hanya mengirim header) | **Siap setelah deploy dengan `DEMO_MODE=1`** (kode sudah ada, belum di-deploy): `https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan` |
 | QR cetak | Belum dicetak |
 | Video cadangan | Belum direkam |
 | Versi PDF panduan ini untuk HP | `presentasi/CekDulu_Panduan_Demo.pdf` (tidak di-commit) |
 | Halaman Statistik | Ada di Azure (Fase 7): Azure Function + Cosmos DB serverless, agregasi tiap 10 menit; DoD terbukti 4 Des 2026 |
 
-Catatan tautan demo APK: pelindung SSRF menolak alamat lokal, jadi aplikasi **tidak bisa** memeriksa server di `localhost` atau jaringan privat. Tautan demo harus berupa alamat publik. Endpoint itu hanya boleh mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong; jangan pernah memakai APK sungguhan.
+Catatan tautan demo APK: pelindung SSRF menolak alamat lokal, jadi aplikasi **tidak bisa** memeriksa server di `localhost` atau jaringan privat. Tautan demo harus berupa alamat publik, dan pelindung SSRF tidak punya pengecualian untuk tautan ini. Karena itu demo APK dijalankan di Azure: aplikasi memeriksa alamat publiknya sendiri.
+
+- `https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan` dialihkan (302) ke `/demo/undangan.apk`. Alamat kedua hanya mengirim header `Content-Type: application/vnd.android.package-archive` dan `Content-Disposition: attachment; filename="undangan.apk"` dengan isi kosong; tidak ada APK sungguhan, dan jangan pernah memakai APK sungguhan.
+- Kedua alamat hanya aktif bila `DEMO_MODE=1` di `.env.produksi` (lihat [Panduan deploy](panduan-deploy.md)); tanpa itu hasilnya 404. Nyalakan menjelang demo, matikan sesudahnya.
+- Demo berjalan lewat share screen Zoom, jadi QR diunggah dari berkas gambar, bukan difoto dengan kamera.
 
 ## Menjalankan di lokal
 
@@ -81,7 +85,7 @@ Hasil di kolom terakhir adalah hasil sungguhan di aplikasi Azure pada 4 Desember
 | # | Pesan | Yang diharapkan | Hasil di Azure |
 |---|---|---|---|
 | A | `Selamat! Nomor Anda terpilih mendapat hadiah Rp50.000.000 dari program undian. Segera transfer biaya admin Rp500.000 ke rekening 1234567890 lalu hubungi 0812-0000-1111.` | Penipuan; kata pemicu seperti hadiah dan transfer | Bahaya, penipuan 98% |
-| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di [placeholder: tautan demo APK] (file undangan.apk)` | Bahaya; tautan berakhir di unduhan APK | Belum bisa dicoba (tautan demo belum ada) |
+| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan (file undangan.apk)` | Bahaya; tautan dialihkan lalu berakhir di unduhan APK | Belum dicoba di Azure; coba di H-1 setelah deploy dengan `DEMO_MODE=1` |
 | C | `Paket kamu tertahan. Pasang aplikasi kurir.apk dari link yang kami kirim untuk melihat foto paket.` | Bahaya lewat aturan teks: pesan yang menyebut file `.apk` minimal Bahaya, bahkan tanpa tautan | Bahaya, penipuan 87% |
 | D | `Besok rapat kelompok jam 10 di perpustakaan ya. Jangan lupa bawa laptop.` | Normal / Aman | Aman, pesan biasa 97% |
 | E | `Diskon 30% semua menu akhir pekan ini di kafe kami. Tunjukkan pesan ini ke kasir.` | Promo | Aman, promosi 96% |
@@ -90,7 +94,7 @@ Hasil di kolom terakhir adalah hasil sungguhan di aplikasi Azure pada 4 Desember
 
 **Jangan pakai sebagai contoh pesan aman:** `Cek info beasiswa di https://ugm.ac.id ya` keliru dinilai Bahaya (penipuan 76%). Ini contoh nyata keterbatasan model (7 dari 25 pesan sah keliru); pakai hanya bila ditanya soal keterbatasan.
 
-Pesan B bergantung pada tautan demo APK yang **belum ada**. Selama tautan itu belum ada, pakai pesan C untuk skenario APK.
+Pesan B bergantung pada tautan demo APK, yang aktif hanya setelah deploy dengan `DEMO_MODE=1`. Jika tautan itu belum aktif atau tidak bisa dijangkau dari server, pakai pesan C untuk skenario APK.
 
 ### Gambar QR
 
@@ -100,8 +104,8 @@ Gambar QR dibuat sebelum demo (dan dicetak untuk diperagakan). Jalankan dari fol
 # QRIS dummy (CRC benar)
 docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "qrcode[pil]" && python -c "import qrcode; qrcode.make(\"00020101021126370014ID.CO.QRIS.WWW0115ID12345678901235204581253033605802ID5920Warung Contoh Fiktif6010Yogyakarta6304AFE1\").save(\"qr-qris.png\")"'
 
-# QR tautan demo APK (isi alamat setelah tautan demo ada)
-docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "qrcode[pil]" && python -c "import qrcode; qrcode.make(\"ALAMAT-DEMO-APK\").save(\"qr-apk.png\")"'
+# QR tautan demo APK
+docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "qrcode[pil]" && python -c "import qrcode; qrcode.make(\"https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan\").save(\"qr-apk.png\")"'
 ```
 
 - `qr-qris.png`: QRIS **dummy** dengan CRC yang benar. Payload-nya:
@@ -109,17 +113,17 @@ docker run --rm -v "$PWD":/out -w /out python:3.12-slim sh -c 'pip install -q "q
   `00020101021126370014ID.CO.QRIS.WWW0115ID12345678901235204581253033605802ID5920Warung Contoh Fiktif6010Yogyakarta6304AFE1`
 
   Parser aplikasi (`app/services/qris.py`) sudah dicoba pada payload ini: merchant "Warung Contoh Fiktif", kota "Yogyakarta", CRC valid. Semua datanya fiktif.
-- `qr-apk.png`: ganti `ALAMAT-DEMO-APK` dengan alamat publik demo APK. Selama alamat itu [placeholder: tautan demo APK] belum ada, QR ini tidak bisa didemokan.
+- `qr-apk.png`: berisi `https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan`. QR ini hanya bisa didemokan setelah aplikasi di-deploy dengan `DEMO_MODE=1`.
 
-Foto QR cetak dari HP **belum pernah diuji** dengan foto nyata. Uji di H-1 pada cahaya ruangan presentasi, dan siapkan gambar QR dari berkas sebagai cadangan.
+Foto QR cetak dari HP **belum pernah diuji** dengan foto nyata. Karena demo lewat share screen Zoom, QR diunggah dari berkas gambar (bukan difoto dengan kamera); QR cetak hanya pelengkap.
 
 ## Skenario (sekitar 8 sampai 10 menit)
 
 Urutannya mengikuti rancangan §12, disesuaikan dengan fitur yang sudah ada.
 
 1. **Pesan hadiah palsu.** Tempel pesan A di tab Pesan/Tautan, tekan "Cek sekarang". Tunjukkan urutan hasil: kartu putusan, apa yang sebaiknya dilakukan, alasan, kata yang memicu. Buka "Detail teknis tautan" bila ada tautan.
-2. **Pesan dengan `.apk` menjadi Bahaya.** Tempel pesan C (atau B bila tautan demo sudah ada). Jelaskan dua lapis: aturan teks (menyebut `.apk` minimal Bahaya) dan deteksi di jaringan (HEAD/GET stream, hanya header, file tidak diunduh). Sebutkan keterbatasannya: server penipu bisa menyamarkan header (*cloaking*), jadi "tidak terdeteksi" tidak sama dengan aman.
-3. **Cek QR.** Buka tab Gambar QR, unggah `qr-apk.png` (bila sudah ada): tautan terbaca lalu masuk analisis yang sama. Lalu unggah `qr-qris.png`: nama merchant dan kota tampil dengan pesan agar pengguna mencocokkannya. Jelaskan bahwa aplikasi **tidak bisa memastikan merchant asli**, hanya menampilkan nama dan memeriksa CRC.
+2. **Pesan dengan `.apk` menjadi Bahaya.** Tempel pesan B (tautan demo APK, bila sudah aktif) atau pesan C. Jelaskan dua lapis: aturan teks (menyebut `.apk` minimal Bahaya) dan deteksi di jaringan (HEAD/GET stream, hanya header, file tidak diunduh). Sebutkan keterbatasannya: server penipu bisa menyamarkan header (*cloaking*), jadi "tidak terdeteksi" tidak sama dengan aman.
+3. **Cek QR.** Buka tab Gambar QR, unggah `qr-apk.png` dari berkas (bila tautan demo sudah aktif): tautan terbaca lalu masuk analisis yang sama. Lalu unggah `qr-qris.png`: nama merchant dan kota tampil dengan pesan agar pengguna mencocokkannya. Jelaskan bahwa aplikasi **tidak bisa memastikan merchant asli**, hanya menampilkan nama dan memeriksa CRC.
 4. **Bagikan ke keluarga.** Tekan "Bagikan ke keluarga" di halaman hasil, lalu buka tautan `/h/<token>` di HP kedua atau tab baru. Tunjukkan bahwa teks pesan tidak ikut dibagikan. Jelaskan: token acak 128 bit, yang disimpan hash-nya, berlaku 7 hari, disimpan di PostgreSQL. Di Azure, tautan ini bisa dibuka dari HP lewat data seluler.
 5. **Pesan normal.** Tempel pesan D, putusan Aman.
 6. **Laporkan.** Dari hasil, tekan "Laporkan", tempel ulang pesan, pilih jenis, centang persetujuan. Tunjukkan teks yang tersimpan sudah disamarkan (nomor HP, angka).
@@ -145,7 +149,7 @@ Urutannya mengikuti rancangan §12, disesuaikan dengan fitur yang sudah ada.
 
 - Jalankan seluruh skenario sekali dari awal sampai akhir dan catat hasil tiap pesan.
 - Cek `/healthz` dan satu cek dari HP.
-- Siapkan: pesan A, C, D, E, gambar QRIS dummy, QR APK (bila tautan demo sudah ada), dan akun Admin.
+- Siapkan: pesan A, C, D, E, gambar QRIS dummy, QR APK (bila tautan demo sudah aktif), dan akun Admin.
 - Buat video dan screenshot cadangan.
 - Pastikan versi model aktif adalah `20261203-4fc3f148` (sudah dicek 4 Desember).
 - Hasil pesan A, C, D, E, F dan QRIS dummy sudah dicoba di Azure pada 4 Desember (tabel di atas).

@@ -11,3 +11,12 @@ def database_url() -> str:
     if url.startswith("postgresql://"):
         url = "postgresql+psycopg://" + url.removeprefix("postgresql://")
     return url
+
+
+def demo_aktif() -> bool:
+    """True hanya bila ``DEMO_MODE=1`` persis; nilai lain (kosong, ``0``, ``true``) berarti mati.
+
+    Dibaca saat startup oleh ``app.main.pasang_rute_demo``: route demo tidak terdaftar sama
+    sekali bila mati. Mengubah nilainya butuh restart aplikasi.
+    """
+    return os.environ.get("DEMO_MODE", "") == "1"

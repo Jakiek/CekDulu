@@ -139,6 +139,8 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 | `BASE_URL_PUBLIK` | `https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` |
 | `KUNCI_SESI_ADMIN` | hasil perintah `python3 -c ...` di atas |
 
+Untuk demo tautan APK, ubah `DEMO_MODE=0` menjadi `DEMO_MODE=1` di `.env.produksi` lalu jalankan `infra/30_deploy.sh`; kembalikan ke `0` dan deploy ulang sesudah demo (panduan di [Panduan demo](panduan-demo.md)).
+
 ### Langkah 3. Lihat rencana dan setujui (tanpa membuat apa pun)
 
 ```bash
