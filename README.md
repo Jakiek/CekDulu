@@ -299,5 +299,6 @@ Belum dilakukan: uji foto QR nyata, uji pengguna, evaluasi model di CI, uji dua 
 - Aplikasi: <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/>
 - Dokumentasi (Pages): <https://jakiek.github.io/CekDulu/>
 - [Panduan deploy](docs/panduan-deploy.md) dan [panduan demo](docs/panduan-demo.md)
+- [Slide responsi (PDF)](docs/slide-responsi.pdf)
 - [Rancangan teknis](docs/rancangan/CekDulu_Senpro.md), [arsitektur](docs/arsitektur.md), [model AI](docs/model.md), [pengujian](docs/pengujian.md)
 - Lisensi: MIT, lihat [LICENSE](LICENSE).

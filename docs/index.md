@@ -28,6 +28,7 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 | [Model AI](model.md) | Dataset dan lisensi, algoritma, metrik, keterbatasan, siklus umpan balik |
 | [Pengujian](pengujian.md) | Jenis test, hasil terakhir, CI, dan yang belum diuji |
 | [Progres](progres.md) | Hasil verifikasi di Azure, bug di luar test otomatis, keputusan desain, risiko |
+| [Slide responsi (PDF)](slide-responsi.pdf) | 19 slide: masalah, solusi, AI, jaringan, cloud, pengujian, keterbatasan (8 Des 2026) |
 | [Panduan demo](panduan-demo.md) | Langkah menjalankan lokal dan skenario demo |
 | [Panduan deploy](panduan-deploy.md) | Deploy Azure 1 VM dari nol (skenario utama) dan cadangan Vercel |
 
