@@ -331,8 +331,8 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | `hasil_bersama` (baru) | `id`, `token_hash` UNIQUE, `pemeriksaan_id` FK CASCADE, `ringkasan` jsonb, `dibuat_pada`, `kedaluwarsa_pada`, `jumlah_dibuka` |
 | `laporan` | `id`, `teks_tersamarkan`, `label_usulan`, `status` ('menunggu','disetujui','ditolak'), `persetujuan` bool CHECK = true, `dimoderasi_oleh` FK admin, `waktu` |
 | `data_latih_tambahan` | `id`, `laporan_id` FK, `teks`, `label`, `dipakai_di_versi` FK |
-| `versi_model` | `id`, `nama`, `algoritma`, `f1_macro`, `recall_penipuan`, `jumlah_data`, `dilatih_pada`, `aktif` bool (UNIQUE parsial: hanya satu yang aktif) |
-| `artikel_edukasi` | `id`, `judul`, `modus`, `isi`, `diterbitkan` |
+| `versi_model` | `id`, `nama` (UNIQUE, migrasi 0004), `algoritma`, `f1_macro`, `recall_penipuan`, `jumlah_data`, `dilatih_pada`, `aktif` bool (UNIQUE parsial: hanya satu yang aktif) |
+| `artikel_edukasi` | `id`, `judul`, `modus` (UNIQUE, migrasi 0003), `isi`, `diterbitkan` |
 
 Hasil bersama yang kedaluwarsa dihapus oleh perintah harian `python -m app.tugas.bersihkan` (cron di VM web; aman dijalankan dua kali karena hanya DELETE berdasarkan tanggal).
 
@@ -360,7 +360,9 @@ Hasil bersama yang kedaluwarsa dihapus oleh perintah harian `python -m app.tugas
 
 Halaman harus nyaman di HP karena tab Gambar QR dan Hasil bersama banyak dibuka dari HP.
 
-**Disclaimer di setiap hasil:** "Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK." [placeholder: kanal pelaporan resmi yang terbaru]
+**Disclaimer di setiap hasil:** "Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK."
+
+**Footer di semua halaman (disetujui pemilik 5 Des 2026):** "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157." Kanal diambil dari `docs/riset/kanal-pelaporan.md` (baris 1 dan 2).
 
 ---
 
@@ -464,7 +466,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [ ] Video cadangan
 - [ ] Slide: masalah dan data, pesaing, solusi, arsitektur jaringan, cloud, AI, pengujian, keterbatasan
 - [ ] Latihan pertanyaan di §12
-- [ ] [placeholder: format dan tanggal responsi; deploy final di akun departemen]
+- [ ] Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom (info pemilik 5 Des 2026). [placeholder: deploy final di akun departemen]
 
 ### Fase 11: Setelah responsi
 - [ ] Langkah penutupan: hapus resource Azure yang tidak lagi dipakai (`Modul 4 hlm. 12–13`)
@@ -476,7 +478,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Persiapan H-1
 - Nyalakan VM, cek `/healthz`, jalankan satu cek dari HP.
 - Siapkan: SMS hadiah palsu, pesan normal, pesan "undangan pernikahan" dengan tautan demo APK, **QR cetak** berisi tautan demo APK, dan QR QRIS dummy.
-- **Tautan demo APK** harus milikmu sendiri dan tidak berbahaya: endpoint publik yang hanya mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong. Jangan pernah memakai APK sungguhan. [placeholder: tempatnya, mis. route khusus yang aktif hanya saat `DEMO_MODE=1`, atau layanan uji header publik]
+- **Tautan demo APK** harus milikmu sendiri dan tidak berbahaya: endpoint publik yang hanya mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong. Jangan pernah memakai APK sungguhan. **Keputusan pemilik 5 Des 2026:** route di aplikasi sendiri, `/demo/undangan` (redirect 302) → `/demo/undangan.apk` (200, `Content-Type: application/vnd.android.package-archive`, isi kosong), hanya aktif bila `DEMO_MODE=1`; tanpa itu 404.
 
 ### Skenario (±8–10 menit)
 1. Tempel SMS hadiah palsu → putusan, kata pemicu, kartu tautan.
@@ -524,15 +526,12 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [placeholder: data modus terbanyak dari rilis resmi IASC; data kasus APK dan QRIS palsu]
 - [placeholder: ketersediaan RDAP untuk domain .id; syarat API key Google Safe Browsing]
 - ~~Spesifikasi QRIS (tag merchant, kota, CRC)~~: terjawab 3 Des 2026 dari EMVCo MPM v1.1 (`docs/riset/qris.md`); rincian khusus QRIS Indonesia masih sekunder
-- [placeholder: endpoint demo APK yang aman]
 - [placeholder: format `wa.me/?text=` dan pratinjau Open Graph di WA]
 - [placeholder: akurasi baca QR dari foto HP nyata]
 - [placeholder: domain untuk HTTPS]
 - [placeholder: target metrik model (ditentukan setelah eksperimen)]
-- [placeholder: kanal pelaporan resmi terbaru untuk disclaimer]
 - [placeholder: NIU untuk nama branch]
 - [placeholder: aturan mata kuliah tentang penggunaan AI]
-- [placeholder: format dan tanggal responsi]
 - [placeholder: bobot rubrik yang totalnya 125%]
 
 ---

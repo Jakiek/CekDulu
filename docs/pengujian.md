@@ -78,7 +78,7 @@ Tiga karakteristik yang dipilih rancangan §11 Fase 8. Bukti berupa berkas di re
 | Pembatas laju | Menembak `POST /cek` sampai 429 | idem, `tests/beban/README.md` | 429 pada permintaan ke-11, `Retry-After` 59 detik (batas 10 per 60 detik per IP) |
 | Capacity (kapasitas `/cek`) | Konkurensi 5, 10, 20 | idem | **Belum terukur**: semua permintaan dari satu IP sehingga hampir semuanya 429 (konkurensi 5, 10, dan 20: 100% 429). Itu bukti pembatas bekerja, bukan kapasitas maksimum |
 | Capacity (pekerja QR) | Konstanta pekerja (jumlah, antrean, batas memori) | `docs/STATUS.md` | **Belum** diukur di VM; nilainya ditetapkan eksekutor |
-| Resource utilization | CPU, memori, disk di VM saat beban | -- | **Belum** diukur: [placeholder: angka CPU/memori VM] |
+| Resource utilization | CPU dan memori VM (2 vCPU, 3,8 GiB) saat beban `GET /healthz` dan `GET /` konkurensi 40 (±286–330 req/s), sampel `docker stats` + `top` tiap ±3 detik lewat Run Command, 5 Des 2026 | `tests/beban/hasil-vm-20261205-cpu.json` | Puncak per container (100% = 1 inti): app 54%, Caddy 22%, PostgreSQL 7%. Idle VM terendah 22,7%. Memori terpakai VM maks 981 MB dari 3.905 MB; app maks 205 MiB. `POST /cek` tidak bisa dibebani dari satu IP (rate limit), jadi beban model teks belum terukur. Disk tidak diukur |
 | Pemulihan | VM di-reboot | `docs/STATUS.md` | Hidup lagi 31 detik, data utuh |
 
 Catatan: latensi VM mencakup jaringan dari lokasi penguji ke japanwest, bukan hanya waktu server. Angka dibaca apa adanya dari JSON; tidak ada target latensi yang ditetapkan, sehingga tidak ada penilaian lulus/gagal terhadap target.
