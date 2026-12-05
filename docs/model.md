@@ -5,7 +5,7 @@ title: Model AI
 
 # Model AI
 
-Sumber angka: `ml/model/versi/20261202-f389b07b/metrics.json` (model pertama), `ml/model/versi/20261203-4fc3f148/metrics.json` (model kedua, versi aktif), `ml/data/pembagian.json`, `ml/data/uji_terpisah.json`, `ml/data/LISENSI.md`, `ml/README.md`, `docs/STATUS.md`. Angka dibulatkan dari berkas itu dan dilaporkan apa adanya. Target metrik **belum ditetapkan**. [Kembali ke beranda](index.md).
+Sumber angka: `ml/model/versi/20261202-f389b07b/metrics.json` (model pertama), `ml/model/versi/20261203-4fc3f148/metrics.json` (model kedua, versi aktif), `ml/data/pembagian.json`, `ml/data/uji_terpisah.json`, `ml/data/LISENSI.md`, `ml/README.md`, [Progres](progres.md). Angka dibulatkan dari berkas itu dan dilaporkan apa adanya. Target metrik **belum ditetapkan**. [Kembali ke beranda](index.md).
 
 ## Dataset dan lisensi
 
@@ -81,7 +81,7 @@ Pada test set 2018, model kedua **sedikit lebih rendah** (F1 macro turun 0,013):
 
 Model kedua pada set ini: F1 macro 0,839; matriks [10, 5, 0], [1, 43, 1], [0, 2, 8]. Kelompok APK (kurir, undangan, tagihan), investasi, lowongan, dan QRIS palsu terdeteksi semua; judi online 5 dari 6; APK lain 1 dari 2.
 
-Angka model pertama pada set ini hanya tercatat di `docs/STATUS.md`, tidak di berkas yang bisa dibaca mesin. Set ini dievaluasi 2 kali (`ml/data/uji_terpisah.json`), satu kali di antaranya untuk model pertama sebagai pembanding.
+Angka model pertama pada set ini (recall penipuan 0,356, 16 dari 45; akurasi 0,457) hanya tercatat di dokumen ini, tidak di berkas yang bisa dibaca mesin. Set ini dievaluasi 2 kali (`ml/data/uji_terpisah.json`), satu kali di antaranya untuk model pertama sebagai pembanding.
 
 **Keputusan memakai model kedua:** keputusan pemilik 3 Desember 2026, sebagai pengecualian sadar atas aturan "aktifkan hanya jika tidak lebih buruk". F1 test 2018 turun, tetapi penipuan yang tertangkap tetap 62 dari 67, dan recall modus baru naik dari 0,356 ke 0,956.
 

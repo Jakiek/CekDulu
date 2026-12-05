@@ -195,6 +195,6 @@ Migrasi berjalan otomatis saat container `app` menyala (`alembic upgrade head` d
 | `artikel_edukasi.isi` | tidak dijelaskan | string JSON berstruktur |
 | Indeks | tidak disebut | `pemeriksaan.sesi_hash`, `hasil_url.pemeriksaan_id`, `hasil_qr.pemeriksaan_id`, `hasil_bersama.pemeriksaan_id`, `hasil_bersama.kedaluwarsa_pada` |
 
-`docs/STATUS.md` mencatat bahwa pencantuman UNIQUE `versi_model.nama` dan `artikel_edukasi.modus` di §8 masih menunggu keputusan pemilik.
+UNIQUE `versi_model.nama` (migrasi 0004) dan `artikel_edukasi.modus` (migrasi 0003) sudah dicantumkan di rancangan §8.
 
 Tabel di §8 sendiri (nama tabel dan kolom utama) cocok dengan kode.

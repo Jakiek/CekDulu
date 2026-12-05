@@ -27,6 +27,7 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 | [ERD](erd.md) | Skema PostgreSQL sesuai kode (`app/models/tabel.py`) |
 | [Model AI](model.md) | Dataset dan lisensi, algoritma, metrik, keterbatasan, siklus umpan balik |
 | [Pengujian](pengujian.md) | Jenis test, hasil terakhir, CI, dan yang belum diuji |
+| [Progres](progres.md) | Hasil verifikasi di Azure, bug di luar test otomatis, keputusan desain, risiko |
 | [Panduan demo](panduan-demo.md) | Langkah menjalankan lokal dan skenario demo |
 | [Panduan deploy](panduan-deploy.md) | Deploy Azure 1 VM dari nol (skenario utama) dan cadangan Vercel |
 
@@ -89,7 +90,7 @@ Status fitur per 3 Desember 2026 (rincian di [Fitur](fitur.md)):
 | P9 | Cek gambar QR (URL, QRIS) | Selesai di kode; belum diuji dengan foto QR nyata dari HP |
 | P10 | Bagikan ke keluarga | Selesai |
 
-Sumber: `docs/rancangan/CekDulu_Senpro.md` §2 dan §11, `docs/STATUS.md`.
+Sumber: `docs/rancangan/CekDulu_Senpro.md` §2 dan §11, [Progres](progres.md).
 
 ## Metodologi: Kanban/Scrumban
 
@@ -117,7 +118,7 @@ Tanggal diambil dari riwayat commit di repo, bukan perkiraan. ■ = dikerjakan, 
 
 ## Status per fase
 
-Sumber: `docs/rancangan/CekDulu_Senpro.md` §11 dan `docs/STATUS.md` (per 3 Desember 2026).
+Sumber: `docs/rancangan/CekDulu_Senpro.md` §11 dan [Progres](progres.md).
 
 | Fase | Isi | Status |
 |---|---|---|

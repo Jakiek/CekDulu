@@ -39,6 +39,6 @@ def test_kedua_versi_memakai_test_set_terkunci_yang_sama():
     assert pertama.hash_test_set and pertama.hash_test_set == kedua.hash_test_set
     banding = bandingkan(kedua, pertama)
     assert banding.sebanding
-    # Fakta yang dicatat STATUS.md: versi kedua sedikit lebih rendah di F1 macro test set
-    # (pengecualian sadar pemilik), jadi mengaktifkannya dari versi pertama butuh konfirmasi.
+    # Fakta di docs/model.md: versi kedua sedikit lebih rendah di F1 macro test set
+    # (pengecualian yang disengaja), jadi mengaktifkannya dari versi pertama butuh konfirmasi.
     assert banding.lebih_buruk and banding.perlu_konfirmasi

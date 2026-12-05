@@ -60,7 +60,7 @@ Target metrik **sengaja belum ditetapkan** (rancangan §4: tidak menjanjikan ang
 | Pembatas laju bekerja | `POST /cek` 10 per 60 detik per IP | Permintaan ke-11 dari satu IP menerima 429 dengan `Retry-After: 59` | `tests/beban/hasil-vm-20261204.json` |
 | Kapasitas maksimum VM | Belum ditetapkan | **Belum diukur.** Semua klien uji berasal dari satu IP, jadi 429 pada beban tinggi menunjukkan pembatas, bukan kapasitas | `tests/beban/README.md` |
 | Kualitas kode | CI hijau | 2.546 test lulus, 7 xfail disengaja, 5 skip (4 Des 2026, di container Python 3.12 dengan PostgreSQL 17) | hasil `pytest`, [docs/pengujian.md](docs/pengujian.md) |
-| Baca QR dari foto HP | Belum ditetapkan | **Belum diukur.** Test memakai gambar buatan generator; uji foto nyata belum dilakukan | `docs/STATUS.md` |
+| Baca QR dari foto HP | Belum ditetapkan | **Belum diukur.** Test memakai gambar buatan generator; uji foto nyata belum dilakukan | [docs/progres.md](docs/progres.md) |
 | Uji pengguna | Belum ditetapkan | **Belum ada** | [docs/pengujian.md](docs/pengujian.md) |
 
 Peringatan jujur: test set utama berasal dari dataset 2018 dan sudah dievaluasi 3 kali; 9 dari 228 pesannya mirip data latih (kosinus TF-IDF karakter 0,9 atau lebih), jadi metrik di atas bisa sedikit optimistis ([docs/model.md](docs/model.md)).
