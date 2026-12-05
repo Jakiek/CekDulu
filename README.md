@@ -275,21 +275,21 @@ docs/         GitHub Pages: fitur, arsitektur, ERD, model, pengujian, panduan de
 
 ## 11. Status dan rencana
 
-Berdasarkan [rancangan §11](docs/rancangan/CekDulu_Senpro.md) per 4 Des 2026:
+Berdasarkan [rancangan §11](docs/rancangan/CekDulu_Senpro.md) dan [GitHub Project](https://github.com/users/Jakiek/projects/1) per 5 Des 2026:
 
 | Fase | Status |
 |---|---|
-| 0 Persiapan | Hampir selesai; GitHub Project belum dibuat |
+| 0 Persiapan | Selesai; budget alert sengaja tidak dibuat (biaya langganan lab diawasi asprak) |
 | 1 Data dan model | Selesai |
 | 2 Analisis tautan | Selesai |
 | 3 Aplikasi web inti | Selesai |
-| 4 Docker dan deploy Azure | Selesai untuk 1 VM; keterangan domain dan HTTPS di rancangan belum dicentang |
+| 4 Docker dan deploy Azure | Selesai untuk 1 VM, dengan HTTPS dan port 22 tertutup (VM dikelola lewat Run Command) |
 | 5 Cek gambar QR | Selesai; belum diuji dengan foto QR nyata dari HP |
 | 6 Laporan, Admin, umpan balik | Selesai |
 | 7 Function, Cosmos DB, Statistik | Selesai, DoD terbukti di Azure |
-| 8 Pengujian dan ketahanan | Sebagian: test otomatis, load test ke VM, dan laporan per kualitas ISO/IEC 25010 ([docs/pengujian.md](docs/pengujian.md)) selesai; uji manual dengan screenshot dan uji dari HP belum |
-| 9 Dokumentasi | Sedang berjalan (README ini bagian dari fase ini) |
-| 10 Persiapan responsi | Belum: video cadangan, QR cetak, tautan demo APK |
+| 8 Pengujian dan ketahanan | Sebagian: test otomatis, load test ke VM, dan laporan per kualitas ISO/IEC 25010 ([docs/pengujian.md](docs/pengujian.md)) selesai; screenshot tiap langkah demo sudah diambil; uji dari perangkat HP sungguhan belum |
+| 9 Dokumentasi | Selesai: README, Pages, panduan demo dan deploy; catatan penggunaan AI sengaja dilewati |
+| 10 Persiapan responsi | Sebagian: skrip demo, tautan demo APK, dan slide siap; video cadangan dan latihan berjalan. Responsi 8 Des 2026 lewat Zoom |
 | 11 Setelah responsi | Hapus resource Azure yang tidak dipakai |
 
 Belum dilakukan: uji foto QR nyata, uji pengguna, evaluasi model di CI, ambang coverage, uji dua VM sungguhan, pratinjau WhatsApp, dan pengukuran kapasitas maksimum VM. Model dievaluasi pada dataset 2018 dan set modus baru buatan sendiri, bukan pesan WhatsApp nyata.

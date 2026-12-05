@@ -95,7 +95,7 @@ Sumber: `docs/rancangan/CekDulu_Senpro.md` §2 dan §11, `docs/STATUS.md`.
 
 Proyek ini memakai Kanban/Scrumban. Alasannya: pengerjaan dilakukan sendiri, kebutuhan berkembang mengikuti hasil eksperimen ML, dan rilis dilakukan secara bertahap.
 
-Praktiknya: pekerjaan dipecah menjadi tugas kecil per fase (daftar di rancangan §11), setiap tugas diverifikasi dengan lint dan test sebelum diterima, dan commit dibuat kecil per tugas di branch kerja. GitHub Project (Team Backlog) dengan satu issue per tugas rancangan §11 sedang disiapkan.
+Praktiknya: pekerjaan dipecah menjadi tugas kecil per fase (daftar di rancangan §11), setiap tugas diverifikasi dengan lint dan test sebelum diterima, dan commit dibuat kecil per tugas di branch kerja. Papan kerjanya [GitHub Project "CekDulu Team Backlog"](https://github.com/users/Jakiek/projects/1) (Todo, In Progress, Done) dengan satu issue per tugas rancangan §11, ditambah tiga tugas tambahan. Issue berlabel fase dan rubrik (jaringan, cloud, ai). Issue yang selesai ditutup dengan komentar bukti berupa commit atau PR; yang tidak dikerjakan ditutup sebagai *not planned* beserta alasannya.
 
 ## Jadwal pengerjaan (Gantt)
 
