@@ -114,6 +114,8 @@ html:not(.js) .ganti-tema { display: none; }
 }
 .isi { max-width: 40rem; margin: 0 auto; padding: .5rem 1rem 1.5rem; }
 .kaki { max-width: 40rem; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--redup); font-size: .9rem; }
+.kaki p { margin: 0; overflow-wrap: anywhere; }
+.kaki a { font-weight: 600; }
 .pengantar { color: var(--redup); font-size: 1.05rem; margin-top: 0; }
 
 /* Kartu umum */

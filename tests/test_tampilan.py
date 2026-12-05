@@ -458,3 +458,50 @@ def test_tema_js_memakai_penyimpanan_aman_dan_kunci_yang_disepakati():
     js = (ROOT / "app" / "static" / "js" / "tema.js").read_text(encoding="utf-8")
     assert "cekdulu-tema" in js and "try" in js and "data-ganti-tema" in js
     assert "Ganti ke tema terang" in js and "Ganti ke tema gelap" in js
+
+
+KALIMAT_KAKI = (
+    "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, "
+    "segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157."
+)
+
+
+def _periksa_kaki(html: str) -> None:
+    kaki = re.search(r'<footer class="kaki">(.*?)</footer>', html, re.S)
+    assert kaki, "footer tidak ada"
+    teks = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", kaki.group(1))).strip()
+    assert teks == KALIMAT_KAKI
+    assert re.search(
+        r'<a href="https://iasc\.ojk\.go\.id" rel="noopener noreferrer">iasc\.ojk\.go\.id</a>',
+        kaki.group(1),
+    )
+    assert '<a href="tel:157">OJK 157</a>' in kaki.group(1)
+    _tanpa_inline(html)
+
+
+def test_kaki_pelaporan_muncul_di_semua_halaman_berbasis_base():
+    klien = TestClient(app)
+    for path in ("/", "/tentang-model"):
+        r = klien.get(path)
+        assert r.status_code == 200, path
+        _periksa_kaki(r.text)
+    # /edukasi, /statistik, /riwayat butuh basis data; render templatnya langsung.
+    _periksa_kaki(templates.get_template("statistik.html").render({"keadaan": "kosong"}))
+    for html in _render_halaman_baru().values():
+        _periksa_kaki(html)
+
+
+def test_kaki_pelaporan_tidak_ada_di_halaman_bersama_yang_sengaja_polos():
+    # Halaman /h/<token> dan Admin menimpa blok kaki; halaman bersama memuat disclaimer sendiri.
+    html = templates.get_template("bersama.html").render(
+        {
+            "r": {"judul": "J", "alasan": "A", "saran": "S"},
+            "kelas": "aman",
+            "ikon": "i",
+            "penenang": "P",
+            "tindakan": [],
+            "domain": [],
+            "disclaimer": "D",
+        }
+    )
+    assert '<footer class="kaki">' not in html
