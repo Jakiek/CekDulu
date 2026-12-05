@@ -85,7 +85,7 @@ Hasil di kolom terakhir adalah hasil sungguhan di aplikasi Azure pada 4 Desember
 | # | Pesan | Yang diharapkan | Hasil di Azure |
 |---|---|---|---|
 | A | `Selamat! Nomor Anda terpilih mendapat hadiah Rp50.000.000 dari program undian. Segera transfer biaya admin Rp500.000 ke rekening 1234567890 lalu hubungi 0812-0000-1111.` | Penipuan; kata pemicu seperti hadiah dan transfer | Bahaya, penipuan 98% |
-| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan (file undangan.apk)` | Bahaya; tautan dialihkan lalu berakhir di unduhan APK | Belum dicoba di Azure; coba di H-1 setelah deploy dengan `DEMO_MODE=1` |
+| B | `Kepada Yth. keluarga, kami mengundang Anda ke pernikahan kami. Lihat undangan di https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/demo/undangan (file undangan.apk)` | Bahaya; tautan dialihkan lalu berakhir di unduhan APK | Bahaya, penipuan 98%; APK terdeteksi lewat jaringan (dicoba di Azure 5 Des 2026, `DEMO_MODE=1`) |
 | C | `Paket kamu tertahan. Pasang aplikasi kurir.apk dari link yang kami kirim untuk melihat foto paket.` | Bahaya lewat aturan teks: pesan yang menyebut file `.apk` minimal Bahaya, bahkan tanpa tautan | Bahaya, penipuan 87% |
 | D | `Besok rapat kelompok jam 10 di perpustakaan ya. Jangan lupa bawa laptop.` | Normal / Aman | Aman, pesan biasa 97% |
 | E | `Diskon 30% semua menu akhir pekan ini di kafe kami. Tunjukkan pesan ini ke kasir.` | Promo | Aman, promosi 96% |

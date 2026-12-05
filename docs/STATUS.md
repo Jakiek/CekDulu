@@ -7,7 +7,7 @@ Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/Ce
 - **Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom.** Target semua selesai Minggu malam 6 Des.
 - Selesai dan di-commit hari ini (belum di-push): route demo APK (`/demo/undangan` → `/demo/undangan.apk`, hanya header, aktif bila `DEMO_MODE=1`; ditinjau, 79 test), footer kanal pelaporan (IASC, OJK 157), keputusan pemilik di rancangan (footer, demo APK, UNIQUE §8), LICENSE atas nama pemilik, placeholder GPG cloud-init dihapus, CPU/memori VM saat beban (`tests/beban/hasil-vm-20261205-cpu.json`: puncak app 54% satu inti, memori VM maks 981 MB). Suite lengkap: 2.627 lulus, 5 skip, 7 xfail, coverage 93%.
 - Screenshot cadangan tiap langkah demo (62 gambar) di `presentasi/screenshot/` (lokal). Deck, prompter, dan panduan demo PDF disesuaikan untuk Zoom dan 8 Des.
-- **Menunggu:** push pemilik → deploy dengan `DEMO_MODE=1` (sudah di `.env.produksi` lokal) → uji pesan B di Azure (hairpin: VM memeriksa IP publiknya sendiri, belum terbukti). Sesudah responsi: `DEMO_MODE=0` lalu deploy ulang.
+- **Di-deploy 5 Des 2026 dari branch `543697` (commit `e727cdf`) dengan `DEMO_MODE=1`** (`REPO_BRANCH=543697` di `infra/parameter.env` lokal). Terverifikasi di Azure: `/demo/undangan` 302 → `/demo/undangan.apk` 200, header APK, isi 0 byte; pesan B → Bahaya, model 98%, APK terdeteksi lewat jaringan (hairpin VM ke IP publiknya sendiri berjalan); footer tampil. Sesudah merge ke `main`: kembalikan `REPO_BRANCH=main`. Sesudah responsi: `DEMO_MODE=0` lalu deploy ulang.
 - Keputusan 5 Des: recall model lama di `/admin/model` tetap "-" (disebut lisan, 0,356).
 
 ## Posisi 4 Des 2026, malam
