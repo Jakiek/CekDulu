@@ -389,10 +389,10 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 
 ### Fase 0: Persiapan
 - [x] Repo publik `CekDulu`, branch NIU, README awal, lisensi
-- [ ] GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog)
+- [x] GitHub Pages (`main` `/docs`) dan GitHub Project (Team Backlog): https://github.com/users/Jakiek/projects/1, 53 issue (5 Des 2026)
 - [x] Kerangka FastAPI, pytest, ruff, `ci.yml` (lulus dengan test dummy)
 - [x] docker-compose lokal (app + postgres)
-- [ ] Budget alert Azure
+- [x] Budget alert Azure: tidak dibuat atas keputusan pemilik 3 Des 2026 (biaya diawasi asprak); skrip `infra/00_budget.sh` tersedia
 - **DoD:** `docker compose up` menampilkan halaman "Halo" dan CI hijau
 
 ### Fase 1: Data dan model
@@ -456,15 +456,15 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - **DoD:** hasil uji nyata tercatat di Pages dan CI hijau
 
 ### Fase 9: Dokumentasi
-- [ ] README lengkap (§10), termasuk **panduan demo** dan akun demo
-- [ ] Pages: semua artefak, diagram jaringan, hasil pengujian, metrik model
-- [ ] Catatan penggunaan AI (disarankan). [placeholder: aturan mata kuliah]
+- [x] README lengkap (§10), termasuk **panduan demo**; akun Admin tidak dipublikasikan, bagian Admin didemokan pemilik
+- [x] Pages: semua artefak, diagram jaringan, hasil pengujian, metrik model
+- [x] Catatan penggunaan AI: dilewati atas keputusan pemilik 4 Des 2026
 - **DoD:** orang lain bisa memahami dan menjalankan proyek hanya dari repo
 
 ### Fase 10: Persiapan responsi
-- [ ] Skrip demo (§12), data demo, dan QR cetak untuk diperagakan
+- [x] Skrip demo (§12) dan data demo (`docs/panduan-demo.md`, tautan demo APK); QR cetak tidak diperlukan karena demo lewat Zoom
 - [ ] Video cadangan
-- [ ] Slide: masalah dan data, pesaing, solusi, arsitektur jaringan, cloud, AI, pengujian, keterbatasan
+- [x] Slide: masalah dan data, pesaing, solusi, arsitektur jaringan, cloud, AI, pengujian, keterbatasan (19 slide, 5 Des 2026)
 - [ ] Latihan pertanyaan di §12
 - [ ] Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom (info pemilik 5 Des 2026). [placeholder: deploy final di akun departemen]
 
