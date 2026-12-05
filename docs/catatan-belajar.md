@@ -232,3 +232,17 @@ Angka di bawah berasal dari `ml/model/versi/20261202-f389b07b/metrics.json`, mod
   → Lewat Run Command: skrip dikirim lewat API Azure, dijalankan agen di VM, dan hasilnya dibaca lagi lewat API. Setiap pemanggilan tercatat di Activity Log, jadi ada jejak siapa melakukan apa. Untuk debug interaktif, 22 dibuka sementara hanya untuk satu IP, lalu ditutup lagi.
 - "Apa kelemahan Run Command dibanding SSH?"
   → Tidak interaktif, ada jeda puluhan detik per panggilan, dan keluarannya dibatasi (sekitar 4 KB terakhir). Untuk deploy yang sudah terotomatisasi, itu tidak masalah.
+
+## Persiapan demo: tautan demo APK (bahan rubrik jaringan)
+
+**Yang harus bisa kamu jelaskan sendiri**
+
+1. **Kenapa ada `/demo/undangan`.** Supaya analisis tautan bisa didemokan sungguhan tanpa APK berbahaya. `/demo/undangan` mengalihkan (302) ke `/demo/undangan.apk`, yang menjawab 200 dengan header `Content-Type: application/vnd.android.package-archive` dan **isi kosong** (`app/routes/demo.py`). Analisis tautan mengikuti redirect, membaca header, lalu memutuskan Bahaya. Ini bukti bahwa deteksinya lewat jaringan, bukan sekadar membaca ejaan URL.
+2. **Aman karena mati secara bawaan.** Route hanya didaftarkan bila `DEMO_MODE=1` persis (`app/config.py`, `app/main.py`). Selain itu jawabannya 404. Pelindung SSRF tidak diberi pengecualian apa pun: aplikasi memeriksa alamat publiknya sendiri seperti situs lain, dan test membuktikan alamat lokal/privat dengan path yang sama tetap ditolak.
+
+**Pertanyaan penguji yang mungkin muncul**
+
+- "Tautan demo itu buatanmu sendiri, apa bedanya dengan penipuan sungguhan?"
+  → Bagi aplikasi tidak ada bedanya: ia menelusuri redirect dan membaca header persis seperti pada situs penipu. Bedanya hanya isi file: tautan demo tidak mengirim satu byte pun, sedangkan situs penipu mengirim APK. Karena itu aplikasi tidak pernah mengunduh isinya.
+- "Bagaimana kalau penipu tidak memakai header APK?"
+  → Itu *cloaking*, dan saya akui sebagai keterbatasan. Masih ada lapisan lain: aturan teks `.apk`, model teks, dan sinyal domain (umur, TLS, redirect beda domain). Tetapi "tidak terdeteksi" tidak sama dengan aman.

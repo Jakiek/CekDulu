@@ -2,7 +2,15 @@
 
 Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
-## Posisi terbaru (4 Des 2026, malam)
+## Posisi terbaru (5 Des 2026)
+
+- **Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom.** Target semua selesai Minggu malam 6 Des.
+- Selesai dan di-commit hari ini (belum di-push): route demo APK (`/demo/undangan` → `/demo/undangan.apk`, hanya header, aktif bila `DEMO_MODE=1`; ditinjau, 79 test), footer kanal pelaporan (IASC, OJK 157), keputusan pemilik di rancangan (footer, demo APK, UNIQUE §8), LICENSE atas nama pemilik, placeholder GPG cloud-init dihapus, CPU/memori VM saat beban (`tests/beban/hasil-vm-20261205-cpu.json`: puncak app 54% satu inti, memori VM maks 981 MB). Suite lengkap: 2.627 lulus, 5 skip, 7 xfail, coverage 93%.
+- Screenshot cadangan tiap langkah demo (62 gambar) di `presentasi/screenshot/` (lokal). Deck, prompter, dan panduan demo PDF disesuaikan untuk Zoom dan 8 Des.
+- **Menunggu:** push pemilik → deploy dengan `DEMO_MODE=1` (sudah di `.env.produksi` lokal) → uji pesan B di Azure (hairpin: VM memeriksa IP publiknya sendiri, belum terbukti). Sesudah responsi: `DEMO_MODE=0` lalu deploy ulang.
+- Keputusan 5 Des: recall model lama di `/admin/model` tetap "-" (disebut lisan, 0,356).
+
+## Posisi 4 Des 2026, malam
 
 - **Jadwal responsi dipindah** (info dosen, 4 Des 2026): ke minggu depan, bersamaan dengan pekan ujian. [placeholder: tanggal pasti responsi]. Ada waktu ±1 minggu.
 - **Keputusan pemilik (4 Des 2026):** VM dikelola lewat Azure Run Command, port 22 ditutup secara bawaan; `infra/15_ssh.sh buka|tutup` untuk debug sementara (rancangan §3). Centsible dicek sebagai pembanding: mereka membuka 22 ke IP sendiri lewat portal dan update manual via SSH, jadi tidak ada pola yang ditiru.
