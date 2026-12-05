@@ -71,6 +71,9 @@ services:
       STATISTIK_URL_EVENT: ${STATISTIK_URL_EVENT:-}
       STATISTIK_URL_BACA: ${STATISTIK_URL_BACA:-}
       STATISTIK_KUNCI: ${STATISTIK_KUNCI:-}
+      # Tautan demo APK (/demo/undangan) hanya aktif bila 1; bawaan 0 = route tidak terdaftar.
+      # Nyalakan hanya untuk demo (ubah di .env.produksi, deploy ulang), matikan sesudahnya.
+      DEMO_MODE: ${DEMO_MODE:-0}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di .env.produksi}@db:5432/${POSTGRES_DB:?}
       # Hanya Caddy yang boleh menentukan IP klien (X-Forwarded-For). Harus sama dengan
       # ipv4_address caddy di atas; dibaca docker/entrypoint.sh.

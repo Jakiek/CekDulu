@@ -27,7 +27,7 @@ Syarat utama `Modul 1 hlm. 1` adalah produk memakai **jaringan komputer, komputa
 | Fitur | 17 FR, termasuk akun pengguna, PWA offline, suara | ±13 fitur (W1–W6, P1–P10); tanpa akun pengguna umum, offline, atau suara |
 | AI | Prompting LLM + eval 99 kalimat; **tanpa model yang dilatih** | Model scikit-learn dilatih sendiri, metrik pada test set, siklus latih ulang |
 | Cloud | 1 VM + Docker Compose + Caddy, Foundry; baru jalan di minggu terakhir | 1 VM (batas langganan lab) dalam VNet + NSG, Docker Compose + Caddy; multi-VM + LB, Function, Cosmos DB sebagai rencana |
-| Jaringan | Caddy + TLS, NSG port 22/80/443 | + subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
+| Jaringan | Caddy + TLS, NSG port 22/80/443 | + SSH tertutup (VM dikelola lewat Run Command), subnetting, DB hanya di jaringan internal, rate limit dengan IP asli, analisis tautan, pelindung SSRF |
 | Test & CI | ±590 test, DB test, coverage gate | pytest unit/integrasi/keamanan, evaluasi model di CI, load test |
 | Dokumentasi | Pages, ADR, arsitektur, panduan | Pages, README dengan panduan demo, diagram jaringan, metrik model |
 
@@ -161,14 +161,14 @@ VNet <prefiks>-vnet 10.20.0.0/16
 ```
 
 - Port yang terbuka ke Internet hanya 80/443 (Caddy). PostgreSQL dan uvicorn tidak dipublikasikan ke host, jadi tidak bisa dijangkau dari luar VM.
-- SSH (22) hanya dari IP publik pemilik, dengan kunci SSH dan tanpa password.
+- **Pengelolaan VM tanpa port 22 (keputusan pemilik 4 Des 2026).** Deploy, pembuatan akun Admin, dan pemeriksaan log berjalan lewat Azure Run Command (`az vm run-command`), yang lewat Azure Resource Manager, bukan lewat jaringan ke VM. Akses dikendalikan oleh akun Azure (Entra ID + RBAC langganan lab), bukan oleh IP, jadi pemilik dan asprak bisa mengelola VM dari jaringan mana pun, dan setiap perintah tercatat di Activity Log. Aturan SSH tidak ada secara bawaan; untuk debug interaktif, `infra/15_ssh.sh buka` membuka 22 sementara hanya untuk IP pemanggil/32 (kunci SSH, tanpa password) dan `infra/15_ssh.sh tutup` menghapusnya.
 - uvicorn berjalan dengan `--proxy-headers --forwarded-allow-ips=<IP Caddy di jaringan Docker>`, supaya rate limit membaca IP klien yang asli.
 
 **NSG:**
 
 | NSG | Izinkan | Tolak |
 |---|---|---|
-| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya dari IP publik pemilik/32 (parameter `IP_PEMILIK`) | Semua lainnya (aturan bawaan DenyAllInbound) |
+| `reguler-kelompok-27-CD-nsg` (dipasang di subnet dan NIC) | 80/443 dari Internet; 22 hanya sementara dari IP pemanggil/32 lewat `infra/15_ssh.sh buka` (bawaan: tidak ada) | Semua lainnya (aturan bawaan DenyAllInbound) |
 
 **Rencana pengembangan (multi-VM, belum di-deploy):**
 
@@ -331,8 +331,8 @@ Fitur ini membuat server mengakses URL dari pengguna, sehingga rawan **SSRF**. A
 | `hasil_bersama` (baru) | `id`, `token_hash` UNIQUE, `pemeriksaan_id` FK CASCADE, `ringkasan` jsonb, `dibuat_pada`, `kedaluwarsa_pada`, `jumlah_dibuka` |
 | `laporan` | `id`, `teks_tersamarkan`, `label_usulan`, `status` ('menunggu','disetujui','ditolak'), `persetujuan` bool CHECK = true, `dimoderasi_oleh` FK admin, `waktu` |
 | `data_latih_tambahan` | `id`, `laporan_id` FK, `teks`, `label`, `dipakai_di_versi` FK |
-| `versi_model` | `id`, `nama`, `algoritma`, `f1_macro`, `recall_penipuan`, `jumlah_data`, `dilatih_pada`, `aktif` bool (UNIQUE parsial: hanya satu yang aktif) |
-| `artikel_edukasi` | `id`, `judul`, `modus`, `isi`, `diterbitkan` |
+| `versi_model` | `id`, `nama` (UNIQUE, migrasi 0004), `algoritma`, `f1_macro`, `recall_penipuan`, `jumlah_data`, `dilatih_pada`, `aktif` bool (UNIQUE parsial: hanya satu yang aktif) |
+| `artikel_edukasi` | `id`, `judul`, `modus` (UNIQUE, migrasi 0003), `isi`, `diterbitkan` |
 
 Hasil bersama yang kedaluwarsa dihapus oleh perintah harian `python -m app.tugas.bersihkan` (cron di VM web; aman dijalankan dua kali karena hanya DELETE berdasarkan tanggal).
 
@@ -360,7 +360,9 @@ Hasil bersama yang kedaluwarsa dihapus oleh perintah harian `python -m app.tugas
 
 Halaman harus nyaman di HP karena tab Gambar QR dan Hasil bersama banyak dibuka dari HP.
 
-**Disclaimer di setiap hasil:** "Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK." [placeholder: kanal pelaporan resmi yang terbaru]
+**Disclaimer di setiap hasil:** "Hasil ini bantuan, bukan kepastian. Jika ragu, hubungi bank resmi atau lapor ke IASC/OJK."
+
+**Footer di semua halaman (disetujui pemilik 5 Des 2026):** "CekDulu hanya alat bantu, bukan kepastian. Kalau sudah telanjur jadi korban, segera hubungi bank kamu dan lapor lewat iasc.ojk.go.id atau OJK 157." Kanal diambil dari `docs/riset/kanal-pelaporan.md` (baris 1 dan 2).
 
 ---
 
@@ -422,8 +424,8 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [x] Compose produksi: Caddy + app + PostgreSQL, hanya Caddy yang membuka port
 - [x] Tabel rencana IP (subnetting) dan diagram topologi
 - [x] Deploy container ke VM; DB hanya di jaringan Docker internal
-- [ ] [placeholder: domain dan HTTPS (Caddy); jika tanpa domain, jelaskan keterbatasannya]
-- **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 (dan 22 dari IP pemilik) tertutup; data bertahan setelah VM di-restart
+- [x] Domain dan HTTPS: label DNS Azure `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` + sertifikat Let's Encrypt otomatis lewat Caddy (diverifikasi 4 Des 2026)
+- **DoD:** aplikasi bisa diakses lewat IP publik VM; port selain 80/443 tertutup (22 hanya dibuka sementara untuk debug); data bertahan setelah VM di-restart
 
 ### Fase 5: Cek gambar QR
 - [x] Tab Gambar QR, unggah dengan batas ukuran (Caddy + aplikasi), validasi Pillow, batas piksel
@@ -444,13 +446,13 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [x] Function `event_ingest` (HTTP) menulis ke Cosmos `events`
 - [x] Function `agregasi_harian` (timer atau Cosmos trigger) menulis ke `statistik`
 - [x] Halaman Statistik membaca `statistik` (per label, domain, jumlah APK)
-- **DoD:** setiap cek muncul di dashboard setelah agregasi
+- **DoD:** setiap cek muncul di dashboard setelah agregasi. Terpenuhi 4 Des 2026: satu cek pesan di VM Azure pukul 09.10 UTC, `/statistik` naik dari 1 ke 2 pemeriksaan pukul 09.20 UTC
 
 ### Fase 8: Pengujian dan ketahanan
-- [ ] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)
-- [ ] Load test ke VM (latensi p95, throughput), termasuk efek rate limit
+- [x] Unit test (praproses, penjelasan, fitur URL, SSRF, APK, QR, QRIS, token bagikan) dan integrasi (endpoint)
+- [x] Load test ke VM (latensi p95, throughput), termasuk efek rate limit. Kapasitas `/cek` belum terukur karena uji dari satu IP
 - [ ] Uji manual alur UI dengan screenshot, termasuk dari HP
-- [ ] Rangkum hasilnya di Pages, dikelompokkan per kualitas: *functional suitability*, *performance efficiency*, *security* (ISO/IEC 25010)
+- [x] Rangkum hasilnya di Pages (`docs/pengujian.md`), dikelompokkan per kualitas: *functional suitability*, *performance efficiency*, *security* (ISO/IEC 25010)
 - **DoD:** hasil uji nyata tercatat di Pages dan CI hijau
 
 ### Fase 9: Dokumentasi
@@ -464,7 +466,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [ ] Video cadangan
 - [ ] Slide: masalah dan data, pesaing, solusi, arsitektur jaringan, cloud, AI, pengujian, keterbatasan
 - [ ] Latihan pertanyaan di §12
-- [ ] [placeholder: format dan tanggal responsi; deploy final di akun departemen]
+- [ ] Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom (info pemilik 5 Des 2026). [placeholder: deploy final di akun departemen]
 
 ### Fase 11: Setelah responsi
 - [ ] Langkah penutupan: hapus resource Azure yang tidak lagi dipakai (`Modul 4 hlm. 12–13`)
@@ -476,7 +478,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 ### Persiapan H-1
 - Nyalakan VM, cek `/healthz`, jalankan satu cek dari HP.
 - Siapkan: SMS hadiah palsu, pesan normal, pesan "undangan pernikahan" dengan tautan demo APK, **QR cetak** berisi tautan demo APK, dan QR QRIS dummy.
-- **Tautan demo APK** harus milikmu sendiri dan tidak berbahaya: endpoint publik yang hanya mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong. Jangan pernah memakai APK sungguhan. [placeholder: tempatnya, mis. route khusus yang aktif hanya saat `DEMO_MODE=1`, atau layanan uji header publik]
+- **Tautan demo APK** harus milikmu sendiri dan tidak berbahaya: endpoint publik yang hanya mengirim header `Content-Type: application/vnd.android.package-archive` dengan isi kosong. Jangan pernah memakai APK sungguhan. **Keputusan pemilik 5 Des 2026:** route di aplikasi sendiri, `/demo/undangan` (redirect 302) → `/demo/undangan.apk` (200, `Content-Type: application/vnd.android.package-archive`, isi kosong), hanya aktif bila `DEMO_MODE=1`; tanpa itu 404.
 
 ### Skenario (±8–10 menit)
 1. Tempel SMS hadiah palsu → putusan, kata pemicu, kartu tautan.
@@ -486,7 +488,7 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 5. Tempel pesan normal → putusan Normal.
 6. Laporkan pesan, lalu moderasi oleh Admin.
 7. Statistik bertambah.
-8. Di portal Azure: VNet, subnet, NSG (hanya 80/443 terbuka; 22 dari IP pemilik). Tunjukkan port 5432 tidak bisa dijangkau dari luar. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap.
+8. Di portal Azure: VNet, subnet, NSG (hanya 80/443 terbuka; 22 tertutup, VM dikelola lewat Run Command). Tunjukkan port 5432 tidak bisa dijangkau dari luar. Jelaskan rencana multi-VM dan kenapa kodenya sudah siap.
 9. Halaman Tentang Model.
 
 ### Rencana cadangan
@@ -524,15 +526,12 @@ Centang `[x]` saat selesai. Setiap tugas dijadikan issue di GitHub Project.
 - [placeholder: data modus terbanyak dari rilis resmi IASC; data kasus APK dan QRIS palsu]
 - [placeholder: ketersediaan RDAP untuk domain .id; syarat API key Google Safe Browsing]
 - ~~Spesifikasi QRIS (tag merchant, kota, CRC)~~: terjawab 3 Des 2026 dari EMVCo MPM v1.1 (`docs/riset/qris.md`); rincian khusus QRIS Indonesia masih sekunder
-- [placeholder: endpoint demo APK yang aman]
 - [placeholder: format `wa.me/?text=` dan pratinjau Open Graph di WA]
 - [placeholder: akurasi baca QR dari foto HP nyata]
 - [placeholder: domain untuk HTTPS]
 - [placeholder: target metrik model (ditentukan setelah eksperimen)]
-- [placeholder: kanal pelaporan resmi terbaru untuk disclaimer]
 - [placeholder: NIU untuk nama branch]
 - [placeholder: aturan mata kuliah tentang penggunaan AI]
-- [placeholder: format dan tanggal responsi]
 - [placeholder: bobot rubrik yang totalnya 125%]
 
 ---

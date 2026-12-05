@@ -505,7 +505,8 @@ def test_anak_yang_sibuk_ikut_mati_saat_induk_mati_mendadak():
     while time.monotonic() < batas:
         try:
             status = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0]  # noqa: SIM115
-        except FileNotFoundError:
+        except (FileNotFoundError, ProcessLookupError):
+            # ProcessLookupError: anak lenyap tepat di antara open() dan read() (ESRCH).
             return
         if status == "Z":  # sudah mati, belum dituai oleh induk angkat
             return

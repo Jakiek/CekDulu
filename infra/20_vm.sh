@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Langkah 2: IP publik statis (Standard) + label DNS, NIC (dengan NSG), dan VM Ubuntu 24.04 LTS.
-# Login hanya dengan kunci SSH (password dimatikan). Tanpa NSG lain di tingkat VM selain yang
+# Login hanya dengan kunci SSH (password dimatikan); port 22 sendiri tertutup di NSG sampai 15_ssh.sh buka. Tanpa NSG lain di tingkat VM selain yang
 # dipasang di NIC dari langkah 10. Tidak membuat RG.
 #
 # Idempotens: IP, NIC, dan VM yang sudah ada milik CekDulu dilewati. Cloud-init hanya berjalan

@@ -7,20 +7,18 @@
 # di sana (dua lapis dengan aturan sama; lalu lintas harus lolos keduanya).
 #
 # Aturan masuk (rancangan §3), tanpa aturan allow lain:
-#   100  SSH 22/tcp   dari IP_PEMILIK/32
 #   110  HTTP 80/tcp  dari Internet   (HTTP-01/pengalihan ke HTTPS, dilayani Caddy)
 #   120  HTTPS 443/tcp dari Internet
-# Sisanya ditolak oleh aturan bawaan DenyAllInbound. UDP 443 (HTTP/3) sengaja tidak dibuka;
-# Caddy dikonfigurasi hanya h1/h2.
+# Port 22 TIDAK dibuka bawaan: VM dikelola lewat Azure Run Command (30_deploy.sh, 35_admin.sh).
+# Untuk debug, infra/15_ssh.sh membuka aturan allow-ssh-sementara (22 dari satu IPv4 /32) dan
+# menutupnya lagi. Sisanya ditolak oleh aturan bawaan DenyAllInbound. UDP 443 (HTTP/3) sengaja
+# tidak dibuka; Caddy dikonfigurasi hanya h1/h2.
 set -euo pipefail
 # shellcheck source=_umum.sh disable=SC1091
 . "$(dirname "${BASH_SOURCE[0]}")/_umum.sh"
 
 muat_parameter
 validasi_umum
-wajib IP_PEMILIK
-ipv4_valid "$IP_PEMILIK" || galat "IP_PEMILIK harus satu alamat IPv4 tanpa /xx, mis. 203.0.113.7"
-[ "$IP_PEMILIK" != "0.0.0.0" ] || galat "IP_PEMILIK 0.0.0.0 akan membuka SSH ke semua orang."
 siapkan_tag
 pilih_langganan
 pastikan_rg_ada
@@ -52,20 +50,34 @@ if ! az network nsg show -g "$RESOURCE_GROUP" -n "$NAMA_NSG" -o none 2>/dev/null
   az network nsg create -g "$RESOURCE_GROUP" -n "$NAMA_NSG" -l "$LOKASI" --tags "${TAGS[@]}" -o none
 fi
 
+# Migrasi: versi lama skrip ini membuat allow-ssh-pemilik (22 dari IP pemilik). Port 22 kini tertutup
+# bawaan, jadi aturan itu dihapus otomatis (NSG sudah dipastikan bertag proyek=cekdulu di atas).
+if ada_aturan_nsg "$NAMA_ATURAN_SSH_LAMA"; then
+  log "Aturan SSH lama $NAMA_ATURAN_SSH_LAMA ditemukan; dihapus karena port 22 kini tertutup bawaan (buka sementara: infra/15_ssh.sh buka)"
+  hapus_aturan_nsg "$NAMA_ATURAN_SSH_LAMA"
+fi
+
 buat_aturan() { # nama prioritas port sumber
   az network nsg rule create -g "$RESOURCE_GROUP" --nsg-name "$NAMA_NSG" -n "$1" \
     --priority "$2" --direction Inbound --access Allow --protocol Tcp \
     --source-address-prefixes "$4" --source-port-ranges '*' \
     --destination-address-prefixes '*' --destination-port-ranges "$3" -o none
 }
-buat_aturan allow-ssh-pemilik "$PRIORITAS_SSH" 22 "$IP_PEMILIK/32"
 buat_aturan allow-http "$PRIORITAS_HTTP" 80 Internet
 buat_aturan allow-https "$PRIORITAS_HTTPS" 443 Internet
 
-# Tolak jika ada aturan allow masuk lain (mis. ditambahkan tangan).
+# Tolak jika ada aturan allow masuk lain (mis. ditambahkan tangan). Satu-satunya pengecualian:
+# $NAMA_ATURAN_SSH, yang dikelola infra/15_ssh.sh (SSH sementara dari satu IP /32).
+# Aturan lama $NAMA_ATURAN_SSH_LAMA dihapus lebih dulu (migrasi di atas), jadi tidak dikecualikan.
 LAIN="$(az network nsg rule list -g "$RESOURCE_GROUP" --nsg-name "$NAMA_NSG" \
-  --query "[?direction=='Inbound' && access=='Allow' && name!='allow-ssh-pemilik' && name!='allow-http' && name!='allow-https'].name" -o tsv)"
+  --query "[?direction=='Inbound' && access=='Allow' && name!='$NAMA_ATURAN_SSH' && name!='allow-http' && name!='allow-https'].name" -o tsv)"
 [ -z "$LAIN" ] || galat "NSG $NAMA_NSG punya aturan allow masuk di luar rencana: $LAIN. Hapus manual atau periksa."
+# Aturan SSH sementara hanya sah jika sumbernya satu alamat /32 (bukan *, Internet, rentang, atau
+# daftar sumber jamak). Aman bila sourceAddressPrefix null (aturan ber-sourceAddressPrefixes): `||`
+# JMESPath tidak mengevaluasi ends_with() jika sisi kirinya sudah benar.
+SSH_LONGGAR="$(az network nsg rule list -g "$RESOURCE_GROUP" --nsg-name "$NAMA_NSG" \
+  --query "[?name=='$NAMA_ATURAN_SSH' && (sourceAddressPrefix==null || !ends_with(sourceAddressPrefix, '/32') || (sourceAddressPrefixes!=null && length(sourceAddressPrefixes) > \`0\`))].name" -o tsv)"
+[ -z "$SSH_LONGGAR" ] || galat "Aturan $NAMA_ATURAN_SSH di $NAMA_NSG bukan /32 (terlalu longgar). Jalankan infra/15_ssh.sh tutup."
 
 log "VNet $NAMA_VNET ($VNET_CIDR) dan subnet $NAMA_SUBNET ($SUBNET_CIDR)"
 if ! az network vnet show -g "$RESOURCE_GROUP" -n "$NAMA_VNET" -o none 2>/dev/null; then

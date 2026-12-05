@@ -2,11 +2,24 @@
 
 Diperbarui di akhir setiap tugas. Checklist tugas ada di §11 `docs/rancangan/CekDulu_Senpro.md`. File ini mencatat posisi kerja, keputusan, resource Azure yang menyala, dan hal yang menunggu pemilik.
 
-## Posisi terbaru (4 Des 2026, akhir sesi)
+## Posisi terbaru (5 Des 2026)
 
-- Deploy Azure 1 VM berjalan dan terverifikasi; Fase 7 (Function Flex Consumption + Cosmos DB serverless + halaman `/statistik`) sudah dibuat di Azure, diuji langsung, dan di-commit (`a6f8c99`; test 2.475 lulus). VM **belum** menerima `STATISTIK_*` (menunggu push/merge lalu `infra/30_deploy.sh`).
-- Notebook Colab, Docker multi-stage + publikasi GHCR, dan skrip uji beban (hasil pertama ke VM) sudah di-commit.
-- Langkah berikutnya, urutan lengkap, dan resource yang menyala: `handoff/HANDOFF_2026-12-04.md` (lokal, tidak di-commit).
+- **Responsi Selasa 8 Desember 2026, demo lewat share screen Zoom.** Target semua selesai Minggu malam 6 Des.
+- Selesai dan di-commit hari ini (belum di-push): route demo APK (`/demo/undangan` → `/demo/undangan.apk`, hanya header, aktif bila `DEMO_MODE=1`; ditinjau, 79 test), footer kanal pelaporan (IASC, OJK 157), keputusan pemilik di rancangan (footer, demo APK, UNIQUE §8), LICENSE atas nama pemilik, placeholder GPG cloud-init dihapus, CPU/memori VM saat beban (`tests/beban/hasil-vm-20261205-cpu.json`: puncak app 54% satu inti, memori VM maks 981 MB). Suite lengkap: 2.627 lulus, 5 skip, 7 xfail, coverage 93%.
+- Screenshot cadangan tiap langkah demo (62 gambar) di `presentasi/screenshot/` (lokal). Deck, prompter, dan panduan demo PDF disesuaikan untuk Zoom dan 8 Des.
+- **Di-deploy 5 Des 2026 dari branch `543697` (commit `e727cdf`) dengan `DEMO_MODE=1`** (`REPO_BRANCH=543697` di `infra/parameter.env` lokal). Terverifikasi di Azure: `/demo/undangan` 302 → `/demo/undangan.apk` 200, header APK, isi 0 byte; pesan B → Bahaya, model 98%, APK terdeteksi lewat jaringan (hairpin VM ke IP publiknya sendiri berjalan); footer tampil. Sesudah merge ke `main`: kembalikan `REPO_BRANCH=main`. Sesudah responsi: `DEMO_MODE=0` lalu deploy ulang.
+- Keputusan 5 Des: recall model lama di `/admin/model` tetap "-" (disebut lisan, 0,356).
+
+## Posisi 4 Des 2026, malam
+
+- **Jadwal responsi dipindah** (info dosen, 4 Des 2026): ke minggu depan, bersamaan dengan pekan ujian. [placeholder: tanggal pasti responsi]. Ada waktu ±1 minggu.
+- **Keputusan pemilik (4 Des 2026):** VM dikelola lewat Azure Run Command, port 22 ditutup secara bawaan; `infra/15_ssh.sh buka|tutup` untuk debug sementara (rancangan §3). Centsible dicek sebagai pembanding: mereka membuka 22 ke IP sendiri lewat portal dan update manual via SSH, jadi tidak ada pola yang ditiru.
+
+- PR #5 (Fase 7) sudah di-merge ke `main`. CI `main` sesudahnya gagal karena test flaky `test_anak_yang_sibuk_ikut_mati_saat_induk_mati_mendadak` (`ProcessLookupError` saat anak lenyap di antara `open` dan `read` `/proc/<pid>/stat`), sehingga image GHCR Fase 7 belum terbit. Diperbaiki di `543697` (`0a331ea`), **belum di-push**.
+- **Fase 7 sudah di-deploy ke VM** (`infra/30_deploy.sh` dari `main`, `STATISTIK_*` terpasang). `/statistik` di Azure menjawab 200. DoD Fase 7 terbukti: cek pesan pukul 09.10 UTC muncul di dashboard pukul 09.20 UTC (total 1 → 2).
+- **Run Command jalan di Azure (4 Des malam):** `infra/30_deploy.sh` deploy dalam ±50 detik tanpa SSH, run command terhapus sesudahnya; `allow-ssh-pemilik` dihapus dan port 22 terbukti tertutup dari luar. Uji canary: nilai `protectedParameters` tidak muncul di API, Activity Log, maupun berkas agen di VM (`docs/riset/run-command.md`). Bug yang ketemu saat uji sungguhan: `az vm run-command show --instance-view` di azure-cli 2.93 mengembalikan `instanceView` kosong, jadi polling memakai `az rest` GET `$expand=instanceView`. Belum: `infra/35_admin.sh` belum dicoba (password diketik pemilik).
+- README ditulis ulang setara Centsible, laporan pengujian ISO/IEC 25010 di `docs/pengujian.md`, catatan-belajar Fase 7. Deck/prompter/panduan demo PDF belum diperbarui untuk Fase 7 dan Run Command.
+- Langkah berikutnya: push `0a331ea` (pemilik), GitHub Project (menunggu `gh auth refresh -s project`), laporan pengujian ISO/IEC 25010, README, deck Fase 7. Urutan lengkap: `handoff/HANDOFF_2026-12-04.md` (lokal).
 
 ## Posisi saat ini (30 Nov 2026, sesi pertama setelah handoff)
 
@@ -125,7 +138,10 @@ Dibuat 4 Des 2026 di `Resource_Group_25-27` (japanwest), semuanya bertag `proyek
 | VM | `reguler-kelompok-27-CD` | `Standard_B2ls_v2`, Ubuntu 24.04, **menyala** (ditagih per jam) |
 | Disk OS | `reguler-kelompok-27-CD-osdisk` | 30 GB StandardSSD_LRS |
 | IP publik | `reguler-kelompok-27-CD-ip` | statis 20.78.174.194, `reguler-kelompok-27-cd.japanwest.cloudapp.azure.com` |
-| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | SSH 22 hanya dari IP pemilik (diperbarui 4 Des ke IP terbaru pemilik; ganti lagi bila pemilik pindah jaringan) |
+| NIC, VNet, NSG | `-nic`, `-vnet` (10.20.0.0/16, `snet-app` 10.20.1.0/24), `-nsg` | 80/443 terbuka. **SSH 22 tertutup** sejak 4 Des malam (`15_ssh.sh tutup`, dicek dari luar: timeout); VM dikelola lewat Run Command |
+| Storage | `regulerkelompok27cdfunc` | untuk Function App |
+| Cosmos DB serverless | `reguler-kelompok-27-cd-cosmos` | db `cekdulu`, container `events` (TTL 90 hari) dan `statistik`, pk `/tanggal` |
+| Function App Flex Consumption | `reguler-kelompok-27-cd-func` (+ plan Flex bertag) | `/api/event`, `/api/statistik`, timer agregasi tiap 10 menit; biaya per pemakaian (≈USD 0,6/bln) |
 
 Aplikasi: https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/ (branch `main`). Verifikasi langkah 8 lulus: healthz, 308, sertifikat Let's Encrypt, 5432/8000 tertutup, reboot (hidup lagi 31 detik, data utuh), cek teks dan cek QR jalan. Akun Admin belum dibuat (password diketik pemilik). Setelah responsi: `infra/90_hentikan.sh` (deallocate) atau `infra/99_hapus_semua.sh`.
 

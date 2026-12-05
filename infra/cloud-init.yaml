@@ -42,7 +42,8 @@ write_files:
   # (docs.docker.com/engine/install/ubuntu). Berhenti (exit 1) jika sidik jari kunci GPG tidak cocok.
   # Sumber sidik jari: dokumentasi resmi Docker, https://docs.docker.com/engine/install/ubuntu/
   # ("Verify that you now have the key with the fingerprint 9DC8 5822 9FC7 DD38 854A E2D8 8D81
-  # 803C 0EBF CD88"). [placeholder: cocokkan ulang dengan halaman itu sebelum deploy pertama.]
+  # 803C 0EBF CD88"). Dicocokkan sendiri 4 Des 2026 dari kunci resmi download.docker.com/linux/ubuntu/gpg
+  # (gpg --show-keys); deploy pertama lulus.
   - path: /usr/local/sbin/pasang-docker.sh
     permissions: "0755"
     content: |
@@ -70,7 +71,7 @@ write_files:
       DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
       systemctl enable --now docker
       # Pengguna deploy boleh menjalankan docker tanpa sudo. Anggota grup docker setara root di VM
-      # ini; aksesnya dibatasi kunci SSH dan NSG (22 hanya dari IP pemilik).
+      # ini; aksesnya dibatasi kunci SSH dan NSG (22 tertutup di NSG; dibuka sementara oleh infra/15_ssh.sh).
       usermod -aG docker deploy
 
   # Blokir akses CONTAINER ke endpoint metadata Azure (169.254.169.254) dan WireServer

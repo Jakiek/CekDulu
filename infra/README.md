@@ -15,10 +15,11 @@ Langganan lab memberi peran "Praktikan" pada satu resource group bersama (`Resou
 ## Prasyarat
 
 1. `az login`, lalu `az account set --subscription <langganan>` (atau isi `LANGGANAN` di parameter).
-2. `cp infra/parameter.env.example infra/parameter.env`, isi `PEMILIK`, `IP_PEMILIK` (cek `curl -4 ifconfig.me`), dan `KUNCI_SSH_PUBLIK`. File ini gitignored.
+2. `cp infra/parameter.env.example infra/parameter.env`, isi `PEMILIK` dan `KUNCI_SSH_PUBLIK`. Tidak ada IP yang perlu diisi: port 22 tertutup. File ini gitignored.
 3. `cp .env.produksi.example .env.produksi`, isi semua nilainya (perintah pembuat rahasia ada di komentar berkas). `DOMAIN` harus `<DNS_LABEL>.<LOKASI>.cloudapp.azure.com`. `30_deploy.sh` menolak jalan jika `DOMAIN` atau `BASE_URL_PUBLIK` tidak cocok dengan parameter.
 4. **Cabang yang akan di-deploy (`REPO_BRANCH`, bawaan `main`) harus sudah di-push ke GitHub dan memuat `deploy/`, `docker/entrypoint.sh` baru, dan `infra/`.** Push dijalankan pemilik. `30_deploy.sh` men-clone repo publik di VM, dan berhenti dengan galat "branch belum memuat berkas deploy; push/merge dulu" jika `deploy/compose.prod.yml` atau `--proxy-headers` di entrypoint belum ada.
-5. Kunci SSH: `ssh-keygen -t ed25519` bila belum punya. Kunci privat harus se-path dengan kunci publik tanpa `.pub`.
+5. Kunci SSH (hanya untuk debug): `ssh-keygen -t ed25519` bila belum punya. Kunci privat harus se-path dengan kunci publik tanpa `.pub`.
+6. Peran Azure kamu harus boleh membuat Run Command (`Microsoft.Compute/virtualMachines/runCommands/write` dan `/read`, `.../delete`) di RG; peran Praktikan sudah terbukti menjalankan `az vm run-command invoke`, izin `runCommands/write` untuk Run Command terkelola belum teruji.
 
 ## Urutan langkah
 
@@ -27,7 +28,9 @@ infra/rencana.sh          # cetak rencana resource + parameter, tanpa az (untuk 
 infra/00_budget.sh        # OPSIONAL, lihat di bawah
 infra/10_jaringan.sh      # VNet, subnet, NSG (tanpa RG)
 infra/20_vm.sh            # IP publik statis + DNS, NIC, VM (cloud-init)
-infra/30_deploy.sh        # clone repo, salin .env.produksi, compose up, tunggu /healthz
+infra/30_deploy.sh        # lewat Run Command: clone repo, tulis .env.produksi, compose up; lalu tunggu /healthz
+infra/35_admin.sh         # buat akun Admin lewat Run Command (password lewat prompt)
+infra/15_ssh.sh buka|tutup|status   # OPSIONAL: buka 22 sementara dari IPv4 kamu (/32) untuk debug
 infra/40_statistik.sh     # OPSIONAL (Fase 7): Storage + Cosmos DB + Function, tulis STATISTIK_* ke .env.produksi
 ```
 
@@ -70,16 +73,15 @@ curl -fsS https://$FQDN/healthz              # {"status":"ok"}
 curl -sI http://$FQDN/ | head -1             # 308, dialihkan ke HTTPS
 nc -vz -w 5 $IP 5432                         # HARUS GAGAL (PostgreSQL tidak di-publish)
 nc -vz -w 5 $IP 8000                         # HARUS GAGAL (uvicorn tidak di-publish)
-nc -vz -w 5 $IP 22                           # hanya berhasil dari IP_PEMILIK
+nc -vz -w 5 $IP 22                           # HARUS GAGAL (22 tertutup bawaan; hanya terbuka antara 15_ssh.sh buka dan tutup)
 ```
 
 Di VM: `docker compose --env-file .env.produksi -f deploy/compose.prod.yml ps` hanya menampilkan port di service `caddy`. Setelah `sudo reboot`, semua container kembali sendiri (`restart: unless-stopped`) dan data PostgreSQL tetap ada (volume `pgdata`).
 
-Membuat akun Admin (password lewat prompt, tidak lewat argumen):
+Membuat akun Admin (password lewat prompt tersembunyi, tidak lewat argumen atau keluaran):
 
 ```bash
-ssh -t -i <kunci-privat> deploy@<FQDN> \
-  'cd ~/cekdulu && docker compose --env-file .env.produksi -f deploy/compose.prod.yml exec app python -m app.tugas.buat_admin --username <nama>'
+infra/35_admin.sh --username <nama>
 ```
 
 ## Menghentikan dan menghapus
@@ -93,12 +95,13 @@ ssh -t -i <kunci-privat> deploy@<FQDN> \
 
 ## Keputusan desain
 
-- **NSG di subnet dan NIC.** Aturan identik; lalu lintas harus lolos keduanya. NSG ke NIC dipasang di `20_vm.sh` (NIC baru ada di sana). Hanya TCP 22 (dari `IP_PEMILIK/32`), 80, dan 443 yang diizinkan; sisanya ditolak aturan bawaan.
+- **NSG di subnet dan NIC.** Aturan identik; lalu lintas harus lolos keduanya. NSG ke NIC dipasang di `20_vm.sh` (NIC baru ada di sana). Hanya TCP 80 dan 443 yang diizinkan; sisanya ditolak aturan bawaan. Port 22 tertutup bawaan; `15_ssh.sh buka` menambah `allow-ssh-sementara` (22 dari satu IPv4 publik /32; IP privat, loopback, link-local, CGNAT, multicast, dan oktet berawalan nol ditolak) dan `tutup` menghapusnya. NSG lama yang masih punya `allow-ssh-pemilik` dibersihkan otomatis oleh `10_jaringan.sh` (atau `15_ssh.sh tutup`).
 - **Tanpa firewall host.** NSG sudah menutup port. Docker menulis iptables sendiri sehingga `ufw` tidak melindungi port container; yang melindungi adalah tidak adanya `ports:` pada `app` dan `db` (dijaga `tests/unit/test_infra.py`).
 - **Dua jaringan Docker.** `web` (172.28.0.0/24; Caddy di `172.28.0.10`, app) punya jalan keluar untuk ACME dan analisis tautan; `data` (172.28.1.0/24, `internal`) hanya app dan db, sehingga PostgreSQL tidak bisa keluar ke Internet.
 - **HSTS 1 hari, tanpa `preload`.** Domain `cloudapp.azure.com` bukan milik kita; masa singkat membatasi kerugian jika HTTPS bermasalah. Naikkan setelah stabil.
 - **Log Caddy menyamarkan `/h/<token>`** (path dan header Referer) di log akses dan log galat. Log uvicorn sudah memakai filter yang sama di `app/keamanan_http.py`.
-- **Tanpa autentikasi password SSH**, login hanya dengan kunci. Kunci host dipercaya saat sambungan pertama (`StrictHostKeyChecking=accept-new`).
+- **Pengelolaan VM tanpa port 22.** Deploy dan akun Admin memakai Azure Run Command terkelola (skrip berjalan sebagai root lewat agen VM), sehingga akses mengikuti RBAC akun Azure, bukan IP atau kunci SSH di laptop. Rahasia (`.env.produksi`, password Admin) dikirim sebagai `protectedParameters` base64 lewat `az rest --body @berkas` (berkas sementara 0600 di direktori 0700): tidak ada di argv, `--scripts`, atau riwayat shell. Bahwa Azure tidak mengembalikannya saat run command dibaca dan tidak mencatatnya di Activity Log: (terverifikasi dengan uji canary 4 Des 2026, `docs/riset/run-command.md`). Run command dihapus setelah selesai (trap EXIT). Keberhasilan diperiksa lewat `executionState`, `exitCode`, dan baris penanda `CEKDULU_OK` (bukan hanya sukses HTTP seperti `invoke`). Output/error Run Command dibatasi 4 KB terakhir, jadi skrip remote meringkas keluaran compose. Jangan jalankan skrip dengan `az --debug` (mencetak badan permintaan). Skrip remote ditulis POSIX karena agen bisa memakai `/bin/sh`.
+- **SSH hanya untuk debug**: login hanya dengan kunci (password dimatikan di VM), dan 22 dibuka hanya antara `15_ssh.sh buka` dan `tutup`, dari satu IPv4 /32.
 - **Metadata Azure ditutup dari container.** `cloud-init.yaml` memasang aturan `iptables` di rantai `DOCKER-USER` (lewat unit systemd `cekdulu-blok-metadata.service`, persisten setelah reboot) yang menjatuhkan lalu lintas container ke `169.254.169.254` dan `168.63.129.16`, kecuali port 53 (udp dan tcp) ke `168.63.129.16` yang tetap dibuka karena itu juga resolver DNS Azure. Pelindung SSRF aplikasi (`app/services/jaringan_aman.py`) sudah menolak keduanya; ini lapis kedua. VM dibuat tanpa managed identity (tanpa `--assign-identity`).
 - **Sidik jari kunci GPG Docker diperiksa** di `cloud-init.yaml` sebelum repo apt ditulis; tidak cocok berarti pemasangan berhenti.
 - **Bash 3.2 (macOS)** didukung. `tests/unit/test_infra.py` menjalankan `99_hapus_semua.sh` dengan `az` palsu di PATH (daftar resource campuran: milik CekDulu, kelompok lain, tag pemilik sama tanpa `proyek`, prefiks salah) dan memastikan hanya milik CekDulu yang dihapus serta konfirmasi salah tidak menghapus apa pun. Skrip lain diuji kering dengan `az` palsu secara manual.

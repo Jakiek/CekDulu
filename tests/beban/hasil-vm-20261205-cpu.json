@@ -1,0 +1,43 @@
+{
+  "target": "https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com",
+  "waktu": "2026-12-05T10:57:02+0700",
+  "baseline": {
+    "GET /healthz": {
+      "permintaan": 2000,
+      "lama_detik": 6.98,
+      "req_per_detik": 286.4,
+      "status": {
+        "200": 2000
+      },
+      "persen_429": 0.0,
+      "p50_ms": 104.6,
+      "p95_ms": 424.5,
+      "p99_ms": 822.3,
+      "p50_ms_200": 104.6,
+      "p95_ms_200": 424.5,
+      "konkurensi": 40
+    },
+    "GET /": {
+      "permintaan": 1000,
+      "lama_detik": 3.03,
+      "req_per_detik": 330.2,
+      "status": {
+        "200": 1000
+      },
+      "persen_429": 0.0,
+      "p50_ms": 99.7,
+      "p95_ms": 284.3,
+      "p99_ms": 348.5,
+      "p50_ms_200": 99.7,
+      "p95_ms_200": 284.3,
+      "konkurensi": 40
+    }
+  },
+  "rate_limit": {
+    "permintaan_ke": null,
+    "retry_after": null,
+    "catatan": "Tidak ada 429 dalam 60."
+  },
+  "cek_pesan": [],
+  "sisa_anggaran": 0
+}
