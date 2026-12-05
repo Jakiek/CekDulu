@@ -228,7 +228,7 @@ DATABASE_URL_TEST=postgresql+psycopg://cekdulu_test:cekdulu_test@127.0.0.1:5433/
 docker stop pg-uji
 ```
 
-Hasil terakhir (4 Des 2026): 2.546 lulus, 5 skip, 7 xfail disengaja (batas pembaca QR yang dicatat terbuka di `tests/unit/test_gambar_qr.py`). CI (`.github/workflows/ci.yml`) menjalankan lint, format, dan `pytest --cov=app` dengan PostgreSQL 17, lalu build image, dan push ke GHCR pada push ke `main`. Belum ada: evaluasi model dengan ambang F1 di CI dan batas minimal coverage. Ringkasan lengkap: [docs/pengujian.md](docs/pengujian.md).
+Hasil terakhir (4 Des 2026): 2.546 lulus, 5 skip, 7 xfail disengaja (batas pembaca QR yang dicatat terbuka di `tests/unit/test_gambar_qr.py`). CI (`.github/workflows/ci.yml`) menjalankan lint, format, dan `pytest --cov=app` dengan PostgreSQL 17, lalu build image, dan push ke GHCR pada push ke `main`. CI gagal bila coverage `app/` di bawah 90% (saat ini 93%). Belum ada: evaluasi model dengan ambang F1 di CI. Ringkasan lengkap: [docs/pengujian.md](docs/pengujian.md).
 
 ## 8. Deploy dan update versi
 
@@ -292,7 +292,7 @@ Berdasarkan [rancangan §11](docs/rancangan/CekDulu_Senpro.md) dan [GitHub Proje
 | 10 Persiapan responsi | Sebagian: skrip demo, tautan demo APK, dan slide siap; video cadangan dan latihan berjalan. Responsi 8 Des 2026 lewat Zoom |
 | 11 Setelah responsi | Hapus resource Azure yang tidak dipakai |
 
-Belum dilakukan: uji foto QR nyata, uji pengguna, evaluasi model di CI, ambang coverage, uji dua VM sungguhan, pratinjau WhatsApp, dan pengukuran kapasitas maksimum VM. Model dievaluasi pada dataset 2018 dan set modus baru buatan sendiri, bukan pesan WhatsApp nyata.
+Belum dilakukan: uji foto QR nyata, uji pengguna, evaluasi model di CI, uji dua VM sungguhan, pratinjau WhatsApp, dan pengukuran kapasitas maksimum VM. Model dievaluasi pada dataset 2018 dan set modus baru buatan sendiri, bukan pesan WhatsApp nyata.
 
 ## 12. Tautan
 

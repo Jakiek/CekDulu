@@ -126,7 +126,9 @@ Berkas: `.github/workflows/ci.yml`. Berjalan pada setiap push dan pada pull requ
 
 Status: CI pertama di repo baru hijau pada 3 Desember 2026 (job `uji` dan `build` lulus). Peringatan: `actions/checkout@v4` dan `actions/setup-python@v5` memakai Node.js 20 yang sudah usang.
 
-**Belum ada di CI** (padahal ada di rancangan §10): evaluasi model dengan ambang F1 (`evaluate.py` gagal bila F1 turun), push image ke GHCR, dan **batas minimal coverage** (coverage dilaporkan tetapi tidak ada ambang yang menggagalkan CI).
+**Ambang coverage:** sejak 5 Des 2026 CI gagal bila coverage `app/` di bawah 90% (`[tool.coverage.report] fail_under` di `pyproject.toml`; coverage saat itu 93%). Push image ke GHCR sudah berjalan pada push ke `main`.
+
+**Belum ada di CI** (padahal ada di rancangan §10): evaluasi model dengan ambang F1 (`evaluate.py` gagal bila F1 turun).
 
 ## Yang belum diuji
 
