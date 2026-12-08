@@ -29,7 +29,8 @@ Halaman ini adalah dokumentasi progres Senior Project (Senpro).
 | [Pengujian](pengujian.md) | Jenis test, hasil terakhir, CI, dan yang belum diuji |
 | [Uji pengguna](uji-pengguna.md) | Protokol uji kegunaan 3–5 peserta, tugas, SUS, etika; hasil belum ada |
 | [Progres](progres.md) | Hasil verifikasi di Azure, bug di luar test otomatis, keputusan desain, risiko |
-| [Slide responsi (PDF)](slide-responsi.pdf) | 19 slide: masalah, solusi, AI, jaringan, cloud, pengujian, keterbatasan (8 Des 2026) |
+| [Slide responsi (PDF)](slide-responsi.pdf) | 20 slide: latar belakang, tujuan, peran, arsitektur, AI, jaringan, cloud, pengujian, tautan (8 Des 2026) |
+| [Video demo (MP4, 101 detik)](video/demo-cekdulu.mp4) | Alur fitur dari tangkapan layar aplikasi di Azure (5 Des 2026); bukan rekaman layar langsung |
 | [Panduan demo](panduan-demo.md) | Langkah menjalankan lokal dan skenario demo |
 | [Panduan deploy](panduan-deploy.md) | Deploy Azure 1 VM dari nol (skenario utama) dan cadangan Vercel |
 
