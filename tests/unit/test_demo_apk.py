@@ -30,7 +30,7 @@ from tests.unit.test_info_jaringan import ResolverDnsPalsu, SambungPalsu, sertif
 
 AKAR = Path(__file__).resolve().parents[2]
 HOST_DEMO = "reguler-kelompok-27-cd.japanwest.cloudapp.azure.com"
-IP_PUBLIK_VM = "20.78.174.194"  # IP publik VM demo; publik, jadi lolos pelindung SSRF
+IP_PUBLIK_VM = "20.78.149.106"  # IP publik VM demo; publik, jadi lolos pelindung SSRF
 IP_PUBLIK_LAIN = "93.184.216.34"
 URL_PENGALIHAN = f"https://{HOST_DEMO}/demo/undangan"
 PATH_DEMO = ("/demo/undangan", "/demo/undangan.apk")
