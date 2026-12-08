@@ -5,7 +5,7 @@ title: Progres dan hasil verifikasi
 
 # Progres dan hasil verifikasi
 
-Per 5 Desember 2026. Daftar tugas lengkap ada di [GitHub Project "CekDulu Team Backlog"](https://github.com/users/Jakiek/projects/1) (satu issue per tugas rancangan §11). Halaman ini mencatat hasil verifikasi yang tidak tercakup oleh test otomatis, keputusan desain beserta tanggalnya, dan risiko yang masih ada. [Kembali ke beranda](index.md)
+Per 8 Desember 2026. Daftar tugas lengkap ada di [GitHub Project "CekDulu Team Backlog"](https://github.com/users/Jakiek/projects/1) (satu issue per tugas rancangan §11). Halaman ini mencatat hasil verifikasi yang tidak tercakup oleh test otomatis, keputusan desain beserta tanggalnya, dan risiko yang masih ada. [Kembali ke beranda](index.md)
 
 ## Posisi fase
 
@@ -25,7 +25,7 @@ Per 5 Desember 2026. Daftar tugas lengkap ada di [GitHub Project "CekDulu Team B
 
 ## Hasil verifikasi di Azure
 
-Aplikasi: <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/> (VM `Standard_B2ls_v2`, japanwest).
+Aplikasi: <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/> (VM `Standard_B2ls_v2`, japanwest, IP 20.78.149.106 sejak 8 Des).
 
 | Tanggal | Yang diperiksa | Hasil |
 |---|---|---|
@@ -41,6 +41,9 @@ Aplikasi: <https://reguler-kelompok-27-cd.japanwest.cloudapp.azure.com/> (VM `St
 | 4 Des | Parameter terlindung Run Command (uji canary) | Nilainya tidak muncul di API, Activity Log, maupun berkas agen di VM ([riset](riset/run-command.md)) |
 | 5 Des | CPU dan memori saat beban (±286–330 req/s) | Puncak app 54% satu inti, Caddy 22%, PostgreSQL 7%; memori VM maks 981 MB dari 3.905 MB |
 | 5 Des | Pesan undangan dengan tautan demo APK | Bahaya, model 98%; redirect 302 lalu header APK terdeteksi lewat jaringan |
+| 7 Des | Resource group lab `Resource_Group_25-27` | Dibersihkan total sekitar 15.20–15.32 WIB oleh akun lain di luar proyek: VM, disk, NSG, IP publik, Cosmos DB, dan storage CekDulu ikut terhapus, bersama resource kelompok lain. Data di database lama hilang |
+| 8 Des | Deploy ulang dari skrip `infra/` | `10_jaringan` → `20_vm` → `40_statistik` → `30_deploy`, tanpa SSH. IP publik baru 20.78.149.106, nama DNS tetap |
+| 8 Des | Verifikasi setelah deploy ulang | `/healthz` 200; HTTP → HTTPS 308; sertifikat Let's Encrypt baru; port 22, 5432, 8000 timeout dari luar; model aktif `20261203-4fc3f148`; pesan undangan → Bahaya 98%, APK terdeteksi lewat jaringan |
 
 ## Bug yang ditemukan di luar test otomatis
 
